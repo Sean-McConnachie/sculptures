@@ -247,8 +247,15 @@ def curvature(s: float, r0: float = 1.0) -> float:
     return 1.0 / (_SQRT1K2 * r0 + K * s)
 
 
+UNRAVEL_TYPES = ("whole_length", "upto_p")
+
+
 def retention(u: float, p: float, beta: float) -> float:
     """Curvature-retention factor ``(1-p)**(1 + beta*(1-u))`` at ``u = s/P``.
+
+    The ``whole_length`` unravel: the exponent ``1 + beta*(1-u)`` is positive for
+    *every* ``u``, so the whole wire — outer coils included — loses curvature the
+    instant ``p > 0`` (the outer coils open up and sweep across the stack).
 
     ``beta = 0`` relaxes every point equally (uniform unravel); ``beta > 0``
     relaxes the inner end (``u -> 0``) faster than the outer (``u -> 1``).  The
@@ -259,26 +266,65 @@ def retention(u: float, p: float, beta: float) -> float:
     return (1.0 - p) ** (1.0 + beta * (1.0 - u))
 
 
+def retention_upto_p(u: float, p: float, beta: float) -> float:
+    """Gated retention for the ``upto_p`` unravel: peel only up to arc fraction ``p``.
+
+    A **peel front** sits at ``u = p``.  Outside it (``u >= p``) the factor is
+    exactly ``1`` — the outer coils keep the spiral's own curvature and stay
+    *locked* to the pristine golden spiral, so they never move (or cover
+    themselves) as ``p`` grows up the stack.  Inside it (``u < p``) the inner tail
+    straightens::
+
+        R(u) = (1 - p) ** ( v * (1 + beta * v) ),   v = (p - u) / p in [0, 1]
+
+    ``v = 0`` at the front (``u = p``) gives ``R = 1`` — continuous with the locked
+    outer side (so kappa is continuous → the curve stays C2, no kink).  ``v = 1``
+    at the tip (``u = 0``) gives ``R = (1-p)**(1+beta)`` — the same tip law as
+    :func:`retention`.  ``p = 0`` leaves the whole spiral pristine; ``p = 1``
+    drives ``R -> 0`` everywhere inside → a straight line.  ``beta`` shapes how
+    fast the peeled tail straightens behind the front.
+    """
+    p = _clamp01(p)
+    if p <= 0.0 or u >= p:
+        return 1.0
+    v = (p - u) / p
+    return (1.0 - p) ** (v * (1.0 + beta * v))
+
+
+def _retention_fn(unravel_type: str):
+    """Select the retention factor for ``unravel_type`` (see :data:`UNRAVEL_TYPES`)."""
+    if unravel_type == "whole_length":
+        return retention
+    if unravel_type == "upto_p":
+        return retention_upto_p
+    raise ValueError(
+        f"unknown unravel_type: {unravel_type!r} (expected one of {UNRAVEL_TYPES})"
+    )
+
+
 def curvature_profile(
     p: float,
     beta: float = 1.5,
     n: int = 400,
     r0: float = 1.0,
     theta_max: float = THETA_MAX,
+    unravel_type: str = "whole_length",
 ) -> Tuple[List[float], List[float]]:
     """Return ``(s_values, kappa_values)`` for ``kappa_p`` over ``[0, P]``."""
     P = total_length(r0, theta_max)
     N = max(int(n), 2)
     ds = P / N
     ss = [i * ds for i in range(N + 1)]
-    ks = [curvature(s, r0) * retention(s / P, p, beta) for s in ss]
+    ret = _retention_fn(unravel_type)
+    ks = [curvature(s, r0) * ret(s / P, p, beta) for s in ss]
     return ss, ks
 
 
 def total_turning(p: float, beta: float = 1.5, n: int = 400, r0: float = 1.0,
-                  theta_max: float = THETA_MAX) -> float:
+                  theta_max: float = THETA_MAX,
+                  unravel_type: str = "whole_length") -> float:
     """Total turning ``integral kappa_p ds`` (theta_max at p=0, 0 at p=1)."""
-    ss, ks = curvature_profile(p, beta, n, r0, theta_max)
+    ss, ks = curvature_profile(p, beta, n, r0, theta_max, unravel_type)
     ds = ss[1] - ss[0]
     return sum(0.5 * (ks[i - 1] + ks[i]) * ds for i in range(1, len(ks)))
 
@@ -289,26 +335,33 @@ def smooth_unravel_frames(
     n: int = 800,
     r0: float = 1.0,
     theta_max: float = THETA_MAX,
+    unravel_type: str = "whole_length",
 ) -> Tuple[List[Point], List[float]]:
     """Smooth unravel curve *and* its tangent angle at every sample.
 
     Returns ``(points, angles)`` where ``angles[i]`` is the tangent direction
     (radians) of the placed curve at ``points[i]`` — needed to build normals for
-    the offset (outer) edge.  ``kappa_p(s) = curvature(s) * retention(s/P, p, beta)``
-    is integrated to a tangent angle then to positions, and placed so the
-    ``s = P`` (outer) end sits at ``S(4*pi)`` with the golden spiral's ``4*pi``
-    tangent.  Runs free tip (s=0) -> anchor S(4*pi) (s=P); length is P.
+    the offset (outer) edge.  ``kappa_p(s) = curvature(s) * R(s/P, p, beta)`` is
+    integrated to a tangent angle then to positions, and placed so the ``s = P``
+    (outer) end sits at ``S(4*pi)`` with the golden spiral's ``4*pi`` tangent.
+    Runs free tip (s=0) -> anchor S(4*pi) (s=P); length is P.
 
-    * ``p = 0`` reproduces the golden spiral,
-    * ``p = 1`` reproduces the straight tangent line at ``theta = 4*pi``,
-    * in between it stays curved everywhere (no straight segment, no kink).
+    ``unravel_type`` picks the retention ``R`` (see :data:`UNRAVEL_TYPES`):
+
+    * ``whole_length`` (:func:`retention`) — the whole wire relaxes together;
+    * ``upto_p`` (:func:`retention_upto_p`) — only the inner arc up to ``u = p``
+      peels; the outer coils stay locked to the pristine spiral.
+
+    Either way: ``p = 0`` reproduces the golden spiral, ``p = 1`` the straight
+    tangent line at ``theta = 4*pi``, and in between it stays C2 (no kink).
     """
     p = _clamp01(p)
     P = total_length(r0, theta_max)
     N = max(int(n), 2)
     ds = P / N
 
-    kappa = [curvature(i * ds, r0) * retention((i * ds) / P, p, beta)
+    ret = _retention_fn(unravel_type)
+    kappa = [curvature(i * ds, r0) * ret((i * ds) / P, p, beta)
              for i in range(N + 1)]
 
     # Integrate curvature -> tangent angle (cumulative trapezoid).
@@ -345,12 +398,14 @@ def smooth_unravel_curve(
     n: int = 800,
     r0: float = 1.0,
     theta_max: float = THETA_MAX,
+    unravel_type: str = "whole_length",
 ) -> List[Point]:
     """The smooth unravel curve for ``p`` (points only).  See :func:`smooth_unravel_frames`."""
-    return smooth_unravel_frames(p, beta, n, r0, theta_max)[0]
+    return smooth_unravel_frames(p, beta, n, r0, theta_max, unravel_type)[0]
 
 
 def smooth_free_tip(p: float, beta: float = 1.5, n: int = 800, r0: float = 1.0,
-                    theta_max: float = THETA_MAX) -> Point:
+                    theta_max: float = THETA_MAX,
+                    unravel_type: str = "whole_length") -> Point:
     """The free (inner) end of the smoothly unraveled curve for ``p``."""
-    return smooth_unravel_curve(p, beta, n, r0, theta_max)[0]
+    return smooth_unravel_curve(p, beta, n, r0, theta_max, unravel_type)[0]

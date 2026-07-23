@@ -97,6 +97,11 @@ class GoldenSpiralConfig(DesignConfig):
     l_tab_mm: float = 46.0       # hardware-tab length
     tip_fillet_mm: float = 3.0   # rounding of the blunt theta=0 cap
     # Unravel + coarseness + mirror.
+    # How the band unravels as p sweeps the stack:
+    #   whole_length = the whole wire relaxes together (outer coils open up too);
+    #   upto_p       = peel only the inner arc up to u=p, outer coils stay locked
+    #                  to the pristine spiral (they never cover themselves).
+    unravel_type: Literal["whole_length", "upto_p"] = "whole_length"
     beta: float = 1.5            # inner-first unravel strength
     q: int = 200                 # spiral samples per edge (coarseness/speed)
     mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"   # per-panel arm mirror
@@ -130,7 +135,8 @@ def build(cfg: GoldenSpiralConfig):
         p, fold = seq[index]
         bodies = mirror.panel_outlines(
             p, fold=fold, mode=cfg.mirror_mode, beta=cfg.beta, n=cfg.q, r0=scale,
-            rotate_angle=rotate_angle, theta_max=theta_max, **tab_kw,
+            rotate_angle=rotate_angle, theta_max=theta_max,
+            unravel_type=cfg.unravel_type, **tab_kw,
         )
         out = []
         for body in bodies:
@@ -165,6 +171,9 @@ def main() -> None:
                         help="override spiral samples per edge (coarseness/speed)")
     parser.add_argument("--mirror-mode", choices=("rotate", "reflect", "perp"), default=None,
                         help="override the second-arm mirror")
+    parser.add_argument("--unravel-type", choices=("whole_length", "upto_p"), default=None,
+                        help="override how the band unravels with p "
+                             "(whole_length = all at once; upto_p = peel to u=p, outer locked)")
     parser.add_argument("--outdir", default=None, help="override output directory")
     parser.add_argument("--no-svg", action="store_true", help="skip SVG cut files")
     parser.add_argument("--no-dxf", action="store_true", help="skip DXF cut files")
@@ -183,6 +192,8 @@ def main() -> None:
         overrides["q"] = args.q
     if args.mirror_mode is not None:
         overrides["mirror_mode"] = args.mirror_mode
+    if args.unravel_type is not None:
+        overrides["unravel_type"] = args.unravel_type
     if overrides:
         cfg = cfg.model_copy(update=overrides)
     if cfg.q < 2:
@@ -223,6 +234,7 @@ def main() -> None:
           f"(thickness {info['thickness'] * 1000:.0f} mm, gap {info['gap'] * 1000:.0f} mm, "
           f"pitch {info['pitch'] * 1000:.0f} mm)")
     print(f"  bodies / prisms     : {len(layers)}  ({info['bodies_per_slot']:.0f} per slot)")
+    print(f"  unravel type        : {cfg.unravel_type}")
     print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
           f"{seq[-1][0]:.2f}")

@@ -59,19 +59,46 @@ conservation is therefore automatic — we morph the shape by morphing `κ`.
 ## 5. The unravel homotopy
 
 Let `u = s/P ∈ [0,1]` (0 = inner tip, 1 = outer/anchor end). Scale the spiral's
-curvature by a position-dependent **retention factor**:
+curvature by a position-dependent **retention factor** `R(u,p)`:
 
-$$\boxed{\,\kappa_p(s) = \kappa_0(s)\cdot R(u,p), \qquad R(u,p) = (1-p)^{\,1+\beta(1-u)}\,}$$
+$$\kappa_p(s) = \kappa_0(s)\cdot R(u,p)$$
 
-with a single shape knob `β` (**default `β = 1.5`**). Properties:
+The `unravel_type` config selects `R`; both share the shape knob `β`
+(**default `β = 1.5`**) and both keep `p=0` pristine, `p=1` straight, and stay C²
+(κ continuous) in between.
+
+### 5a. `whole_length` — the whole wire relaxes together (default)
+
+$$\boxed{\,R(u,p) = (1-p)^{\,1+\beta(1-u)}\,}$$
 
 - `R(u,0) = 1` → `p = 0` is the exact golden spiral.
 - `R(u,1) = 0` (the exponent is always positive) → `p = 1` is `κ ≡ 0`, a straight line.
 - `0 < R(u,p) ≤ 1` for `p < 1` → **curved everywhere; no straight segment, no kink**.
 - The exponent `1 + β(1−u)` is largest at the inner tip (`u=0`), so the inner coils
   relax faster than the outer ones. `β = 0` relaxes every point equally (uniform).
+- The exponent is **never zero**, so *every* point — outer coils included — loses
+  curvature the instant `p>0`: the outer coils open up and sweep across the stack.
 
-The total turning shrinks smoothly with `p`:
+### 5b. `upto_p` — a peel front at `u = p` (outer coils locked)
+
+$$\boxed{\,R(u,p) = \begin{cases} 1 & u \ge p \\[2pt] (1-p)^{\,v\,(1+\beta v)},\ \ v=\dfrac{p-u}{p} & u < p \end{cases}\,}$$
+
+A **peel front** sits at `u = p`. Outside it (`u ≥ p`) the factor is exactly `1`, so
+`κ_p = κ_0` there and — because §6 anchors the outer end on the pristine spiral — the
+whole outer arc `[pP, P]` **coincides exactly with the golden spiral for every `p`**
+(numerically: 0 mm deviation). It stays *locked* and never covers itself as `p` grows
+up the stack. Inside the front the inner tail straightens, with `v ∈ [0,1]` the
+distance behind the front:
+
+- `v=0` at the front (`u=p`) → `R=1`, continuous with the locked outer side (κ
+  continuous ⇒ still C², no kink);
+- `v=1` at the tip (`u=0`) → `R=(1-p)^{1+β}`, the **same tip law** as `whole_length`;
+- `p→0` leaves the whole spiral pristine; `p→1` drives `R→0` for all `u<1` → straight.
+
+This is the smooth analogue of the §8 hard tangent model: same "peel from the inside,
+outer arc untouched" idea, but C² instead of G¹ (no curvature jump at the front).
+
+The total turning shrinks smoothly with `p` in both:
 
 $$T(p) = \int_0^P \kappa_p(s)\,ds, \qquad T(0) = 4\pi,\quad T(1) = 0$$
 
@@ -191,6 +218,14 @@ a pi-expression string (`"pi"`, `"4*pi"`, `"3.2pi"`, `"pi/2"`, …) parsed by
 `spiral.parse_theta`. It only changes the θ-range endpoint; because everything
 downstream is arc-length parametrized over `[0, P]`, `P`, the anchor and the
 curvature reconstruction all adapt (the total turning at `p=0` is exactly `θ_max`).
+
+**`unravel_type`** — which retention `R(u,p)` shapes the unravel (§5):
+`whole_length` (default, §5a) relaxes the whole wire together, so the outer coils
+open up and move across the stack; `upto_p` (§5b) peels only the inner arc up to
+`u = p` and keeps the outer coils **locked to the pristine spiral** (0 mm
+deviation), so they never cover themselves as `p` sweeps the stack. Both keep
+`p=0` pristine, `p=1` straight, and stay C² in between; `β` still tunes the
+inner-first strength.
 
 **Width.** The band width **tapers along the spiral arc**, the same profile on
 every layer (independent of the unravel `p` / stacking `x`):

@@ -80,6 +80,7 @@ def build_surface(
     tip_fillet: float = 0.4,
     n_bezier: int = 16,
     theta_max: float = spiral.THETA_MAX,
+    unravel_type: str = "whole_length",
 ) -> Dict[str, object]:
     """Build the surface for unravel parameter ``p``.
 
@@ -89,11 +90,17 @@ def build_surface(
     given, the width is constant (the plot scripts' path): the explicit scalar
     ``w`` if provided, else the 1-D fallback ``width_at_p(w_min, w_max)``.
 
+    ``unravel_type`` selects how the band unravels with ``p`` (forwarded to
+    :func:`spiral.smooth_unravel_frames`): ``whole_length`` (the whole wire
+    relaxes together) or ``upto_p`` (only the inner arc up to ``u = p`` peels; the
+    outer coils stay locked to the pristine spiral).
+
     Returns a dict with ``w`` (the outer-end width) plus ``w_inner`` / ``w_outer``,
     the ``inner`` and ``outer`` edge polylines, the four ``tab`` corners, and the
     single closed ``outline`` polygon (the panel profile that feeds the mesh).
     """
-    pts, angs = spiral.smooth_unravel_frames(p, beta=beta, n=n, r0=r0, theta_max=theta_max)
+    pts, angs = spiral.smooth_unravel_frames(
+        p, beta=beta, n=n, r0=r0, theta_max=theta_max, unravel_type=unravel_type)
     N = len(pts)
     if w_inner is None or w_outer is None:
         w_const = w if w is not None else width_at_p(p, w_min, w_max)
