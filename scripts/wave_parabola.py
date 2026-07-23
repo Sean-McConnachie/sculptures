@@ -51,7 +51,7 @@ MM = 0.001
 
 # Stacking axis (x): the plywood panels are stacked along here.
 X_START = 0.0
-X_END = 1.0
+X_END = 0.1
 
 # Parabola coefficient a, swept linearly along x.
 A_AT_X_START = 0.1        # a at x = X_START
@@ -63,9 +63,12 @@ BASE_Z = -0.05            # flat base 50 mm below the parabola vertex (seals
                           # the solid; keeps every panel watertight, no pinch)
 
 # Panel geometry — defined SEPARATELY on purpose:
-LAYER_THICKNESS = 18 * MM   # plywood sheet thickness (x)
-SLICE_PITCH = 18 * MM       # centre-to-centre spacing (x); == thickness -> flush.
-                            # For an air gap: SLICE_PITCH = LAYER_THICKNESS + gap.
+LAYER_THICKNESS = 18 * MM             # plywood sheet thickness (x)
+SLICE_GAP = 18 * MM                   # air gap between adjacent panels (x)
+SLICE_PITCH = LAYER_THICKNESS + SLICE_GAP   # centre-to-centre spacing (x)
+# NB: pitch is thickness + gap, NOT `2 * LAYER_THICKNESS * MM` — LAYER_THICKNESS
+# already carries the MM factor, so multiplying by MM again collapses the pitch
+# to ~0.036 mm and stacks dozens of overlapping panels.
 
 # Coarseness: samples along the curve per layer (higher = finer, slower).
 DEFAULT_Q = 60
@@ -147,7 +150,8 @@ def main() -> None:
     print("wave_parabola")
     print(f"  coarseness q        : {args.q} samples/layer")
     print(f"  layers              : {len(layers)}  "
-          f"(pitch {SLICE_PITCH * 1000:.0f} mm, thickness {LAYER_THICKNESS * 1000:.0f} mm)")
+          f"(thickness {LAYER_THICKNESS * 1000:.0f} mm, gap {SLICE_GAP * 1000:.0f} mm, "
+          f"pitch {SLICE_PITCH * 1000:.0f} mm)")
     print(f"  a range             : {layers[0].meta['a']:.3f} -> {layers[-1].meta['a']:.3f}")
     print(f"  triangles           : {len(mesh):,}")
     print(f"  bounding box (mm)   : "

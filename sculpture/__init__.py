@@ -13,6 +13,7 @@ an optional matplotlib view.
 """
 from __future__ import annotations
 
+from .progress import get_logger, set_quiet, track
 from .profiles import Curve, interp_param, lerp, parabola
 from .geometry import (
     Point,
@@ -32,6 +33,9 @@ from .exporters import (
 )
 
 __all__ = [
+    "get_logger",
+    "set_quiet",
+    "track",
     "Curve",
     "interp_param",
     "lerp",

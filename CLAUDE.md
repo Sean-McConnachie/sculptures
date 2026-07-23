@@ -1,6 +1,6 @@
-# Project Instructions for AI Agents
+# CLAUDE.md
 
-This file provides instructions and context for AI coding agents working on this project.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
@@ -51,20 +51,77 @@ bd close <id>         # Complete work
 <!-- END BEADS INTEGRATION -->
 
 
-## Build & Test
+## Commands
 
-_Add your build and test commands here_
+Environment is managed by **uv** (`pyproject.toml` + committed `uv.lock`).
 
 ```bash
-# Example:
-# npm install
-# npm test
+uv sync                                   # create/refresh .venv from the lock
+uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DXF)
 ```
 
-## Architecture Overview
+Useful flags on any sculpture script:
+`--q N` (curve samples per layer; the coarseness/speed knob), `--preview` (write a
+matplotlib PNG), `--show` (open an interactive 3-D window), `--no-svg` / `--no-dxf`,
+`--outdir DIR`. Outputs land in `output/<name>/` (gitignored).
 
-_Add a brief overview of your project architecture_
+There is **no test suite or linter configured**. Running a script is the smoke test:
+it prints layer count, triangle count, bounding box, and timing, and fails fast if a
+profile self-intersects. The core library (`sculpture/`) depends only on `rich` (for
+the progress bars + logging in `sculpture/progress.py`); `progress.py` degrades to
+stdlib `logging` if `rich` is absent, so the rest of the core still imports without it.
+matplotlib (from the venv) is needed *only* for `--preview`/`--show`.
 
-## Conventions & Patterns
+`sculpture/progress.py` gives every pipeline stage an `indicatif`-style progress bar
+plus a shared `rich` logger (`get_logger(__name__)` / `track(seq, "desc")`). Bars auto-
+suppress off a TTY and emit log lines instead; silence them with `SCULPTURE_QUIET=1` (or
+`set_quiet(True)`), and set verbosity with `SCULPTURE_LOG_LEVEL`. Logs go to **stderr** so
+piped STL/SVG on stdout stays clean.
 
-_Add your project-specific conventions here_
+## Architecture
+
+The pattern is **thin per-sculpture scripts on top of a reusable library**: a script in
+`scripts/` defines an equation and parameters; everything downstream lives in `sculpture/`
+and is shared. The pipeline is four stages, each its own module:
+
+`profiles/geometry` (define curve) → `layers.build_layers` (slice) →
+`mesh.build_mesh` (extrude) → `exporters` (write STL + SVG/DXF).
+
+Load-bearing conventions that span multiple files — violating any of these breaks output
+in non-obvious ways:
+
+- **Axes.** `x` is the stacking axis (one plywood panel per slice); the `y–z` plane is the
+  face the CNC routes. A panel is a single 2-D outline extruded through its thickness, so
+  its walls are vertical — the core plywood constraint. A profile that needs to vary
+  *within* a panel cannot be represented.
+
+- **Units.** All geometry is computed in **metres** and exported in **millimetres** via the
+  `scale=1000` default in `exporters.py`. Curve coefficients carry inverse-length units
+  (e.g. `a` in `z=a·y²`) and are applied *in metres* before scaling — do not pre-scale them.
+
+- **Winding.** 2-D profiles are stored **counter-clockwise** (`closed_profile` calls
+  `ensure_ccw`). `mesh.extrude_layer` depends on that CCW order to emit outward normals
+  (back cap keeps order → +x, front cap reversed → −x, walls wound for outward), and
+  `geometry.ear_clip` *raises* on non-CCW input. Feeding a CW polygon silently inverts the
+  solid's normals.
+
+- **The STL is intentionally many bodies, not one manifold.** Each panel is its own
+  watertight prism; flush-adjacent panels (pitch == thickness) share a coincident base edge,
+  so the whole-mesh union is not a single 2-manifold. This is correct — the panels are
+  separate physical sheets. Validate watertightness *per prism*, never on the welded union.
+
+- **Sealing a curve into a solid.** `closed_profile` turns an open curve into a fillable
+  outline by closing it with a flat edge at `base_z`. `base_z` must stay entirely on one side
+  of the curve across the y-span or the outline self-intersects; `profile_clearance` measures
+  the margin and scripts warn when it is ≤ 0.
+
+- **Coarseness cost.** `q` (curve samples/layer) drives detail. `ear_clip` is O(n²) per cap,
+  so large `q` gets slow (≈5 s at q=500 vs ≈160 ms at the q=60 default). `SLICE_PITCH` and
+  `LAYER_THICKNESS` are deliberately separate constants: equal → flush glued stack;
+  `pitch = thickness + gap` → air gaps.
+
+## Adding a sculpture
+
+Copy `scripts/wave_parabola.py` and change three things: the profile curve (`curve_for_x`),
+how it sweeps along x, and the panel/pitch/coarseness constants (module-level, in metres).
+Slicing, meshing, and all exporters are reused unchanged.

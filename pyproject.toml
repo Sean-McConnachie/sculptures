@@ -8,6 +8,7 @@ dependencies = [
     # Core library (sculpture/) is pure standard library.
     # matplotlib is only needed for the optional 3-D preview.
     "matplotlib>=3.5",
+    "rich>=13",
 ]
 
 [tool.uv]

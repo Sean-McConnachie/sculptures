@@ -10,6 +10,9 @@ from __future__ import annotations
 from typing import Optional
 
 from .mesh import TriangleMesh
+from .progress import get_logger
+
+log = get_logger(__name__)
 
 M_TO_MM = 1000.0
 
@@ -39,6 +42,7 @@ def preview_mesh(
             "`pip install matplotlib`, or view the exported STL instead."
         ) from exc
 
+    log.info("Rendering matplotlib preview (%d triangles)", len(mesh.triangles))
     faces = [
         [(vx * scale, vy * scale, vz * scale) for (vx, vy, vz) in tri]
         for tri in mesh.triangles

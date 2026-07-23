@@ -11,6 +11,9 @@ from typing import List, Tuple
 
 from .geometry import ear_clip
 from .layers import Layer
+from .progress import get_logger, track
+
+log = get_logger(__name__)
 
 Vertex = Tuple[float, float, float]      # (x, y, z) in metres
 Triangle = Tuple[Vertex, Vertex, Vertex]
@@ -67,7 +70,9 @@ def extrude_layer(layer: Layer) -> List[Triangle]:
 
 
 def build_mesh(layers: List[Layer]) -> TriangleMesh:
+    log.info("Extruding %d panels into a triangle mesh", len(layers))
     mesh = TriangleMesh()
-    for layer in layers:
+    for layer in track(layers, "Extruding panels", total=len(layers)):
         mesh.extend(extrude_layer(layer))
+    log.info("Mesh built: %d triangles across %d panels", len(mesh), len(layers))
     return mesh

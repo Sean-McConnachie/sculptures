@@ -13,6 +13,9 @@ from typing import List, Sequence, Tuple
 
 from .layers import Layer
 from .mesh import TriangleMesh, Triangle, Vertex
+from .progress import get_logger, track
+
+log = get_logger(__name__)
 
 M_TO_MM = 1000.0
 
@@ -36,10 +39,11 @@ def _normal(a: Vertex, b: Vertex, c: Vertex) -> Vertex:
 def write_binary_stl(mesh: TriangleMesh, path: str, scale: float = M_TO_MM) -> str:
     """Write ``mesh`` to a binary STL file (units = metres * ``scale``)."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    log.info("Writing STL: %d triangles -> %s", len(mesh.triangles), path)
     with open(path, "wb") as f:
         f.write(b"\0" * 80)                                   # header
         f.write(struct.pack("<I", len(mesh.triangles)))       # triangle count
-        for (a, b, c) in mesh.triangles:
+        for (a, b, c) in track(mesh.triangles, "Writing STL", total=len(mesh.triangles)):
             a = (a[0] * scale, a[1] * scale, a[2] * scale)
             b = (b[0] * scale, b[1] * scale, b[2] * scale)
             c = (c[0] * scale, c[1] * scale, c[2] * scale)
@@ -156,8 +160,10 @@ def write_layer_outlines(
 ) -> List[str]:
     """Write SVG and/or DXF cut outlines for every layer.  Returns file paths."""
     os.makedirs(outdir, exist_ok=True)
+    kinds = ", ".join(k for k, on in (("SVG", svg), ("DXF", dxf)) if on) or "no"
+    log.info("Writing %s cut outlines for %d panels -> %s/", kinds, len(layers), outdir)
     written: List[str] = []
-    for layer in layers:
+    for layer in track(layers, "Writing cut outlines", total=len(layers)):
         if svg:
             p = os.path.join(outdir, _layer_filename(layer, "svg", scale))
             written.append(write_svg_layer(layer, p, scale))

@@ -21,12 +21,13 @@ thickness.
 ## Layout
 
 ```
-sculpture/            reusable library (pure standard library — no installs)
+sculpture/            reusable library (stdlib + rich for progress/logging)
   profiles.py         curve functions (z = a·y²) + interpolation
   geometry.py         2-D polygons, closed-profile builder, ear-clip triangulation
   layers.py           slice a profile-that-varies-along-x into panels
   mesh.py             extrude panels into a watertight triangle mesh
   exporters.py        binary STL + per-layer SVG + per-layer DXF
+  progress.py         indicatif-style progress bars + shared rich logger
   preview.py          optional matplotlib PNG / interactive view
 scripts/
   wave_parabola.py    the first sculpture (see below)
@@ -53,10 +54,11 @@ interpolated along the stacking axis:
 | 1.0 m   | 0.70 |
 
 Each panel uses `a` evaluated at its **centre** `x = (x₁ + x₂)/2`, held constant
-through the slab (vertical walls). Panels are **18 mm thick** with an **18 mm
-pitch** (flush stack) — both defined separately in the script, so you can add an
-air gap by setting `SLICE_PITCH = LAYER_THICKNESS + gap`. The parabola is sealed
-into a solid by a flat base 50 mm below the vertex, so every panel is watertight.
+through the slab (vertical walls). Panels are **18 mm thick** with an **18 mm air
+gap** between them (so the centre-to-centre `SLICE_PITCH` is 36 mm). Thickness and
+gap are defined separately in the script — set `SLICE_GAP = 0` for a flush glued
+stack. The parabola is sealed into a solid by a flat base 50 mm below the vertex,
+so every panel is watertight.
 
 Run it:
 
