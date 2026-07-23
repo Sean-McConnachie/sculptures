@@ -51,7 +51,7 @@ MM = 0.001
 
 # Stacking axis (x): the plywood panels are stacked along here.
 X_START = 0.0
-X_END = 0.1
+X_END = 1.0
 
 # Parabola coefficient a, swept linearly along x.
 A_AT_X_START = 0.1        # a at x = X_START
