@@ -3,3 +3,20 @@ timestamp,git_rev,label,config,fixture,parts,placed,unplaceable,sheets,fill_pct,
 2026-07-23T22:18:00,c565b30+dirty,baseline-v2,gs_step15,golden_spiral,50,50,0,12,4.43,84.45,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];resolution_mm=4.0"
 2026-07-23T22:18:00,c565b30+dirty,baseline-v2,wave_small,wave_arches,6,6,0,1,17.31,0.05,resolution_mm=4.0
 2026-07-23T22:18:00,c565b30+dirty,baseline-v2,wave_360,wave_arches,360,360,0,22,47.22,0.48,resolution_mm=4.0
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,gs_ortho,golden_spiral,50,36,14,10,3.51,14.87,resolution_mm=4.0
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,gs_step15,golden_spiral,50,50,0,12,4.43,82.05,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];resolution_mm=4.0"
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,wave_small,wave_arches,6,6,0,1,17.31,0.05,resolution_mm=4.0
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,wave_360,wave_arches,360,360,0,22,47.22,0.47,resolution_mm=4.0
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,gs15_effort_normal,golden_spiral,50,50,0,11,4.83,134.62,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];effort=normal"
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,gs15_effort_hard,golden_spiral,50,50,0,12,4.43,297.90,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];effort=hard"
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,wave_360_effort_normal,wave_arches,360,360,0,22,47.22,0.80,effort=normal
+2026-07-23T22:22:27,1f4205d+dirty,tier1-disc-effort,wave_360_effort_hard,wave_arches,360,360,0,22,47.22,2.35,effort=hard
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,gs_ortho,golden_spiral,50,36,14,10,3.51,23.98,resolution_mm=4.0
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,gs_step15,golden_spiral,50,50,0,11,4.83,112.52,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];resolution_mm=4.0"
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_small,wave_arches,6,6,0,1,17.31,0.14,resolution_mm=4.0
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_360,wave_arches,360,360,0,23,45.16,8.20,resolution_mm=4.0
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,gs15_effort_normal,golden_spiral,50,50,0,10,5.31,179.89,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];effort=normal"
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,gs15_effort_hard,golden_spiral,50,50,0,10,5.31,498.82,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];effort=hard"
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_360_effort_normal,wave_arches,360,360,0,23,45.16,15.10,effort=normal
+2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_360_effort_hard,wave_arches,360,360,0,22,47.22,64.34,effort=hard
+2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,gs_ortho,golden_spiral,50,36,14,10,3.51,22.66,resolution_mm=4.0

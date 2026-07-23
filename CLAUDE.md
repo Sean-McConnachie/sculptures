@@ -69,10 +69,19 @@ and placed greedily lowest-top-then-leftmost at candidate angles (`--angles
 0,90,180,270` default, or `--angle-step N`), so parts nest into each other's
 concavities. It opens as many sheets as needed and writes one `sheet_NNN.dxf` per
 sheet into a folder (default `<dir>/nested/`, or `-o DIR`); stale `sheet_*` files
-are cleared on re-run. `--spacing`/`--margin` set part and edge gaps (the raster
-guarantee is `ceil(spacing/resolution)*resolution`), `--max-sheets` caps output,
+are cleared on re-run. `--spacing`/`--margin` set part and edge gaps (guaranteed
+via conservative disc dilation of the raster masks), `--max-sheets` caps output,
 `--preview`/`--show` render PNGs. Parts larger than the usable sheet are reported
 as unplaceable, never silently dropped.
+
+Packing depth is tiered via `--effort quick|normal|hard|max` (grid resolution,
+contact-scored placement + settle-and-refill compaction, seeded multi-start
+restarts, and at `max` a spooning pre-pass that fuses pairs of identical parts
+that interlock). `--time-budget SECONDS` keeps annealing the packing order for
+that long; `--seed` makes randomized search reproducible. Every algorithm change
+must be benchmarked: `uv run python bench/run_bench.py --label "<change>"`
+appends comparable rows (placed/sheets/fill/runtime per fixture config) to
+`bench/results.csv`.
 
 Useful flags on any sculpture script:
 `--config NAME` (load a design version, see below), `--q N` (curve samples per layer;

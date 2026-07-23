@@ -56,6 +56,9 @@ CONFIGS = [
      dict(angles=[k * 15.0 for k in range(24)], effort="hard")),
     ("wave_360_effort_normal", "wave_arches", 60, dict(effort="normal")),
     ("wave_360_effort_hard",   "wave_arches", 60, dict(effort="hard")),
+    # tiers 4+5: annealing budget and the max preset (spooning on)
+    ("wave_360_effort_max",    "wave_arches", 60, dict(effort="max")),
+    ("wave_360_hard_anneal30", "wave_arches", 60, dict(effort="hard", time_budget_s=30.0)),
 ]
 
 
