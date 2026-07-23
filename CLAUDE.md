@@ -58,7 +58,15 @@ Environment is managed by **uv** (`pyproject.toml` + committed `uv.lock`).
 ```bash
 uv sync                                   # create/refresh .venv from the lock
 uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DXF)
+uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXFs onto one sheet
 ```
+
+The nesting CLI (`sculpture/nest.py`) works in **mm** (unlike the metres-based mesh
+pipeline), accepts unit-suffixed lengths (`--width 1.2m` == 1200 mm; bare numbers are
+mm; default sheet 1.2 m x 2.4 m), plus `--spacing`, `--margin`, `--no-rotate`,
+`-o PATH` (default `<dir>/nested.dxf`, always excluded from the input scan), and
+`--preview`/`--show`. It packs axis-aligned bounding boxes (MaxRects), not true
+shape nesting; parts that don't fit are reported, not written.
 
 Useful flags on any sculpture script:
 `--q N` (curve samples per layer; the coarseness/speed knob), `--preview` (write a

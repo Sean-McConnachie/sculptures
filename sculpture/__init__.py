@@ -31,6 +31,15 @@ from .exporters import (
     write_layer_outlines,
     write_svg_layer,
 )
+from .nest import (
+    NestResult,
+    Part,
+    Placement,
+    nest_directory,
+    nest_parts,
+    parse_length,
+    write_nested_dxf,
+)
 
 __all__ = [
     "get_logger",
@@ -57,4 +66,11 @@ __all__ = [
     "write_dxf_layer",
     "write_layer_outlines",
     "write_svg_layer",
+    "NestResult",
+    "Part",
+    "Placement",
+    "nest_directory",
+    "nest_parts",
+    "parse_length",
+    "write_nested_dxf",
 ]
