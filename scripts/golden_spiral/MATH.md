@@ -121,10 +121,10 @@ convex side never cusps (`1 + wκ > 0`); the only failure mode is the band
 overlapping an adjacent coil if `w` exceeds the perpendicular coil gap (tightest at
 the `p = 0` inner tip), so keep `w` modest there.
 
-The width is one scalar per panel. The base offset math takes any width `w`; the
-sculpture stage (§11) drives it as a **bilinear field** over stacking position and
-`p`. `build_surface` also accepts the 1-D fallback `w(p) = w_min + (w_max−w_min)·p`
-used by the exploration plots.
+The offset width need not be constant: the sculpture stage (§11) **tapers it along
+the spiral arc** (`w_inner` at the inner tip → `w_outer` at the outer/tab end).
+`build_surface` also accepts a constant width — an explicit scalar `w`, or the 1-D
+fallback `w(p) = w_min + (w_max−w_min)·p` used by the exploration plots.
 
 - **Hardware tab.** Extend both edge ends by `l_tab` along the shared end tangent →
   a `w × l_tab` rectangle of parallel rails.
@@ -192,15 +192,18 @@ a pi-expression string (`"pi"`, `"4*pi"`, `"3.2pi"`, `"pi/2"`, …) parsed by
 downstream is arc-length parametrized over `[0, P]`, `P`, the anchor and the
 curvature reconstruction all adapt (the total turning at `p=0` is exactly `θ_max`).
 
-**Width.** Each panel's constant band width is interpolated by that layer's
-unravel `p` — the same rule for every sheet along `x`:
+**Width.** The band width **tapers along the spiral arc**, the same profile on
+every layer (independent of the unravel `p` / stacking `x`):
 
-$$w = \mathrm{lerp}(p,\ w^{xz}_{\min},\ w^{xz}_{\max})$$
+$$w(u) = \mathrm{lerp}(u,\ w^{xz}_{\min},\ w^{xz}_{\max}), \qquad u = \tfrac{s}{P} = \tfrac{i}{N-1}$$
 
-`w_xz_min` is the width at `p = 0` (coiled), `w_xz_max` at `p = 1` (straight)
-(`surface.width_at_p`). Layers that share a `p` (the symmetric pair under
-`fold_mode = same`) get the same width. Note the coiled panels (`p ≈ 0`) are the
-overlap risk, so keep `w_xz_min` modest.
+so `w_xz_min` is the width at the inner (coiled) tip (`u = 0`) and `w_xz_max` at
+the outer (straight / tab) end (`u = 1`). The outer edge is then a *variable*
+offset `O_i = I_i + w(u_i)·n_i` — no longer a parallel curve — but the tab is
+still built from the end tangent so it stays a rectangle and the 180° merge is
+unaffected. Because the band is thin where the coils are tightest (the inner
+tip), the overlap risk drops; keep `w_xz_min` modest if the innermost coils still
+touch.
 
 **`rotate_angle_deg`** — the arm angle for `rotate` mode (default `180`). At `180°`
 the tab is centrally symmetric about its centroid, so the two arms share it and

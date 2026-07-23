@@ -65,7 +65,7 @@ from sculpture import (  # noqa: E402
     write_binary_stl,
     write_layer_outlines,
 )
-from golden_spiral import mirror, spiral, surface  # noqa: E402
+from golden_spiral import mirror, spiral  # noqa: E402
 
 log = get_logger("sculpture.golden_spiral")
 
@@ -89,9 +89,9 @@ class GoldenSpiralConfig(DesignConfig):
     x_total_m: float = 1.8
     layer_thickness_mm: float = 18.0
     slice_gap_mm: float = 18.0
-    # Band width (physical mm), interpolated by the unravel p — the same rule for
-    # every layer along x:  w = lerp(p, w_xz_min, w_xz_max)
-    #   w_xz_min at p = 0 (coiled), w_xz_max at p = 1 (straight).
+    # Band width (physical mm) tapers ALONG the spiral within every layer:
+    #   w_xz_min at the inner (coiled) tip, w_xz_max at the outer (straight/tab) end.
+    # The same taper on every layer; independent of the unravel p.
     w_xz_min_mm: float = 6.0
     w_xz_max_mm: float = 19.0
     l_tab_mm: float = 46.0       # hardware-tab length
@@ -120,15 +120,17 @@ def build(cfg: GoldenSpiralConfig):
     n_slots = max(int(round(cfg.x_total_m / pitch)), 1)
     seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode)  # (p, fold) per slot
 
-    tab_kw = dict(l_tab=cfg.l_tab_mm * MM, tip_fillet=cfg.tip_fillet_mm * MM)
+    # Width tapers along the arc, the same for every panel (independent of p / x):
+    # w_xz_min at the inner (coiled) tip, w_xz_max at the outer (straight/tab) end.
+    tab_kw = dict(w_inner=cfg.w_xz_min_mm * MM, w_outer=cfg.w_xz_max_mm * MM,
+                  l_tab=cfg.l_tab_mm * MM, tip_fillet=cfg.tip_fillet_mm * MM)
     non_simple = []                                         # (slot, p) with self-overlap
 
     def outline_for_x(index: int, x_center: float):
         p, fold = seq[index]
-        w = surface.width_at_p(p, cfg.w_xz_min_mm * MM, cfg.w_xz_max_mm * MM)
         bodies = mirror.panel_outlines(
             p, fold=fold, mode=cfg.mirror_mode, beta=cfg.beta, n=cfg.q, r0=scale,
-            rotate_angle=rotate_angle, theta_max=theta_max, w=w, **tab_kw,
+            rotate_angle=rotate_angle, theta_max=theta_max, **tab_kw,
         )
         out = []
         for body in bodies:
@@ -196,7 +198,7 @@ def main() -> None:
         worst = ", ".join(f"slot {s} (p={p:.2f})" for s, p in info["non_simple"][:6])
         more = "" if len(info["non_simple"]) <= 6 else f" (+{len(info['non_simple']) - 6} more)"
         print(f"WARNING: {len(info['non_simple'])} outline(s) self-intersect — a band "
-              f"overlaps a neighbouring coil; reduce w_xz_min_mm (the coiled-end width) "
+              f"overlaps a neighbouring coil; reduce w_xz_min_mm (the inner-tip width) "
               f"or raise p_length_m: {worst}{more}")
 
     os.makedirs(outdir, exist_ok=True)
@@ -224,7 +226,7 @@ def main() -> None:
     print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
           f"{seq[-1][0]:.2f}")
-    print(f"  band width          : {cfg.w_xz_min_mm:.0f} (p=0) -> {cfg.w_xz_max_mm:.0f} (p=1) mm")
+    print(f"  band width          : {cfg.w_xz_min_mm:.0f} (inner tip) -> {cfg.w_xz_max_mm:.0f} (outer/tab) mm")
     print(f"  coarseness q        : {cfg.q} samples/edge")
     print(f"  triangles           : {len(mesh):,}")
     print(f"  bounding box (mm)   : "

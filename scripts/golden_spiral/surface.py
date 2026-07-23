@@ -72,6 +72,8 @@ def build_surface(
     n: int = 800,
     r0: float = 1.0,
     w: float = None,
+    w_inner: float = None,
+    w_outer: float = None,
     w_min: float = 0.8,
     w_max: float = 2.5,
     l_tab: float = 6.0,
@@ -81,19 +83,28 @@ def build_surface(
 ) -> Dict[str, object]:
     """Build the surface for unravel parameter ``p``.
 
-    Returns a dict with ``w`` (width), the ``inner`` and ``outer`` edge polylines,
-    the four ``tab`` corners, and the single closed ``outline`` polygon (the panel
-    profile that will later feed the mesh pipeline).
+    The band width **tapers along the spiral arc**: ``w_inner`` at the inner
+    (coiled) tip, ``w_outer`` at the outer (straight / tab) end — the same taper
+    for every panel, independent of ``p``.  If ``w_inner`` / ``w_outer`` are not
+    given, the width is constant (the plot scripts' path): the explicit scalar
+    ``w`` if provided, else the 1-D fallback ``width_at_p(w_min, w_max)``.
+
+    Returns a dict with ``w`` (the outer-end width) plus ``w_inner`` / ``w_outer``,
+    the ``inner`` and ``outer`` edge polylines, the four ``tab`` corners, and the
+    single closed ``outline`` polygon (the panel profile that feeds the mesh).
     """
     pts, angs = spiral.smooth_unravel_frames(p, beta=beta, n=n, r0=r0, theta_max=theta_max)
     N = len(pts)
-    if w is None:
-        w = width_at_p(p, w_min, w_max)      # 1-D fallback (used by the plot scripts)
-    outer = [_offset_point(pts[i], angs[i], w) for i in range(N)]
+    if w_inner is None or w_outer is None:
+        w_const = w if w is not None else width_at_p(p, w_min, w_max)
+        w_inner = w_outer = w_const
+    denom = max(N - 1, 1)                                 # u_i = i / (N-1), 0=tip .. 1=outer
+    widths = [w_inner + (w_outer - w_inner) * (i / denom) for i in range(N)]
+    outer = [_offset_point(pts[i], angs[i], widths[i]) for i in range(N)]
 
     ds = spiral.total_length(r0, theta_max) / (N - 1)
     i_f = max(1, min(int(round(tip_fillet / ds)), N // 4))
-    cap_fillet = min(tip_fillet, 0.4 * w)
+    cap_fillet = min(tip_fillet, 0.4 * w_inner)          # tip cap uses the inner-tip width
 
     # --- tab at the outer (anchor) end: extend both edges along the shared
     #     tangent direction; the ends stay w apart -> a rectangle. ---
@@ -120,7 +131,9 @@ def build_surface(
 
     return {
         "p": p,
-        "w": w,
+        "w": w_outer,
+        "w_inner": w_inner,
+        "w_outer": w_outer,
         "inner": pts,
         "outer": outer,
         "outline": outline,
