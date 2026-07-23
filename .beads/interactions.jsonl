@@ -10,3 +10,4 @@
 {"id":"int-bf94755f","kind":"field_change","created_at":"2026-07-23T09:26:37.578224477Z","actor":"Sean McConnachie","issue_id":"wave-usx","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
 {"id":"int-5742fc3d","kind":"field_change","created_at":"2026-07-23T09:42:49.473155285Z","actor":"Sean McConnachie","issue_id":"wave-ywx","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
 {"id":"int-ace54e66","kind":"field_change","created_at":"2026-07-23T10:12:16.112638593Z","actor":"Sean McConnachie","issue_id":"wave-2qw","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Closed"}}
+{"id":"int-21a5c9d0","kind":"field_change","created_at":"2026-07-23T10:19:54.634221871Z","actor":"Sean McConnachie","issue_id":"wave-c0z","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"bench/ with committed fixtures + run_bench.py battery; baseline-v2 rows recorded"}}
