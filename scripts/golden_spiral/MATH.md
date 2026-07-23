@@ -121,11 +121,10 @@ convex side never cusps (`1 + wκ > 0`); the only failure mode is the band
 overlapping an adjacent coil if `w` exceeds the perpendicular coil gap (tightest at
 the `p = 0` inner tip), so keep `w` modest there.
 
-The width is one scalar per `p`, interpolated between tunable bounds:
-
-$$w(p) = w_{\min} + (w_{\max} - w_{\min})\,p \qquad (\text{default } 0.8 \to 2.5)$$
-
-`w_min` at `p = 0` (dense coils), `w_max` at `p = 1` (straight, roomy); swap to reverse.
+The width is one scalar per panel. The base offset math takes any width `w`; the
+sculpture stage (§11) drives it as a **bilinear field** over stacking position and
+`p`. `build_surface` also accepts the 1-D fallback `w(p) = w_min + (w_max−w_min)·p`
+used by the exploration plots.
 
 - **Hardware tab.** Extend both edge ends by `l_tab` along the shared end tangent →
   a `w × l_tab` rectangle of parallel rails.
@@ -181,11 +180,36 @@ step, its `(y, z)` cut face the two-arm band at that step's `p`. Implemented in
 **Scale.** `P` is the master size knob. `total_length` is linear in the inner
 radius `r0`, so `r0 = P / total_length(1)` (`spiral.scale_for_length`) makes the
 unraveled wire exactly `P` long; everything — points, offsets, arc length —
-scales with it. Band widths (`w_min`, `w_max`), the tab and the tip fillet are
-kept in **physical mm** instead (a plywood strip width is a real constraint,
-independent of `P`). All panels are registered by subtracting the fixed anchor
-`S(4π)` (pinned for every `p`), so the mount lines up down the stack. Because the
-`S` mirrors the wire about the tab, the straight (`p→1`) panel spans ≈ `2P`.
+scales with it. Widths, the tab and the tip fillet are kept in **physical mm**
+instead (a plywood strip width is a real constraint, independent of `P`). All
+panels are registered by subtracting the fixed anchor `S(θ_max)` (pinned for every
+`p`), so the mount lines up down the stack. Because the `S` mirrors the wire about
+the tab, the straight (`p→1`) panel spans ≈ `2P`.
+
+**`theta_max`** — how far the spiral winds (default `4π`, two turns). Configured as
+a pi-expression string (`"pi"`, `"4*pi"`, `"3.2pi"`, `"pi/2"`, …) parsed by
+`spiral.parse_theta`. It only changes the θ-range endpoint; because everything
+downstream is arc-length parametrized over `[0, P]`, `P`, the anchor and the
+curvature reconstruction all adapt (the total turning at `p=0` is exactly `θ_max`).
+
+**Bilinear width.** Each panel's constant band width is a bilinear field over the
+stacking fraction `xf = index/(N−1) ∈ [0,1]` and the unravel `p`:
+
+$$w_x(xf) = \mathrm{lerp}(xf, w^x_{\min}, w^x_{\max}), \quad
+  w_{xz}(xf) = \mathrm{lerp}(xf, w^{xz}_{\min}, w^{xz}_{\max}), \quad
+  w = \mathrm{lerp}(p,\ w_x,\ w_{xz})$$
+
+`w_x` is the width profile at `p=0` (along `x`), `w_xz` at `p=1`; blending by `p`
+gives per-panel widths that depend on both axes (`spiral`/`surface.width_bilinear`).
+Set `w_x = w_xz` for a purely `x`-driven width; differ them to re-introduce
+`p`-variation.
+
+**`rotate_angle_deg`** — the arm angle for `rotate` mode (default `180`). At `180°`
+the tab is centrally symmetric about its centroid, so the two arms share it and
+merge into one simple `S` (§9's `s_outline`, one prism/panel). At any other angle
+the rotated tab no longer coincides, so the two arms are kept as **separate
+prisms** (two bodies/panel), the second arm being the first rotated by that angle
+about the tab centroid.
 
 **Panels.** `18 mm` ply + `18 mm` gap ⇒ `36 mm` pitch; `1.8 m` along `x` ⇒
 `round(1.8 / 0.036) = 50` slots. `p` follows `fold_sequence(50, mode)`, a triangle

@@ -38,6 +38,7 @@ Run it:
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 import time
@@ -64,7 +65,7 @@ from sculpture import (  # noqa: E402
     write_binary_stl,
     write_layer_outlines,
 )
-from golden_spiral import mirror, spiral  # noqa: E402
+from golden_spiral import mirror, spiral, surface  # noqa: E402
 
 log = get_logger("sculpture.golden_spiral")
 
@@ -82,19 +83,28 @@ class GoldenSpiralConfig(DesignConfig):
 
     # Master size: the spiral's constant arc length P.
     p_length_m: float = 1.2
+    # How far the spiral winds (a pi-expression: "pi", "4*pi", "3.2pi", ...).
+    theta_max: str = "4*pi"
     # Stacking axis: 18 mm ply + 18 mm gap, 1.8 m total.
     x_total_m: float = 1.8
     layer_thickness_mm: float = 18.0
     slice_gap_mm: float = 18.0
-    # Band shape (physical mm; independent of P).
-    w_min_mm: float = 6.0        # band width at the coiled end (p = 0)
-    w_max_mm: float = 19.0       # band width at the straight end (p = 1)
+    # Band width (physical mm) as a bilinear field over (stacking position xf, p):
+    #   w_x  = lerp(xf, w_x_min,  w_x_max)   (the width at p = 0, along x)
+    #   w_xz = lerp(xf, w_xz_min, w_xz_max)  (the width at p = 1, along x)
+    #   w    = lerp(p, w_x, w_xz)
+    w_x_min_mm: float = 6.0
+    w_x_max_mm: float = 19.0
+    w_xz_min_mm: float = 6.0
+    w_xz_max_mm: float = 19.0
     l_tab_mm: float = 46.0       # hardware-tab length
     tip_fillet_mm: float = 3.0   # rounding of the blunt theta=0 cap
     # Unravel + coarseness + mirror.
     beta: float = 1.5            # inner-first unravel strength
     q: int = 200                 # spiral samples per edge (coarseness/speed)
     mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"   # per-panel arm mirror
+    # Arm angle for rotate mode (180 = the merged S / 1 body; other angles = 2 bodies).
+    rotate_angle_deg: float = 180.0
     # How the stack sweeps p:  same = one consistent rotate-S (symmetric re-coil);
     # reflect = returning half mirrored (butterfly look); none = one-way 0->1 sweep.
     fold_mode: Literal["same", "reflect", "none"] = "same"
@@ -102,23 +112,32 @@ class GoldenSpiralConfig(DesignConfig):
 
 def build(cfg: GoldenSpiralConfig):
     """Build the layers and mesh from a config; returns (layers, mesh, info)."""
-    scale = spiral.scale_for_length(cfg.p_length_m)         # r0 giving arc length P
-    anchor = spiral.spiral_point(spiral.THETA_MAX, scale)   # fixed y,z registration
+    theta_max = spiral.parse_theta(cfg.theta_max)           # radians the spiral winds
+    scale = spiral.scale_for_length(cfg.p_length_m, theta_max)   # r0 giving arc length P
+    anchor = spiral.spiral_point(theta_max, scale)          # fixed y,z registration
+    rotate_angle = math.radians(cfg.rotate_angle_deg)
 
     thickness = cfg.layer_thickness_mm * MM
     gap = cfg.slice_gap_mm * MM
     pitch = thickness + gap
     n_slots = max(int(round(cfg.x_total_m / pitch)), 1)
     seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode)  # (p, fold) per slot
+    denom = max(n_slots - 1, 1)                             # for xf = index / denom
 
-    surf_kw = dict(w_min=cfg.w_min_mm * MM, w_max=cfg.w_max_mm * MM,
-                   l_tab=cfg.l_tab_mm * MM, tip_fillet=cfg.tip_fillet_mm * MM)
+    tab_kw = dict(l_tab=cfg.l_tab_mm * MM, tip_fillet=cfg.tip_fillet_mm * MM)
     non_simple = []                                         # (slot, p) with self-overlap
 
     def outline_for_x(index: int, x_center: float):
         p, fold = seq[index]
+        xf = index / denom                                 # 0..1 up the stacking axis
+        w = surface.width_bilinear(
+            xf, p,
+            cfg.w_x_min_mm * MM, cfg.w_x_max_mm * MM,
+            cfg.w_xz_min_mm * MM, cfg.w_xz_max_mm * MM,
+        )
         bodies = mirror.panel_outlines(
-            p, fold=fold, mode=cfg.mirror_mode, beta=cfg.beta, n=cfg.q, r0=scale, **surf_kw,
+            p, fold=fold, mode=cfg.mirror_mode, beta=cfg.beta, n=cfg.q, r0=scale,
+            rotate_angle=rotate_angle, theta_max=theta_max, w=w, **tab_kw,
         )
         out = []
         for body in bodies:
@@ -138,6 +157,7 @@ def build(cfg: GoldenSpiralConfig):
         "scale": scale, "n_slots": n_slots, "seq": seq, "pitch": pitch,
         "thickness": thickness, "gap": gap, "non_simple": non_simple,
         "bodies_per_slot": len(layers) / n_slots,
+        "theta_max": theta_max, "rotate_angle": rotate_angle,
     }
     return layers, mesh, info
 
@@ -185,7 +205,8 @@ def main() -> None:
         worst = ", ".join(f"slot {s} (p={p:.2f})" for s, p in info["non_simple"][:6])
         more = "" if len(info["non_simple"]) <= 6 else f" (+{len(info['non_simple']) - 6} more)"
         print(f"WARNING: {len(info['non_simple'])} outline(s) self-intersect — a band "
-              f"overlaps a neighbouring coil; reduce w_min_mm or p_length_m: {worst}{more}")
+              f"overlaps a neighbouring coil; reduce the w_x/w_xz widths (esp. at the "
+              f"coiled end) or raise p_length_m: {worst}{more}")
 
     os.makedirs(outdir, exist_ok=True)
     cfg_path = save_config(cfg, outdir)
@@ -202,8 +223,9 @@ def main() -> None:
     (minx, miny, minz), (maxx, maxy, maxz) = mesh.bounds()
     print("golden_spiral sculpture")
     print(f"  config / name       : {args.config or '(defaults)'}  ->  {name}")
-    print(f"  mirror mode         : {cfg.mirror_mode}  (rotate = 180° about the tab)")
+    print(f"  mirror mode         : {cfg.mirror_mode}  (angle {cfg.rotate_angle_deg:g}°)")
     print(f"  spiral length P     : {cfg.p_length_m:.3f} m  (r0 = {info['scale'] * 1000:.3f} mm)")
+    print(f"  theta_max           : {cfg.theta_max}  = {info['theta_max'] / math.pi:.3f}π")
     print(f"  panel slots         : {info['n_slots']}  "
           f"(thickness {info['thickness'] * 1000:.0f} mm, gap {info['gap'] * 1000:.0f} mm, "
           f"pitch {info['pitch'] * 1000:.0f} mm)")
@@ -211,7 +233,8 @@ def main() -> None:
     print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
           f"{seq[-1][0]:.2f}")
-    print(f"  band width          : {cfg.w_min_mm:.0f} -> {cfg.w_max_mm:.0f} mm")
+    print(f"  band width w_x      : {cfg.w_x_min_mm:.0f} -> {cfg.w_x_max_mm:.0f} mm  (p=0, along x)")
+    print(f"  band width w_xz     : {cfg.w_xz_min_mm:.0f} -> {cfg.w_xz_max_mm:.0f} mm  (p=1, along x)")
     print(f"  coarseness q        : {cfg.q} samples/edge")
     print(f"  triangles           : {len(mesh):,}")
     print(f"  bounding box (mm)   : "

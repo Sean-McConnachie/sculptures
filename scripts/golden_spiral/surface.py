@@ -34,10 +34,33 @@ from golden_spiral import spiral
 Point = Tuple[float, float]
 
 
+def _clamp01(v: float) -> float:
+    return 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+
+
 def width_at_p(p: float, w_min: float, w_max: float) -> float:
     """Band width at unravel parameter ``p`` (linear ``w_min`` → ``w_max``)."""
-    p = 0.0 if p < 0.0 else 1.0 if p > 1.0 else p
-    return w_min + (w_max - w_min) * p
+    return w_min + (w_max - w_min) * _clamp01(p)
+
+
+def width_bilinear(xf: float, p: float,
+                   w_x_min: float, w_x_max: float,
+                   w_xz_min: float, w_xz_max: float) -> float:
+    """Band width as a bilinear field over stacking position ``xf`` and unravel ``p``.
+
+    Interpolate two width-vs-x profiles, then blend them by ``p``::
+
+        w_x  = lerp(xf, w_x_min,  w_x_max)     # the width at p = 0, along x
+        w_xz = lerp(xf, w_xz_min, w_xz_max)    # the width at p = 1, along x
+        w    = lerp(p,  w_x, w_xz)
+
+    Each panel still gets a single constant width; it is now driven by both the
+    panel's position up the stack (``xf`` in ``[0, 1]``) and its unravel ``p``.
+    """
+    xf, p = _clamp01(xf), _clamp01(p)
+    w_x = w_x_min + (w_x_max - w_x_min) * xf
+    w_xz = w_xz_min + (w_xz_max - w_xz_min) * xf
+    return w_x + (w_xz - w_x) * p
 
 
 def _offset_point(pt: Point, ang: float, w: float) -> Point:
@@ -68,11 +91,13 @@ def build_surface(
     beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
+    w: float = None,
     w_min: float = 0.8,
     w_max: float = 2.5,
     l_tab: float = 6.0,
     tip_fillet: float = 0.4,
     n_bezier: int = 16,
+    theta_max: float = spiral.THETA_MAX,
 ) -> Dict[str, object]:
     """Build the surface for unravel parameter ``p``.
 
@@ -80,12 +105,13 @@ def build_surface(
     the four ``tab`` corners, and the single closed ``outline`` polygon (the panel
     profile that will later feed the mesh pipeline).
     """
-    pts, angs = spiral.smooth_unravel_frames(p, beta=beta, n=n, r0=r0)
+    pts, angs = spiral.smooth_unravel_frames(p, beta=beta, n=n, r0=r0, theta_max=theta_max)
     N = len(pts)
-    w = width_at_p(p, w_min, w_max)
+    if w is None:
+        w = width_at_p(p, w_min, w_max)      # 1-D fallback (used by the plot scripts)
     outer = [_offset_point(pts[i], angs[i], w) for i in range(N)]
 
-    ds = spiral.total_length(r0) / (N - 1)
+    ds = spiral.total_length(r0, theta_max) / (N - 1)
     i_f = max(1, min(int(round(tip_fillet / ds)), N // 4))
     cap_fillet = min(tip_fillet, 0.4 * w)
 

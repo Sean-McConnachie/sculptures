@@ -31,7 +31,7 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Tuple
 
-from golden_spiral import surface
+from golden_spiral import spiral, surface
 
 Point = Tuple[float, float]
 
@@ -47,6 +47,14 @@ def rotate180(points: List[Point], center: Point) -> List[Point]:
     """Rotate ``points`` by 180° about ``center`` (the point reflection ``2C − x``)."""
     cx, cy = center
     return [(2.0 * cx - x, 2.0 * cy - y) for (x, y) in points]
+
+
+def rotate(points: List[Point], center: Point, angle: float) -> List[Point]:
+    """Rotate ``points`` about ``center`` by ``angle`` radians (CCW)."""
+    cx, cy = center
+    ca, sa = math.cos(angle), math.sin(angle)
+    return [(cx + ca * (x - cx) - sa * (y - cy),
+             cy + sa * (x - cx) + ca * (y - cy)) for (x, y) in points]
 
 
 def reflect(points: List[Point], center: Point, angle: float) -> List[Point]:
@@ -194,24 +202,34 @@ def panel_outlines(
     beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
+    rotate_angle: float = math.pi,
+    theta_max: float = spiral.THETA_MAX,
     **surf_kw: object,
 ) -> List[List[Point]]:
     """Ready spiral-plane outline polygon(s) for one stack panel.
 
     Returns a list of closed polygons (in the band's own plane / units):
 
-    * ``rotate`` → ONE merged "S" polygon (see :func:`s_outline`);
-    * ``reflect`` / ``perp`` → TWO polygons (the two overlapping arms), each its
-      own body.
+    * ``rotate`` at ``rotate_angle == 180°`` → ONE merged "S" polygon (the two
+      arms share the tab; see :func:`s_outline`);
+    * ``rotate`` at any other angle → TWO polygons (the second arm is the first
+      rotated by ``rotate_angle`` about the tab centroid; the tab no longer
+      coincides, so they stay separate bodies);
+    * ``reflect`` / ``perp`` → TWO polygons (the two overlapping arms).
 
     ``fold = -1`` reflects the whole panel across the tab axis (the returning
-    half of the stack, folded opposite).  ``surf_kw`` forwards ``w_min`` etc. to
-    :func:`surface.build_surface`.  Orientation is left as produced; the caller
-    (or :func:`layers.build_layers_from_outlines`) makes each CCW.
+    half of the stack, folded opposite).  ``theta_max`` sets how far the spiral
+    winds.  ``surf_kw`` forwards ``w`` etc. to :func:`surface.build_surface`.
+    Orientation is left as produced; the caller (or
+    :func:`layers.build_layers_from_outlines`) makes each CCW.
     """
-    surf = surface.build_surface(p, beta=beta, n=n, r0=r0, **surf_kw)
+    surf = surface.build_surface(p, beta=beta, n=n, r0=r0, theta_max=theta_max, **surf_kw)
     if mode == "rotate":
-        outs = [s_outline(surf)]
+        if abs(rotate_angle - math.pi) < 1e-9:
+            outs = [s_outline(surf)]                       # shared-tab merged S
+        else:
+            outs = [surf["outline"],
+                    rotate(surf["outline"], tab_centroid(surf), rotate_angle)]
     else:
         outs = [surf["outline"], mirror_points(surf["outline"], surf, mode)]
     if fold < 0:

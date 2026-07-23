@@ -46,6 +46,7 @@ Pure standard library — no third-party dependencies.
 from __future__ import annotations
 
 import math
+import re
 from typing import List, Tuple
 
 Point = Tuple[float, float]
@@ -53,7 +54,28 @@ Point = Tuple[float, float]
 # Golden ratio and the spiral growth rate (r multiplies by PHI each quarter turn).
 PHI = (1.0 + math.sqrt(5.0)) / 2.0
 K = 2.0 * math.log(PHI) / math.pi
-THETA_MAX = 4.0 * math.pi
+THETA_MAX = 4.0 * math.pi          # default: two full turns
+
+
+def parse_theta(expr) -> float:
+    """Parse a rotation-distance expression to radians.
+
+    Accepts a number, or a ``pi`` expression with explicit or implicit
+    multiplication: ``"pi"``, ``"4*pi"``, ``"3.2pi"``, ``"4pi"``, ``"pi/2"``,
+    ``"2*pi/3"``, ``6.283``.  Used for the sculpture's ``theta_max`` (how far the
+    spiral winds).
+    """
+    if isinstance(expr, (int, float)):
+        return float(expr)
+    s = str(expr).strip().lower()
+    if not s:
+        raise ValueError("empty theta expression")
+    s = re.sub(r"(?<=[\d.])\s*(?=pi)", "*", s)      # implicit mult: 4pi -> 4*pi
+    try:
+        val = eval(s, {"__builtins__": {}}, {"pi": math.pi})   # noqa: S307 (trusted config)
+    except Exception as exc:  # pragma: no cover - surfaced to the user
+        raise ValueError(f"cannot parse theta expression {expr!r}: {exc}") from exc
+    return float(val)
 
 # Cached because it appears in every length/speed expression.
 _SQRT1K2 = math.sqrt(1.0 + K * K)
@@ -104,21 +126,21 @@ def arc_length_at(theta: float, r0: float = 1.0) -> float:
     return r0 * _SQRT1K2 * (math.exp(K * theta) - 1.0) / K
 
 
-def total_length(r0: float = 1.0) -> float:
-    """``P``: the spiral's arc length from ``theta = 0`` to ``theta = 4*pi``."""
-    return arc_length_at(THETA_MAX, r0)
+def total_length(r0: float = 1.0, theta_max: float = THETA_MAX) -> float:
+    """``P``: the spiral's arc length from ``theta = 0`` to ``theta_max``."""
+    return arc_length_at(theta_max, r0)
 
 
-def scale_for_length(P: float) -> float:
+def scale_for_length(P: float, theta_max: float = THETA_MAX) -> float:
     """The ``r0`` that makes the spiral's total arc length equal ``P``.
 
     ``total_length`` is linear in ``r0`` (every length scales with the inner
     radius), so ``r0 = P / total_length(1)``.  Pass the result as ``r0`` and the
     whole construction — points, offsets, arc length — is uniformly scaled so the
     unraveled wire is exactly ``P`` long.  This is the master size knob for the
-    sculpture (e.g. ``P = 1.2`` m).
+    sculpture (e.g. ``P = 1.2`` m).  ``theta_max`` sets how far the spiral winds.
     """
-    return P / total_length(1.0)
+    return P / total_length(1.0, theta_max)
 
 
 def polyline_length(pts: List[Point]) -> float:
@@ -242,9 +264,10 @@ def curvature_profile(
     beta: float = 1.5,
     n: int = 400,
     r0: float = 1.0,
+    theta_max: float = THETA_MAX,
 ) -> Tuple[List[float], List[float]]:
     """Return ``(s_values, kappa_values)`` for ``kappa_p`` over ``[0, P]``."""
-    P = total_length(r0)
+    P = total_length(r0, theta_max)
     N = max(int(n), 2)
     ds = P / N
     ss = [i * ds for i in range(N + 1)]
@@ -252,9 +275,10 @@ def curvature_profile(
     return ss, ks
 
 
-def total_turning(p: float, beta: float = 1.5, n: int = 400, r0: float = 1.0) -> float:
-    """Total turning ``integral kappa_p ds`` (4*pi at p=0, 0 at p=1)."""
-    ss, ks = curvature_profile(p, beta, n, r0)
+def total_turning(p: float, beta: float = 1.5, n: int = 400, r0: float = 1.0,
+                  theta_max: float = THETA_MAX) -> float:
+    """Total turning ``integral kappa_p ds`` (theta_max at p=0, 0 at p=1)."""
+    ss, ks = curvature_profile(p, beta, n, r0, theta_max)
     ds = ss[1] - ss[0]
     return sum(0.5 * (ks[i - 1] + ks[i]) * ds for i in range(1, len(ks)))
 
@@ -264,6 +288,7 @@ def smooth_unravel_frames(
     beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
+    theta_max: float = THETA_MAX,
 ) -> Tuple[List[Point], List[float]]:
     """Smooth unravel curve *and* its tangent angle at every sample.
 
@@ -279,7 +304,7 @@ def smooth_unravel_frames(
     * in between it stays curved everywhere (no straight segment, no kink).
     """
     p = _clamp01(p)
-    P = total_length(r0)
+    P = total_length(r0, theta_max)
     N = max(int(n), 2)
     ds = P / N
 
@@ -301,10 +326,10 @@ def smooth_unravel_frames(
     # Rigid placement: rotate so the outer tangent matches T(4*pi), then
     # translate so the outer end lands on S(4*pi).  A rotation by alpha adds
     # alpha to every tangent angle.
-    t_out = unit_tangent(THETA_MAX)
+    t_out = unit_tangent(theta_max)
     alpha = math.atan2(t_out[1], t_out[0]) - phi[N]
     ca, sa = math.cos(alpha), math.sin(alpha)
-    anchor = spiral_point(THETA_MAX, r0)
+    anchor = spiral_point(theta_max, r0)
     rox = ca * xs[N] - sa * ys[N]
     roy = sa * xs[N] + ca * ys[N]
     tx, ty = anchor[0] - rox, anchor[1] - roy
@@ -319,11 +344,13 @@ def smooth_unravel_curve(
     beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
+    theta_max: float = THETA_MAX,
 ) -> List[Point]:
     """The smooth unravel curve for ``p`` (points only).  See :func:`smooth_unravel_frames`."""
-    return smooth_unravel_frames(p, beta, n, r0)[0]
+    return smooth_unravel_frames(p, beta, n, r0, theta_max)[0]
 
 
-def smooth_free_tip(p: float, beta: float = 1.5, n: int = 800, r0: float = 1.0) -> Point:
+def smooth_free_tip(p: float, beta: float = 1.5, n: int = 800, r0: float = 1.0,
+                    theta_max: float = THETA_MAX) -> Point:
     """The free (inner) end of the smoothly unraveled curve for ``p``."""
-    return smooth_unravel_curve(p, beta, n, r0)[0]
+    return smooth_unravel_curve(p, beta, n, r0, theta_max)[0]
