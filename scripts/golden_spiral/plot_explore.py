@@ -42,7 +42,7 @@ for _p in (_REPO_ROOT, _SCRIPTS):
         sys.path.insert(0, _p)
 
 from sculpture.progress import get_logger          # noqa: E402
-from golden_spiral import spiral                     # noqa: E402
+from golden_spiral import spiral, surface            # noqa: E402
 
 log = get_logger("sculpture.golden_spiral")
 
@@ -253,6 +253,61 @@ def fig_diagnostics(plt, beta, n, r0):
     return fig
 
 
+def fig_surface_p0(plt, beta, n, r0, sp):
+    """The p = 0 surface: filled band, inner/outer edges, tab, and a tip-fillet zoom."""
+    s = surface.build_surface(0.0, beta=beta, n=n, r0=r0, **sp)
+    fig, (ax, axz) = plt.subplots(1, 2, figsize=(14, 7),
+                                  gridspec_kw={"width_ratios": [2, 1]})
+
+    ox, oy = _xy(s["outline"])
+    ax.fill(ox, oy, color="#1f77b4", alpha=0.18, lw=0)
+    ix, iy = _xy(s["inner"]); ax.plot(ix, iy, color="#1f77b4", lw=1.8, label="inner edge")
+    oex, oey = _xy(s["outer"]); ax.plot(oex, oey, color="#ff7f0e", lw=1.8, label="outer edge (offset w)")
+    tx, ty = _xy(s["tab"] + [s["tab"][0]]); ax.plot(tx, ty, color="#2ca02c", lw=1.5, ls="--", label="hardware tab")
+    ax.plot([s["inner"][0][0]], [s["inner"][0][1]], "k.", ms=8)
+    ax.set_aspect("equal"); ax.grid(True, alpha=0.25)
+    ax.set_title(f"p = 0 surface  (w = {s['w']:.2f}, β = {beta:g})")
+    ax.set_xlabel("x"); ax.set_ylabel("y"); ax.legend(loc="upper left", fontsize=8)
+
+    # Zoom on the θ=0 tip fillet.
+    tip = s["inner"][0]
+    r = 3.0 * max(s["w"], 1.0)
+    axz.fill(ox, oy, color="#1f77b4", alpha=0.18, lw=0)
+    axz.plot(ix, iy, color="#1f77b4", lw=1.8)
+    axz.plot(oex, oey, color="#ff7f0e", lw=1.8)
+    axz.plot([tip[0]], [tip[1]], "k.", ms=8)
+    axz.set_xlim(tip[0] - r, tip[0] + r)
+    axz.set_ylim(tip[1] - r, tip[1] + r)
+    axz.set_aspect("equal"); axz.grid(True, alpha=0.25)
+    axz.set_title(f"tip fillet zoom (tip_fillet = {sp['tip_fillet']:g})")
+    return fig
+
+
+def fig_surface_multiples(plt, p_values, beta, n, r0, sp):
+    """Surface outline across p, filled, in a shared frame."""
+    cols = 3
+    rows = (len(p_values) + cols - 1) // cols
+    surfs = {p: surface.build_surface(p, beta=beta, n=n, r0=r0, **sp) for p in p_values}
+    xlim, ylim = _shared_limits([s["outline"] for s in surfs.values()])
+
+    fig, axes = plt.subplots(rows, cols, figsize=(4.0 * cols, 4.6 * rows))
+    axes = axes.ravel() if hasattr(axes, "ravel") else [axes]
+    for ax, p in zip(axes, p_values):
+        s = surfs[p]
+        ox, oy = _xy(s["outline"])
+        ax.fill(ox, oy, color="#1f77b4", alpha=0.30, lw=0)
+        ax.plot(ox, oy, color="#1f77b4", lw=1.0)
+        ax.set_xlim(xlim); ax.set_ylim(ylim)
+        ax.set_aspect("equal"); ax.grid(True, alpha=0.2)
+        ax.set_title(f"p = {p:.2f}   w = {s['w']:.2f}", fontsize=9)
+    for ax in axes[len(p_values):]:
+        ax.axis("off")
+    fig.suptitle(f"Unraveling surface (w: {sp['w_min']:g} → {sp['w_max']:g}, β = {beta:g})",
+                 y=1.0, fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
 # --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
@@ -270,6 +325,15 @@ def main() -> None:
     parser.add_argument("--outdir", default=OUTPUT_ROOT, help="output directory")
     parser.add_argument("--dpi", type=int, default=140, help="PNG resolution")
     parser.add_argument("--show", action="store_true", help="open interactive windows")
+    # Surface (phase 2) parameters.
+    parser.add_argument("--w-min", type=float, default=0.8,
+                        help="band width at p=0 (dense/coiled end; default 0.8)")
+    parser.add_argument("--w-max", type=float, default=2.5,
+                        help="band width at p=1 (straight end; default 2.5)")
+    parser.add_argument("--l-tab", type=float, default=6.0,
+                        help="length of the hardware tab (default 6.0)")
+    parser.add_argument("--tip-fillet", type=float, default=0.4,
+                        help="arc length of the θ=0 tip fillet (default 0.4)")
     args = parser.parse_args()
 
     p_values = [min(max(p, 0.0), 1.0) for p in args.p]
@@ -311,6 +375,18 @@ def main() -> None:
 
     fig_diagnostics(plt, args.beta, args.n, args.r0)
     _save(plt.gcf(), args.outdir, "diagnostics.png", args.dpi, args.show)
+
+    # --- surface (phase 2) ---
+    sp = {"w_min": args.w_min, "w_max": args.w_max,
+          "l_tab": args.l_tab, "tip_fillet": args.tip_fillet}
+    log.info("surface: width %g → %g, tab %g, tip_fillet %g",
+             args.w_min, args.w_max, args.l_tab, args.tip_fillet)
+
+    fig_surface_p0(plt, args.beta, args.n, args.r0, sp)
+    _save(plt.gcf(), args.outdir, "surface_p0.png", args.dpi, args.show)
+
+    fig_surface_multiples(plt, p_values, args.beta, args.n, args.r0, sp)
+    _save(plt.gcf(), args.outdir, "surface_multiples.png", args.dpi, args.show)
 
     print(f"golden_spiral plots -> {args.outdir}/")
     if args.show:

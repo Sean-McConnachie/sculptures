@@ -247,16 +247,18 @@ def total_turning(p: float, beta: float = 1.5, n: int = 400, r0: float = 1.0) ->
     return sum(0.5 * (ks[i - 1] + ks[i]) * ds for i in range(1, len(ks)))
 
 
-def smooth_unravel_curve(
+def smooth_unravel_frames(
     p: float,
     beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
-) -> List[Point]:
-    """Smoothly unraveled curve for ``p`` via the curvature homotopy.
+) -> Tuple[List[Point], List[float]]:
+    """Smooth unravel curve *and* its tangent angle at every sample.
 
-    ``kappa_p(s) = curvature(s) * retention(s/P, p, beta)``, reconstructed by
-    integrating to a tangent angle and then to positions, and placed so the
+    Returns ``(points, angles)`` where ``angles[i]`` is the tangent direction
+    (radians) of the placed curve at ``points[i]`` — needed to build normals for
+    the offset (outer) edge.  ``kappa_p(s) = curvature(s) * retention(s/P, p, beta)``
+    is integrated to a tangent angle then to positions, and placed so the
     ``s = P`` (outer) end sits at ``S(4*pi)`` with the golden spiral's ``4*pi``
     tangent.  Runs free tip (s=0) -> anchor S(4*pi) (s=P); length is P.
 
@@ -285,7 +287,8 @@ def smooth_unravel_curve(
         ys[i] = ys[i - 1] + 0.5 * ds * (math.sin(phi[i - 1]) + math.sin(phi[i]))
 
     # Rigid placement: rotate so the outer tangent matches T(4*pi), then
-    # translate so the outer end lands on S(4*pi).
+    # translate so the outer end lands on S(4*pi).  A rotation by alpha adds
+    # alpha to every tangent angle.
     t_out = unit_tangent(THETA_MAX)
     alpha = math.atan2(t_out[1], t_out[0]) - phi[N]
     ca, sa = math.cos(alpha), math.sin(alpha)
@@ -293,8 +296,20 @@ def smooth_unravel_curve(
     rox = ca * xs[N] - sa * ys[N]
     roy = sa * xs[N] + ca * ys[N]
     tx, ty = anchor[0] - rox, anchor[1] - roy
-    return [(ca * xs[i] - sa * ys[i] + tx, sa * xs[i] + ca * ys[i] + ty)
-            for i in range(N + 1)]
+    pts = [(ca * xs[i] - sa * ys[i] + tx, sa * xs[i] + ca * ys[i] + ty)
+           for i in range(N + 1)]
+    angs = [phi[i] + alpha for i in range(N + 1)]
+    return pts, angs
+
+
+def smooth_unravel_curve(
+    p: float,
+    beta: float = 1.5,
+    n: int = 800,
+    r0: float = 1.0,
+) -> List[Point]:
+    """The smooth unravel curve for ``p`` (points only).  See :func:`smooth_unravel_frames`."""
+    return smooth_unravel_frames(p, beta, n, r0)[0]
 
 
 def smooth_free_tip(p: float, beta: float = 1.5, n: int = 800, r0: float = 1.0) -> Point:

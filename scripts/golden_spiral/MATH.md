@@ -106,3 +106,33 @@ i.e. straight on `[0, pP]`, untouched golden spiral on `[pP, P]`. That forces ze
 curvature on the inner part and leaves a curvature jump (a visible kink) at
 `s = pP`. §5 replaces it. It remains in `spiral.py` (`unravel_curve`) only for the
 side-by-side comparison plot.
+
+## 9. Surface (phase 2) — the offset band
+
+The unravel curve is the **inner edge** `I_p(s)`, with tangent angle `φ_p(s)`. The
+**outer edge** is a parallel offset along the outward (convex) normal:
+
+$$O_p(s) = I_p(s) + w\,\big(\sin\varphi_p(s),\ -\cos\varphi_p(s)\big)$$
+
+Because a parallel curve satisfies `O_p'(s) = (1 + w\,κ_p)\,t`, the two edges have
+**parallel tangents everywhere** — so the end tab is a rectangle by construction,
+with no "make the tangents parallel near 4π" solve needed. Offsetting on the
+convex side never cusps (`1 + wκ > 0`); the only failure mode is the band
+overlapping an adjacent coil if `w` exceeds the perpendicular coil gap (tightest at
+the `p = 0` inner tip), so keep `w` modest there.
+
+The width is one scalar per `p`, interpolated between tunable bounds:
+
+$$w(p) = w_{\min} + (w_{\max} - w_{\min})\,p \qquad (\text{default } 0.8 \to 2.5)$$
+
+`w_min` at `p = 0` (dense coils), `w_max` at `p = 1` (straight, roomy); swap to reverse.
+
+- **Hardware tab.** Extend both edge ends by `l_tab` along the shared end tangent →
+  a `w × l_tab` rectangle of parallel rails.
+- **Tip fillet.** The `θ = 0` cap is blunt (a "boxed edge"). Round its two corners
+  with quadratic Béziers whose control point is the corner, extent `tip_fillet`
+  (arc length), defined on the `p = 0` geometry — a light rounding by default.
+
+The closed panel outline is: inner edge → tab out → tab end → outer edge (back) →
+tip fillet. Implemented in [`surface.py`](surface.py); the outer edge samples 1:1
+with the inner edge, so no separate resolution knob is needed.
