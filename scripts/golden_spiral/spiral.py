@@ -227,7 +227,7 @@ def retention(u: float, p: float, beta: float) -> float:
 
 def curvature_profile(
     p: float,
-    beta: float = 2.5,
+    beta: float = 1.5,
     n: int = 400,
     r0: float = 1.0,
 ) -> Tuple[List[float], List[float]]:
@@ -240,7 +240,7 @@ def curvature_profile(
     return ss, ks
 
 
-def total_turning(p: float, beta: float = 2.5, n: int = 400, r0: float = 1.0) -> float:
+def total_turning(p: float, beta: float = 1.5, n: int = 400, r0: float = 1.0) -> float:
     """Total turning ``integral kappa_p ds`` (4*pi at p=0, 0 at p=1)."""
     ss, ks = curvature_profile(p, beta, n, r0)
     ds = ss[1] - ss[0]
@@ -249,7 +249,7 @@ def total_turning(p: float, beta: float = 2.5, n: int = 400, r0: float = 1.0) ->
 
 def smooth_unravel_curve(
     p: float,
-    beta: float = 2.5,
+    beta: float = 1.5,
     n: int = 800,
     r0: float = 1.0,
 ) -> List[Point]:
@@ -297,6 +297,6 @@ def smooth_unravel_curve(
             for i in range(N + 1)]
 
 
-def smooth_free_tip(p: float, beta: float = 2.5, n: int = 800, r0: float = 1.0) -> Point:
+def smooth_free_tip(p: float, beta: float = 1.5, n: int = 800, r0: float = 1.0) -> Point:
     """The free (inner) end of the smoothly unraveled curve for ``p``."""
     return smooth_unravel_curve(p, beta, n, r0)[0]

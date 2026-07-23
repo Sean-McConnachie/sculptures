@@ -47,7 +47,7 @@ from golden_spiral import spiral                     # noqa: E402
 log = get_logger("sculpture.golden_spiral")
 
 DEFAULT_P_VALUES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
-DEFAULT_BETA = 2.5
+DEFAULT_BETA = 1.5
 OUTPUT_ROOT = os.path.join(_REPO_ROOT, "output", "golden_spiral", "plots")
 
 
