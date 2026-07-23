@@ -69,7 +69,7 @@ from golden_spiral import mirror, spiral  # noqa: E402
 log = get_logger("sculpture.golden_spiral")
 
 MM = 0.001
-CONFIG_KEY = "golden_spiral_sculpture"
+CONFIG_DIR = os.path.join(_HERE, "config")   # config lives in the sculpture's dir
 OUTPUT_BASE = os.path.join(_REPO_ROOT, "output", "golden_spiral", "sculpture")
 
 
@@ -94,7 +94,10 @@ class GoldenSpiralConfig(DesignConfig):
     # Unravel + coarseness + mirror.
     beta: float = 1.5            # inner-first unravel strength
     q: int = 200                 # spiral samples per edge (coarseness/speed)
-    mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"
+    mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"   # per-panel arm mirror
+    # How the stack sweeps p:  same = one consistent rotate-S (symmetric re-coil);
+    # reflect = returning half mirrored (butterfly look); none = one-way 0->1 sweep.
+    fold_mode: Literal["same", "reflect", "none"] = "same"
 
 
 def build(cfg: GoldenSpiralConfig):
@@ -106,7 +109,7 @@ def build(cfg: GoldenSpiralConfig):
     gap = cfg.slice_gap_mm * MM
     pitch = thickness + gap
     n_slots = max(int(round(cfg.x_total_m / pitch)), 1)
-    seq = mirror.fold_sequence(n_slots)                     # (p, fold) per slot
+    seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode)  # (p, fold) per slot
 
     surf_kw = dict(w_min=cfg.w_min_mm * MM, w_max=cfg.w_max_mm * MM,
                    l_tab=cfg.l_tab_mm * MM, tip_fillet=cfg.tip_fillet_mm * MM)
@@ -159,9 +162,9 @@ def main() -> None:
     args = parser.parse_args()
 
     # Make sure a checked-in default config exists to copy from.
-    write_config_template(GoldenSpiralConfig, CONFIG_KEY)
+    write_config_template(GoldenSpiralConfig, CONFIG_DIR)
 
-    cfg, name = resolve_config(GoldenSpiralConfig, CONFIG_KEY, args.config)
+    cfg, name = resolve_config(GoldenSpiralConfig, CONFIG_DIR, args.config)
     overrides = {}
     if args.q is not None:
         overrides["q"] = args.q
@@ -205,8 +208,9 @@ def main() -> None:
           f"(thickness {info['thickness'] * 1000:.0f} mm, gap {info['gap'] * 1000:.0f} mm, "
           f"pitch {info['pitch'] * 1000:.0f} mm)")
     print(f"  bodies / prisms     : {len(layers)}  ({info['bodies_per_slot']:.0f} per slot)")
+    print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
-          f"{seq[-1][0]:.2f}  (fold flips at the midpoint)")
+          f"{seq[-1][0]:.2f}")
     print(f"  band width          : {cfg.w_min_mm:.0f} -> {cfg.w_max_mm:.0f} mm")
     print(f"  coarseness q        : {cfg.q} samples/edge")
     print(f"  triangles           : {len(mesh):,}")

@@ -81,15 +81,19 @@ interactive 3-D window), `--no-svg` / `--no-dxf`, `--outdir DIR`.
 
 **Config / versioning.** Each generation script declares a pydantic model of its
 parameters (`WaveParabolaConfig`, `GoldenSpiralConfig`, subclasses of
-`DesignConfig`); the field defaults *are* the current design. A design *version* is
-a JSON file under `config/<script_key>/<name>.json`, and its **stem names the output
-folder**: `--config tall` reads `config/<key>/tall.json` and writes to
-`output/<...>/tall/`, with the effective parameters saved back as
+`DesignConfig`); the field defaults are the *seed* design. Each sculpture keeps its
+**own** `config/` directory next to its script (`scripts/golden_spiral/config/`;
+the flat `wave_parabola.py` uses a sibling `scripts/wave_parabola/config/`) — not
+one monolithic outer one. A design *version* is a JSON file in there, and its **stem
+names the output folder**: `--config tall` reads `.../config/tall.json` and writes
+to `output/<...>/tall/`, with the effective parameters saved back as
 `output/<...>/tall/config.json` (provenance — an output folder is self-describing).
-No `--config` uses the model defaults under the name `default`. Unknown/renamed keys
-in a config are rejected (`extra='forbid'`), so parameter drift fails loudly. `--q`
-(and, for golden_spiral, `--mirror-mode`) override the loaded config in-place. The
-machinery lives in `sculpture/config.py`; `config/` is committed, `output/` is not.
+**No `--config` loads `<config_dir>/default.json` if it exists** (so editing that
+file is how you change the default run), falling back to model defaults only when it
+is absent. Unknown/renamed keys are rejected (`extra='forbid'`), so parameter drift
+fails loudly. `--q` (and, for golden_spiral, `--mirror-mode`) override the loaded
+config in-place. The machinery lives in `sculpture/config.py`; the `config/` dirs are
+committed, `output/` is not.
 
 There is **no test suite or linter configured**. Running a script is the smoke test:
 it prints layer count, triangle count, bounding box, and timing, and fails fast if a

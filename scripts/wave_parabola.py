@@ -57,7 +57,8 @@ from sculpture import (  # noqa: E402
 )
 
 MM = 0.001
-CONFIG_KEY = "wave_parabola"
+# This sculpture is a flat script; keep its config beside it in its own folder.
+CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wave_parabola", "config")
 OUTPUT_BASE = os.path.join(_REPO_ROOT, "output", "wave_parabola")
 
 
@@ -131,9 +132,9 @@ def main() -> None:
                         help="open an interactive 3-D window (implies --preview)")
     args = parser.parse_args()
 
-    write_config_template(WaveParabolaConfig, CONFIG_KEY)
+    write_config_template(WaveParabolaConfig, CONFIG_DIR)
 
-    cfg, name = resolve_config(WaveParabolaConfig, CONFIG_KEY, args.config)
+    cfg, name = resolve_config(WaveParabolaConfig, CONFIG_DIR, args.config)
     if args.q is not None:
         cfg = cfg.model_copy(update={"q": args.q})
     if cfg.q < 2:

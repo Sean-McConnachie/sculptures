@@ -188,8 +188,17 @@ independent of `P`). All panels are registered by subtracting the fixed anchor
 `S` mirrors the wire about the tab, the straight (`p→1`) panel spans ≈ `2P`.
 
 **Panels.** `18 mm` ply + `18 mm` gap ⇒ `36 mm` pitch; `1.8 m` along `x` ⇒
-`round(1.8 / 0.036) = 50` slots. `p` follows `fold_sequence(50)`, a triangle wave
-peaking at `p ≈ 0.98` (it never reaches the degenerate straight line `p = 1`).
+`round(1.8 / 0.036) = 50` slots. `p` follows `fold_sequence(50, mode)`, a triangle
+wave peaking at `p ≈ 0.98` (it never reaches the degenerate straight line `p = 1`).
+The `fold_mode` config field picks how the returning half sweeps:
+
+- `same` (default) — same `0→1→0` sweep, `fold = +1` throughout: the return half
+  re-coils in the *same* handedness, so the whole stack reads as one consistent
+  rotate-`S` (symmetric, no mirror). This is the "looks like rotate" default.
+- `reflect` — the return half is mirrored across the tab axis (`fold = −1`),
+  opposite chirality; viewed down the stack the two ends read as a butterfly (the
+  §10 "opposite fold").
+- `none` — `p` ramps `0→1` once: a one-directional coiled→straight sweep.
 
 **Bodies.** For `rotate`, the two arms share one tab and merge into a single
 simple polygon (`mirror.s_outline`): cut each arm's outline at the tab *far* edge,

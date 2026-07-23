@@ -117,21 +117,34 @@ def build_panel(surf: Dict[str, object], mode: str = "rotate") -> Dict[str, obje
 # The fold sweep  (step 2)
 # --------------------------------------------------------------------------- #
 
-def fold_sequence(n_panels: int) -> List[Tuple[float, int]]:
+def fold_sequence(n_panels: int, mode: str = "reflect") -> List[Tuple[float, int]]:
     """``(p, fold)`` for each panel up the stacking axis.
 
-    ``p`` is a triangle wave ``0 → 1 → 0`` (unravel to the straight sheet, then
-    re-ravel); ``fold`` is ``+1`` on the way up and ``−1`` on the way back, so the
-    returning half folds to the opposite side.  ``n_panels = 1`` yields a single
-    ``p = 0`` panel.
+    ``mode`` controls how the stack sweeps ``p``:
+
+    * ``reflect`` — ``p`` is a triangle wave ``0 → 1 → 0`` (unravel to the straight
+      sheet, then re-ravel); ``fold`` is ``+1`` up and ``−1`` back, so the returning
+      half is *mirrored* across the tab axis (opposite chirality → the two ends
+      read as a butterfly when viewed down the stack).
+    * ``same`` — the same ``0 → 1 → 0`` sweep, but ``fold`` stays ``+1``: the
+      returning half re-coils in the *same* handedness, so the whole stack reads
+      as one consistent rotate-``S`` (symmetric, no mirror).
+    * ``none`` — ``p`` ramps ``0 → 1`` once (no return); a one-directional sweep
+      from coiled to straight.
+
+    ``n_panels = 1`` yields a single ``p = 0`` panel.
     """
     if n_panels < 2:
         return [(0.0, 1)]
     seq: List[Tuple[float, int]] = []
     for i in range(n_panels):
-        t = i / (n_panels - 1)              # 0 .. 1 along the stack
-        p = 1.0 - abs(2.0 * t - 1.0)        # 0 -> 1 -> 0
-        seq.append((p, 1 if t <= 0.5 else -1))
+        t = i / (n_panels - 1)                       # 0 .. 1 along the stack
+        if mode == "none":
+            seq.append((t, 1))                       # p: 0 -> 1, no fold
+            continue
+        p = 1.0 - abs(2.0 * t - 1.0)                 # 0 -> 1 -> 0
+        fold = -1 if (mode == "reflect" and t > 0.5) else 1
+        seq.append((p, fold))
     return seq
 
 
