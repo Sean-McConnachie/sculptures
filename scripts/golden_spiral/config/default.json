@@ -8,6 +8,7 @@
   "w_xz_max_mm": 40.0,
   "l_tab_mm": 46.0,
   "tip_fillet_mm": 5.0,
+  "unravel_type": "whole_length",
   "beta": 2.5,
   "q": 250,
   "mirror_mode": "rotate",
