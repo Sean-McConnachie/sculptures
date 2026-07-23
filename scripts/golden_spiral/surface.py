@@ -43,26 +43,6 @@ def width_at_p(p: float, w_min: float, w_max: float) -> float:
     return w_min + (w_max - w_min) * _clamp01(p)
 
 
-def width_bilinear(xf: float, p: float,
-                   w_x_min: float, w_x_max: float,
-                   w_xz_min: float, w_xz_max: float) -> float:
-    """Band width as a bilinear field over stacking position ``xf`` and unravel ``p``.
-
-    Interpolate two width-vs-x profiles, then blend them by ``p``::
-
-        w_x  = lerp(xf, w_x_min,  w_x_max)     # the width at p = 0, along x
-        w_xz = lerp(xf, w_xz_min, w_xz_max)    # the width at p = 1, along x
-        w    = lerp(p,  w_x, w_xz)
-
-    Each panel still gets a single constant width; it is now driven by both the
-    panel's position up the stack (``xf`` in ``[0, 1]``) and its unravel ``p``.
-    """
-    xf, p = _clamp01(xf), _clamp01(p)
-    w_x = w_x_min + (w_x_max - w_x_min) * xf
-    w_xz = w_xz_min + (w_xz_max - w_xz_min) * xf
-    return w_x + (w_xz - w_x) * p
-
-
 def _offset_point(pt: Point, ang: float, w: float) -> Point:
     """Offset ``pt`` by ``w`` along the outward normal (convex side of the curve).
 

@@ -192,17 +192,15 @@ a pi-expression string (`"pi"`, `"4*pi"`, `"3.2pi"`, `"pi/2"`, …) parsed by
 downstream is arc-length parametrized over `[0, P]`, `P`, the anchor and the
 curvature reconstruction all adapt (the total turning at `p=0` is exactly `θ_max`).
 
-**Bilinear width.** Each panel's constant band width is a bilinear field over the
-stacking fraction `xf = index/(N−1) ∈ [0,1]` and the unravel `p`:
+**Width.** Each panel's constant band width is interpolated by that layer's
+unravel `p` — the same rule for every sheet along `x`:
 
-$$w_x(xf) = \mathrm{lerp}(xf, w^x_{\min}, w^x_{\max}), \quad
-  w_{xz}(xf) = \mathrm{lerp}(xf, w^{xz}_{\min}, w^{xz}_{\max}), \quad
-  w = \mathrm{lerp}(p,\ w_x,\ w_{xz})$$
+$$w = \mathrm{lerp}(p,\ w^{xz}_{\min},\ w^{xz}_{\max})$$
 
-`w_x` is the width profile at `p=0` (along `x`), `w_xz` at `p=1`; blending by `p`
-gives per-panel widths that depend on both axes (`spiral`/`surface.width_bilinear`).
-Set `w_x = w_xz` for a purely `x`-driven width; differ them to re-introduce
-`p`-variation.
+`w_xz_min` is the width at `p = 0` (coiled), `w_xz_max` at `p = 1` (straight)
+(`surface.width_at_p`). Layers that share a `p` (the symmetric pair under
+`fold_mode = same`) get the same width. Note the coiled panels (`p ≈ 0`) are the
+overlap risk, so keep `w_xz_min` modest.
 
 **`rotate_angle_deg`** — the arm angle for `rotate` mode (default `180`). At `180°`
 the tab is centrally symmetric about its centroid, so the two arms share it and
