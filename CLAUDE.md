@@ -62,11 +62,17 @@ uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXF
 ```
 
 The nesting CLI (`sculpture/nest.py`) works in **mm** (unlike the metres-based mesh
-pipeline), accepts unit-suffixed lengths (`--width 1.2m` == 1200 mm; bare numbers are
-mm; default sheet 1.2 m x 2.4 m), plus `--spacing`, `--margin`, `--no-rotate`,
-`-o PATH` (default `<dir>/nested.dxf`, always excluded from the input scan), and
-`--preview`/`--show`. It packs axis-aligned bounding boxes (MaxRects), not true
-shape nesting; parts that don't fit are reported, not written.
+pipeline) and accepts unit-suffixed lengths (`--width 1.2m` == 1200 mm; bare numbers
+are mm; default sheet 1.2 m x 2.4 m). Packing is true-shape: parts are rasterised
+onto an occupancy grid (`--resolution`, default 4 mm; finer = tighter but slower)
+and placed greedily lowest-top-then-leftmost at candidate angles (`--angles
+0,90,180,270` default, or `--angle-step N`), so parts nest into each other's
+concavities. It opens as many sheets as needed and writes one `sheet_NNN.dxf` per
+sheet into a folder (default `<dir>/nested/`, or `-o DIR`); stale `sheet_*` files
+are cleared on re-run. `--spacing`/`--margin` set part and edge gaps (the raster
+guarantee is `ceil(spacing/resolution)*resolution`), `--max-sheets` caps output,
+`--preview`/`--show` render PNGs. Parts larger than the usable sheet are reported
+as unplaceable, never silently dropped.
 
 Useful flags on any sculpture script:
 `--q N` (curve samples per layer; the coarseness/speed knob), `--preview` (write a
