@@ -135,6 +135,79 @@ def fold_sequence(n_panels: int) -> List[Tuple[float, int]]:
     return seq
 
 
+def s_outline(surf: Dict[str, object]) -> List[Point]:
+    """The two rotate-mirrored arms merged into ONE simple closed polygon.
+
+    Only valid for ``rotate`` mode: the tab is centrally symmetric about its
+    centroid, so the second arm shares the tab exactly and attaches on the
+    *opposite* edge — the two bodies never overlap, and their union is a single
+    simple region (the "S").  We splice by cutting each arm's outline at the tab
+    far edge and joining through the two tab *side* edges::
+
+        outer_tab ─(arm A body)─ inner_tab ─[side]─ inner_end ─(arm B body)─ outer_end ─[side]─ ⟲
+
+    Arm A keeps its two tab *side* edges (inner-side and outer-side); arm B
+    contributes only its coiling *body*, spliced across the tab's far edge.  The
+    near and far tab edges become interior and vanish.  (``reflect`` / ``perp``
+    arms overlap and cannot be merged this way — keep them as separate bodies.)
+    """
+    A = list(surf["outline"])
+    inner_end, inner_tab, outer_tab, outer_end = surf["tab"]
+    m = len(A)
+    try:
+        k = next(i for i, pt in enumerate(A) if pt == inner_tab)   # A[k] = inner_tab
+    except StopIteration:  # pragma: no cover - guards against a surface refactor
+        raise ValueError("tab corner not found in surface outline")
+    # build_surface lays the tab bump as  .. inner_end, inner_tab, outer_tab, outer_end ..
+    if not (A[(k - 1) % m] == inner_end
+            and A[(k + 1) % m] == outer_tab
+            and A[(k + 2) % m] == outer_end):
+        raise ValueError("surface outline tab layout unexpected")
+
+    # Arm A body only (outer_end -> outer edge -> tip -> inner edge -> inner_end),
+    # i.e. the outline with the whole tab bump cut out — no tab edges at all.
+    arm_a_body = A[k + 2:] + A[:k]
+    # Arm B body is that rotated 180° about the tab; it runs inner_tab -> outer_tab.
+    arm_b_body = rotate180(arm_a_body, tab_centroid(surf))
+    # OA keeps arm A's body AND its two tab side edges: outer_tab -> .. -> inner_tab.
+    OA = A[k + 1:] + A[:k + 1]
+    return OA + arm_b_body[1:-1]      # drop arm B's shared far-edge corners
+
+
+def panel_outlines(
+    p: float,
+    fold: int = 1,
+    mode: str = "rotate",
+    beta: float = 1.5,
+    n: int = 800,
+    r0: float = 1.0,
+    **surf_kw: object,
+) -> List[List[Point]]:
+    """Ready spiral-plane outline polygon(s) for one stack panel.
+
+    Returns a list of closed polygons (in the band's own plane / units):
+
+    * ``rotate`` → ONE merged "S" polygon (see :func:`s_outline`);
+    * ``reflect`` / ``perp`` → TWO polygons (the two overlapping arms), each its
+      own body.
+
+    ``fold = -1`` reflects the whole panel across the tab axis (the returning
+    half of the stack, folded opposite).  ``surf_kw`` forwards ``w_min`` etc. to
+    :func:`surface.build_surface`.  Orientation is left as produced; the caller
+    (or :func:`layers.build_layers_from_outlines`) makes each CCW.
+    """
+    surf = surface.build_surface(p, beta=beta, n=n, r0=r0, **surf_kw)
+    if mode == "rotate":
+        outs = [s_outline(surf)]
+    else:
+        outs = [surf["outline"], mirror_points(surf["outline"], surf, mode)]
+    if fold < 0:
+        axis = tab_axis_angle(surf)
+        center = tab_centroid(surf)
+        outs = [reflect(o, center, axis) for o in outs]
+    return outs
+
+
 def build_stack_panel(
     p: float,
     fold: int = 1,

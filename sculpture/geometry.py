@@ -73,6 +73,41 @@ def closed_profile(
     return ensure_ccw(pts)
 
 
+def _seg_cross(o: Point, a: Point, b: Point) -> float:
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def _segments_cross(p1: Point, p2: Point, p3: Point, p4: Point) -> bool:
+    """True if open segments ``p1p2`` and ``p3p4`` properly cross (strict)."""
+    d1 = _seg_cross(p3, p4, p1)
+    d2 = _seg_cross(p3, p4, p2)
+    d3 = _seg_cross(p1, p2, p3)
+    d4 = _seg_cross(p1, p2, p4)
+    return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0))
+
+
+def profile_is_simple(poly: Sequence[Point]) -> bool:
+    """True if the closed polygon has no self-intersections.
+
+    Checks every pair of non-adjacent edges for a proper crossing — ``O(n^2)``,
+    fine for the few-hundred-vertex outlines used here.  Adjacent edges share a
+    vertex by construction and are skipped; only a genuine crossing (e.g. a band
+    wide enough to overlap its own neighbouring coil) is reported.
+    """
+    n = len(poly)
+    if n < 4:
+        return True
+    for i in range(n):
+        a1, a2 = poly[i], poly[(i + 1) % n]
+        for j in range(i + 1, n):
+            if j == i or (j + 1) % n == i or (i + 1) % n == j:
+                continue  # same or adjacent edge (shared vertex)
+            b1, b2 = poly[j], poly[(j + 1) % n]
+            if _segments_cross(a1, a2, b1, b2):
+                return False
+    return True
+
+
 def profile_clearance(curve: Curve, y_min: float, y_max: float, n: int, base_z: float) -> float:
     """Smallest gap between the curve and ``base_z`` over the sampled span.
 

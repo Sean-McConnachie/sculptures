@@ -109,6 +109,18 @@ def total_length(r0: float = 1.0) -> float:
     return arc_length_at(THETA_MAX, r0)
 
 
+def scale_for_length(P: float) -> float:
+    """The ``r0`` that makes the spiral's total arc length equal ``P``.
+
+    ``total_length`` is linear in ``r0`` (every length scales with the inner
+    radius), so ``r0 = P / total_length(1)``.  Pass the result as ``r0`` and the
+    whole construction — points, offsets, arc length — is uniformly scaled so the
+    unraveled wire is exactly ``P`` long.  This is the master size knob for the
+    sculpture (e.g. ``P = 1.2`` m).
+    """
+    return P / total_length(1.0)
+
+
 def polyline_length(pts: List[Point]) -> float:
     """Summed segment length of a polyline (the numeric arc-length check)."""
     return sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))

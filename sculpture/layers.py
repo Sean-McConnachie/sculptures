@@ -12,13 +12,17 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List
 
-from .geometry import Point, closed_profile
+from .geometry import Point, closed_profile, ensure_ccw
 from .progress import get_logger, track
 
 log = get_logger(__name__)
 
 # Given a layer-centre x (metres), return the profile curve for that layer.
 CurveForX = Callable[[float], Callable[[float], float]]
+
+# Given a panel index and its centre x (metres), return one or more ready-made
+# closed (y, z) outlines for that panel.  See build_layers_from_outlines.
+OutlineForX = Callable[[int, float], List[List[Point]]]
 
 
 @dataclass
@@ -102,4 +106,66 @@ def build_layers(
                 meta={},
             )
         )
+    return layers
+
+
+def build_layers_from_outlines(
+    *,
+    x_start: float,
+    pitch: float,
+    thickness: float,
+    n_layers: int,
+    outline_for_x: OutlineForX,
+) -> List[Layer]:
+    """Build layers from ready-made ``(y, z)`` outlines instead of ``z = f(y)`` curves.
+
+    ``build_layers`` is the convenience path for a single-valued height profile
+    ``z = f(y)`` sealed against a flat base.  When a panel's cut face is instead a
+    full 2-D polygon that no function ``z = f(y)`` can describe (a spiral band,
+    say), supply the polygon directly here.
+
+    Parameters
+    ----------
+    x_start : float
+        Near face of the first panel along the stacking axis (m).
+    pitch : float
+        Centre-to-centre panel spacing (m); ``thickness + gap``.
+    thickness : float
+        Panel thickness along x (m).
+    n_layers : int
+        Number of panel *slots* along x (each slot may yield several bodies).
+    outline_for_x : callable
+        ``(index, x_center) -> [polygon, ...]``.  Each returned polygon becomes
+        its own :class:`Layer` (its own watertight prism), so a panel built from
+        several disjoint pieces — e.g. two mirrored arms that overlap — is
+        supported.  Polygons are forced counter-clockwise for the mesh stage.
+    """
+    if pitch <= 0:
+        raise ValueError("pitch must be > 0")
+    n_layers = max(int(n_layers), 1)
+    gap = pitch - thickness
+    log.info(
+        "Slicing %d panel slots (pitch %.1f mm, thickness %.1f mm, gap %.1f mm)",
+        n_layers, pitch * 1000.0, thickness * 1000.0, gap * 1000.0,
+    )
+
+    layers: List[Layer] = []
+    idx = 0
+    for i in track(range(n_layers), "Slicing layers", total=n_layers):
+        x_lo = x_start + i * pitch
+        x_hi = x_lo + thickness
+        x_center = 0.5 * (x_lo + x_hi)
+        bodies = outline_for_x(i, x_center)
+        for body in bodies:
+            layers.append(
+                Layer(
+                    index=idx,
+                    x_lo=x_lo,
+                    x_hi=x_hi,
+                    x_center=x_center,
+                    profile=ensure_ccw(body),
+                    meta={"slot": i, "bodies": len(bodies)},
+                )
+            )
+            idx += 1
     return layers

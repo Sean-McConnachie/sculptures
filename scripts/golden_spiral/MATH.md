@@ -171,3 +171,34 @@ tab axis (`M_ψ` about `C`), so it folds to the opposite side — the finished s
 is symmetric (coil → straight → coil, opening the other way). Since every
 transform here is rigid, arc length `P` and the whole surface construction of §9
 carry through untouched.
+
+## 11. From shape to sculpture (phase 4) — mapping `p` onto the stacking axis
+
+The fold sweep of §10 becomes the third dimension: one plywood panel per stack
+step, its `(y, z)` cut face the two-arm band at that step's `p`. Implemented in
+[`sculpture.py`](sculpture.py) on the shared `sculpture/` pipeline.
+
+**Scale.** `P` is the master size knob. `total_length` is linear in the inner
+radius `r0`, so `r0 = P / total_length(1)` (`spiral.scale_for_length`) makes the
+unraveled wire exactly `P` long; everything — points, offsets, arc length —
+scales with it. Band widths (`w_min`, `w_max`), the tab and the tip fillet are
+kept in **physical mm** instead (a plywood strip width is a real constraint,
+independent of `P`). All panels are registered by subtracting the fixed anchor
+`S(4π)` (pinned for every `p`), so the mount lines up down the stack. Because the
+`S` mirrors the wire about the tab, the straight (`p→1`) panel spans ≈ `2P`.
+
+**Panels.** `18 mm` ply + `18 mm` gap ⇒ `36 mm` pitch; `1.8 m` along `x` ⇒
+`round(1.8 / 0.036) = 50` slots. `p` follows `fold_sequence(50)`, a triangle wave
+peaking at `p ≈ 0.98` (it never reaches the degenerate straight line `p = 1`).
+
+**Bodies.** For `rotate`, the two arms share one tab and merge into a single
+simple polygon (`mirror.s_outline`): cut each arm's outline at the tab *far* edge,
+keep arm A's two *side* edges, and splice arm B's *body* (only) across — the near
+and far tab edges become interior and vanish. One prism, one cut file per panel.
+For `reflect` / `perp` the arms overlap, so each stays its own prism (two cut
+files per panel) — the STL is intentionally many bodies (see the repo notes).
+
+**Validation.** Each outline is checked with `geometry.profile_is_simple`
+(pairwise edge crossings); a band wide enough to overlap a neighbouring coil is
+reported so `w`/`P` can be reduced. Merged outlines come out clockwise and are
+forced CCW by `build_layers_from_outlines` before the mesh stage.

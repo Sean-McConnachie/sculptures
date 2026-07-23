@@ -20,9 +20,10 @@ from .geometry import (
     closed_profile,
     ear_clip,
     profile_clearance,
+    profile_is_simple,
     sample_curve,
 )
-from .layers import Layer, build_layers
+from .layers import Layer, build_layers, build_layers_from_outlines
 from .mesh import TriangleMesh, Triangle, Vertex, build_mesh, extrude_layer
 from .exporters import (
     M_TO_MM,
@@ -35,10 +36,12 @@ from .nest import (
     NestResult,
     Part,
     Placement,
+    Sheet,
     nest_directory,
     nest_parts,
     parse_length,
-    write_nested_dxf,
+    write_nest_output,
+    write_sheet_dxf,
 )
 
 __all__ = [
@@ -53,9 +56,11 @@ __all__ = [
     "closed_profile",
     "ear_clip",
     "profile_clearance",
+    "profile_is_simple",
     "sample_curve",
     "Layer",
     "build_layers",
+    "build_layers_from_outlines",
     "TriangleMesh",
     "Triangle",
     "Vertex",
@@ -69,8 +74,10 @@ __all__ = [
     "NestResult",
     "Part",
     "Placement",
+    "Sheet",
     "nest_directory",
     "nest_parts",
     "parse_length",
-    "write_nested_dxf",
+    "write_nest_output",
+    "write_sheet_dxf",
 ]

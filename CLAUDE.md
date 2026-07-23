@@ -101,6 +101,15 @@ and is shared. The pipeline is four stages, each its own module:
 `profiles/geometry` (define curve) → `layers.build_layers` (slice) →
 `mesh.build_mesh` (extrude) → `exporters` (write STL + SVG/DXF).
 
+`build_layers` is the `z = f(y)` height-profile path (sampled + sealed against a
+flat base). When a panel's face is a full 2-D polygon no `z = f(y)` can describe
+(e.g. the `golden_spiral` band), use **`layers.build_layers_from_outlines`**
+instead: it takes `outline_for_x(index, x_center) -> [polygon, ...]`, forces each
+polygon CCW, and makes one `Layer`/prism per polygon (so a panel can be several
+disjoint bodies). Mesh + exporters downstream are identical. Validate such
+polygons with `geometry.profile_is_simple` before meshing — `ear_clip` assumes a
+simple CCW outline.
+
 Load-bearing conventions that span multiple files — violating any of these breaks output
 in non-obvious ways:
 
