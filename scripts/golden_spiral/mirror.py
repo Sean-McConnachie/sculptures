@@ -125,8 +125,29 @@ def build_panel(surf: Dict[str, object], mode: str = "rotate") -> Dict[str, obje
 # The fold sweep  (step 2)
 # --------------------------------------------------------------------------- #
 
-def fold_sequence(n_panels: int, mode: str = "reflect",
-                  p_bias: float = 1.0) -> List[Tuple[float, int]]:
+def _smoothstep(x: float) -> float:
+    """Hermite S-curve on ``[0,1]``: ``S(0)=0``, ``S(1)=1``, ``S'(0)=S'(1)=0``."""
+    return x * x * (3.0 - 2.0 * x)
+
+
+def stepped_warp(p: float, steps: int) -> float:
+    """Smooth staircase on ``[0,1]``: ``steps`` stacked smoothsteps.
+
+    Splits ``[0,1]`` into ``steps`` equal sub-intervals, each a smoothstep, so the
+    result moves *slowly* (zero slope) at every ``p = j/steps`` (``j = 0..steps``)
+    and quickly between. ``steps = 1`` is a single S-curve (slow only at the two
+    ends); ``steps = 2`` adds one plateau at the midpoint (the ``1/4`` & ``3/4``
+    slow points once mirrored across the fold). Monotonic, with ``g(0)=0``,
+    ``g(1)=1``.
+    """
+    K = max(int(steps), 1)
+    seg = min(int(p * K), K - 1)                     # segment index (clamp p=1 end)
+    local = p * K - seg                              # position within it, [0,1]
+    return (seg + _smoothstep(local)) / K
+
+
+def fold_sequence(n_panels: int, mode: str = "reflect", p_bias: float = 1.0,
+                  p_warp: str = "power", p_steps: int = 2) -> List[Tuple[float, int]]:
     """``(p, fold)`` for each panel up the stacking axis.
 
     ``mode`` controls how the stack sweeps ``p``:
@@ -141,11 +162,15 @@ def fold_sequence(n_panels: int, mode: str = "reflect",
     * ``none`` — ``p`` ramps ``0 → 1`` once (no return); a one-directional sweep
       from coiled to straight.
 
-    ``p_bias`` warps the schedule by ``p -> p**(1/p_bias)`` (applied per half, so
-    the ``0→1→0`` sweep stays symmetric): ``p_bias > 1`` makes ``p`` climb steeply
-    just inside each coiled end (the "tips") and plateau toward the straight
-    center; ``p_bias < 1`` does the opposite; ``1.0`` is the plain linear triangle.
-    The sculpture applies this only for the ``upto_p`` unravel.
+    ``p_warp`` reshapes the triangle value ``t`` (applied per half, so the
+    ``0→1→0`` sweep stays symmetric); the sculpture applies it only for the
+    ``upto_p`` unravel:
+
+    * ``power`` — ``t -> t**(1/p_bias)``: ``p_bias > 1`` makes ``p`` climb steeply
+      just inside each coiled tip and plateau toward the center; ``1.0`` = linear.
+    * ``stepped`` — ``t -> stepped_warp(t, p_steps)``: a smooth staircase that
+      moves slowly at the tips, the center, and ``p_steps − 1`` evenly-spaced
+      plateaus between (``p_steps = 2`` → slow at the tips, ``1/4``, center, ``3/4``).
 
     ``n_panels = 1`` yields a single ``p = 0`` panel.
     """
@@ -160,8 +185,10 @@ def fold_sequence(n_panels: int, mode: str = "reflect",
         else:
             p = 1.0 - abs(2.0 * t - 1.0)             # 0 -> 1 -> 0
             fold = -1 if (mode == "reflect" and t > 0.5) else 1
-        if inv != 1.0:
-            p = p ** inv                             # warp: fast at tips, flat at center
+        if p_warp == "stepped":
+            p = stepped_warp(p, p_steps)             # slow at tips/center + plateaus
+        elif inv != 1.0:
+            p = p ** inv                             # power: fast at tips, flat at center
         seq.append((p, fold))
     return seq
 

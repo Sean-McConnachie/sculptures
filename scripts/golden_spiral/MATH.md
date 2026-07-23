@@ -227,9 +227,12 @@ deviation), so they never cover themselves as `p` sweeps the stack. Both keep
 `p=0` pristine, `p=1` straight, and stay C² in between; `β` still tunes the
 inner-first strength.
 
-**`upto_p_bias`** (upto_p only) — warps how `p` maps onto the layer, on top of
+**`upto_p_warp`** (upto_p only) — warps how `p` maps onto the layer, on top of
 `fold_sequence`'s triangle. With `t` the layer's triangle value (`0` at each
-coiled end, `1` at the straight center) the scheduled `p = t^{1/\text{bias}}`:
+coiled end, `1` at the straight center), applied per half so the `0→1→0` sweep
+stays symmetric; inert for `whole_length`. Two shapes:
+
+*`power`* — `p = t^{1/\text{bias}}`, tuned by **`upto_p_bias`**:
 
 - `bias = 1` → the plain linear triangle;
 - `bias > 1` → concave, so `dp/dt → ∞` at the ends: `p` **activates fast just
@@ -237,7 +240,17 @@ coiled end, `1` at the straight center) the scheduled `p = t^{1/\text{bias}}`:
   in from the tips, then crawls through the middle);
 - `bias < 1` → the opposite (slow at the tips, fast to the center).
 
-Applied per half, so the `0→1→0` sweep stays symmetric; inert for `whole_length`.
+*`stepped`* — a smooth **staircase**, tuned by **`upto_p_steps`** `= K`: split
+`[0,1]` into `K` equal sub-intervals, each a Hermite smoothstep
+`S(x)=3x²−2x³` (`S'(0)=S'(1)=0`), so
+
+$$p = \frac{ j + S(tK - j) }{K}, \qquad j = \min(\lfloor tK\rfloor,\ K-1)$$
+
+is monotonic with **zero slope (p moves slowly) at every `t = j/K`** and quick
+motion between. `K=1` is a single S-curve (slow only at the tips and center);
+`K=2` adds one plateau at `t=½` → mirrored across the fold, `p` lingers at the
+tips, `¼`, center, and `¾` (`p ≈ 0, ½, 1, ½, 0`). This is the "slow at the tips,
+center, and ¼/¾" schedule.
 
 **Width.** The band width **tapers along the spiral arc**, the same profile on
 every layer (independent of the unravel `p` / stacking `x`):

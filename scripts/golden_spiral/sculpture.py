@@ -104,10 +104,14 @@ class GoldenSpiralConfig(DesignConfig):
     #   upto_p       = peel only the inner arc up to u=p, outer coils stay locked
     #                  to the pristine spiral (they never cover themselves).
     unravel_type: Literal["whole_length", "upto_p"] = "whole_length"
-    # upto_p only: warp p against the layer.  >1 activates p quickly near the
-    # coiled ends (tips) and plateaus toward the straight center; 1.0 = the plain
-    # linear triangle.  Inert for whole_length.
-    upto_p_bias: float = Field(default=1.0, gt=0.0)
+    # upto_p only: how p is warped against the layer (inert for whole_length).
+    #   power   — p = t**(1/upto_p_bias); >1 activates p fast near the coiled tips
+    #             and plateaus toward the straight center; 1.0 = linear triangle.
+    #   stepped — a smooth staircase: p moves slowly at the tips, the center, and
+    #             upto_p_steps-1 evenly-spaced plateaus between (2 => 1/4 & 3/4).
+    upto_p_warp: Literal["power", "stepped"] = "power"
+    upto_p_bias: float = Field(default=1.0, gt=0.0)   # power warp strength
+    upto_p_steps: int = Field(default=2, ge=1)        # stepped warp plateau count
     beta: float = 1.5            # inner-first unravel strength
     q: int = 200                 # spiral samples per edge (coarseness/speed)
     mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"   # per-panel arm mirror
@@ -130,8 +134,10 @@ def build(cfg: GoldenSpiralConfig):
     pitch = thickness + gap
     n_slots = max(int(round(cfg.x_total_m / pitch)), 1)
     # The p-vs-layer warp is an upto_p-only knob (inert for whole_length).
+    warp = cfg.upto_p_warp if cfg.unravel_type == "upto_p" else "power"
     p_bias = cfg.upto_p_bias if cfg.unravel_type == "upto_p" else 1.0
-    seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode, p_bias=p_bias)  # (p, fold) per slot
+    seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode, p_bias=p_bias,
+                               p_warp=warp, p_steps=cfg.upto_p_steps)  # (p, fold) per slot
 
     # Width tapers along the arc, the same for every panel (independent of p / x):
     # w_xz_min at the inner (coiled) tip, w_xz_max at the outer (straight/tab) end.
@@ -164,7 +170,8 @@ def build(cfg: GoldenSpiralConfig):
         "scale": scale, "n_slots": n_slots, "seq": seq, "pitch": pitch,
         "thickness": thickness, "gap": gap, "non_simple": non_simple,
         "bodies_per_slot": len(layers) / n_slots,
-        "theta_max": theta_max, "rotate_angle": rotate_angle, "p_bias": p_bias,
+        "theta_max": theta_max, "rotate_angle": rotate_angle,
+        "p_bias": p_bias, "p_warp": warp,
     }
     return layers, mesh, info
 
@@ -182,9 +189,15 @@ def main() -> None:
     parser.add_argument("--unravel-type", choices=("whole_length", "upto_p"), default=None,
                         help="override how the band unravels with p "
                              "(whole_length = all at once; upto_p = peel to u=p, outer locked)")
+    parser.add_argument("--upto-p-warp", choices=("power", "stepped"), default=None,
+                        help="upto_p only: p-vs-layer warp shape "
+                             "(power = bias exponent; stepped = smooth staircase)")
     parser.add_argument("--upto-p-bias", type=float, default=None,
-                        help="upto_p only: warp p vs layer (>1 = fast at the coiled "
-                             "tips, flat at center; 1.0 = linear triangle)")
+                        help="upto_p power warp: >1 = fast at the coiled tips, flat "
+                             "at center; 1.0 = linear triangle")
+    parser.add_argument("--upto-p-steps", type=int, default=None,
+                        help="upto_p stepped warp: smoothstep segments per half "
+                             "(2 = plateaus at 1/4 & 3/4)")
     parser.add_argument("--outdir", default=None, help="override output directory")
     parser.add_argument("--no-svg", action="store_true", help="skip SVG cut files")
     parser.add_argument("--no-dxf", action="store_true", help="skip DXF cut files")
@@ -205,14 +218,20 @@ def main() -> None:
         overrides["mirror_mode"] = args.mirror_mode
     if args.unravel_type is not None:
         overrides["unravel_type"] = args.unravel_type
+    if args.upto_p_warp is not None:
+        overrides["upto_p_warp"] = args.upto_p_warp
     if args.upto_p_bias is not None:
         overrides["upto_p_bias"] = args.upto_p_bias
+    if args.upto_p_steps is not None:
+        overrides["upto_p_steps"] = args.upto_p_steps
     if overrides:
         cfg = cfg.model_copy(update=overrides)
     if cfg.q < 2:
         parser.error("q must be >= 2")
     if cfg.upto_p_bias <= 0:
         parser.error("upto_p_bias must be > 0")
+    if cfg.upto_p_steps < 1:
+        parser.error("upto_p_steps must be >= 1")
 
     outdir = args.outdir or output_dir(OUTPUT_BASE, name)
 
@@ -251,7 +270,12 @@ def main() -> None:
     print(f"  bodies / prisms     : {len(layers)}  ({info['bodies_per_slot']:.0f} per slot)")
     utype = cfg.unravel_type
     if cfg.unravel_type == "upto_p":
-        utype += f"  (p bias {cfg.upto_p_bias:g}: {'fast at tips' if cfg.upto_p_bias > 1 else 'fast at center' if cfg.upto_p_bias < 1 else 'linear'})"
+        if cfg.upto_p_warp == "stepped":
+            utype += f"  (p warp stepped: {cfg.upto_p_steps} step(s)/half, slow at tips/center + plateaus)"
+        else:
+            bias_note = ('fast at tips' if cfg.upto_p_bias > 1
+                         else 'fast at center' if cfg.upto_p_bias < 1 else 'linear')
+            utype += f"  (p warp power, bias {cfg.upto_p_bias:g}: {bias_note})"
     print(f"  unravel type        : {utype}")
     print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
