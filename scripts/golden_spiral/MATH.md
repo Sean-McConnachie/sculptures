@@ -136,3 +136,38 @@ $$w(p) = w_{\min} + (w_{\max} - w_{\min})\,p \qquad (\text{default } 0.8 \to 2.5
 The closed panel outline is: inner edge → tab out → tab end → outer edge (back) →
 tip fillet. Implemented in [`surface.py`](surface.py); the outer edge samples 1:1
 with the inner edge, so no separate resolution knob is needed.
+
+## 10. Sculpture shape (phase 3) — mirror and fold
+
+One band is lopsided (all its mass to one side of the tab). The sculpture
+balances it by **mirroring the band off the tab** into a two-arm panel, then
+**folding** that panel up the stacking axis. Implemented in
+[`mirror.py`](mirror.py); still plots-only in [`plot_sculpture.py`](plot_sculpture.py).
+
+**Step 1 — mirror (one panel's shape).** Let `C` be the tab centroid and `ψ` the
+tab-axis direction (the shared end tangent). The second arm is a rigid image of
+the band's outline `A`:
+
+- `rotate` (default): `B = 2C − A` — a 180° point reflection. Same handedness →
+  a **partially-completed "S"**. Because the tab rectangle is centrally symmetric
+  about its own centroid, `2C − (\text{tab}) = (\text{tab})`: the two arms share
+  **one** central tab, not two. As `p → 1` both arms become collinear through `C`
+  → a single straight bar.
+- `reflect`: mirror `A` across the line through `C` at angle `ψ` → opposite
+  handedness, a mirror-symmetric butterfly.
+- `perp`: mirror across the line through `C` at `ψ + π/2` → a C.
+
+The planar reflection of a point `x` across the line through `C` at angle `θ` is
+
+$$x' = C + M_\theta\,(x - C), \qquad M_\theta = \begin{pmatrix}\cos 2\theta & \sin 2\theta\\ \sin 2\theta & -\cos 2\theta\end{pmatrix}$$
+
+**Step 2 — fold (up the stacking axis).** Panel `i` of `M` gets `t = i/(M-1)` and
+
+$$p(t) = 1 - |\,2t - 1\,|\quad(0 \to 1 \to 0), \qquad \text{fold}(t) = \begin{cases}+1 & t \le \tfrac12\\ -1 & t > \tfrac12\end{cases}$$
+
+so `p` unravels the coil to a straight sheet at the middle of the stack and
+re-ravels it. The returning half (`fold = −1`) is reflected once more across the
+tab axis (`M_ψ` about `C`), so it folds to the opposite side — the finished stack
+is symmetric (coil → straight → coil, opening the other way). Since every
+transform here is rigid, arc length `P` and the whole surface construction of §9
+carry through untouched.
