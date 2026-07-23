@@ -125,7 +125,8 @@ def build_panel(surf: Dict[str, object], mode: str = "rotate") -> Dict[str, obje
 # The fold sweep  (step 2)
 # --------------------------------------------------------------------------- #
 
-def fold_sequence(n_panels: int, mode: str = "reflect") -> List[Tuple[float, int]]:
+def fold_sequence(n_panels: int, mode: str = "reflect",
+                  p_bias: float = 1.0) -> List[Tuple[float, int]]:
     """``(p, fold)`` for each panel up the stacking axis.
 
     ``mode`` controls how the stack sweeps ``p``:
@@ -140,18 +141,27 @@ def fold_sequence(n_panels: int, mode: str = "reflect") -> List[Tuple[float, int
     * ``none`` — ``p`` ramps ``0 → 1`` once (no return); a one-directional sweep
       from coiled to straight.
 
+    ``p_bias`` warps the schedule by ``p -> p**(1/p_bias)`` (applied per half, so
+    the ``0→1→0`` sweep stays symmetric): ``p_bias > 1`` makes ``p`` climb steeply
+    just inside each coiled end (the "tips") and plateau toward the straight
+    center; ``p_bias < 1`` does the opposite; ``1.0`` is the plain linear triangle.
+    The sculpture applies this only for the ``upto_p`` unravel.
+
     ``n_panels = 1`` yields a single ``p = 0`` panel.
     """
     if n_panels < 2:
         return [(0.0, 1)]
+    inv = 1.0 / p_bias
     seq: List[Tuple[float, int]] = []
     for i in range(n_panels):
         t = i / (n_panels - 1)                       # 0 .. 1 along the stack
         if mode == "none":
-            seq.append((t, 1))                       # p: 0 -> 1, no fold
-            continue
-        p = 1.0 - abs(2.0 * t - 1.0)                 # 0 -> 1 -> 0
-        fold = -1 if (mode == "reflect" and t > 0.5) else 1
+            p, fold = t, 1                           # p: 0 -> 1, no fold
+        else:
+            p = 1.0 - abs(2.0 * t - 1.0)             # 0 -> 1 -> 0
+            fold = -1 if (mode == "reflect" and t > 0.5) else 1
+        if inv != 1.0:
+            p = p ** inv                             # warp: fast at tips, flat at center
         seq.append((p, fold))
     return seq
 

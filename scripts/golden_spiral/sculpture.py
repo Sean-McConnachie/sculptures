@@ -44,6 +44,8 @@ import sys
 import time
 from typing import Literal
 
+from pydantic import Field
+
 # Make both `sculpture` (repo root) and the `golden_spiral` package importable.
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SCRIPTS = os.path.dirname(_HERE)
@@ -102,6 +104,10 @@ class GoldenSpiralConfig(DesignConfig):
     #   upto_p       = peel only the inner arc up to u=p, outer coils stay locked
     #                  to the pristine spiral (they never cover themselves).
     unravel_type: Literal["whole_length", "upto_p"] = "whole_length"
+    # upto_p only: warp p against the layer.  >1 activates p quickly near the
+    # coiled ends (tips) and plateaus toward the straight center; 1.0 = the plain
+    # linear triangle.  Inert for whole_length.
+    upto_p_bias: float = Field(default=1.0, gt=0.0)
     beta: float = 1.5            # inner-first unravel strength
     q: int = 200                 # spiral samples per edge (coarseness/speed)
     mirror_mode: Literal["rotate", "reflect", "perp"] = "rotate"   # per-panel arm mirror
@@ -123,7 +129,9 @@ def build(cfg: GoldenSpiralConfig):
     gap = cfg.slice_gap_mm * MM
     pitch = thickness + gap
     n_slots = max(int(round(cfg.x_total_m / pitch)), 1)
-    seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode)  # (p, fold) per slot
+    # The p-vs-layer warp is an upto_p-only knob (inert for whole_length).
+    p_bias = cfg.upto_p_bias if cfg.unravel_type == "upto_p" else 1.0
+    seq = mirror.fold_sequence(n_slots, mode=cfg.fold_mode, p_bias=p_bias)  # (p, fold) per slot
 
     # Width tapers along the arc, the same for every panel (independent of p / x):
     # w_xz_min at the inner (coiled) tip, w_xz_max at the outer (straight/tab) end.
@@ -156,7 +164,7 @@ def build(cfg: GoldenSpiralConfig):
         "scale": scale, "n_slots": n_slots, "seq": seq, "pitch": pitch,
         "thickness": thickness, "gap": gap, "non_simple": non_simple,
         "bodies_per_slot": len(layers) / n_slots,
-        "theta_max": theta_max, "rotate_angle": rotate_angle,
+        "theta_max": theta_max, "rotate_angle": rotate_angle, "p_bias": p_bias,
     }
     return layers, mesh, info
 
@@ -174,6 +182,9 @@ def main() -> None:
     parser.add_argument("--unravel-type", choices=("whole_length", "upto_p"), default=None,
                         help="override how the band unravels with p "
                              "(whole_length = all at once; upto_p = peel to u=p, outer locked)")
+    parser.add_argument("--upto-p-bias", type=float, default=None,
+                        help="upto_p only: warp p vs layer (>1 = fast at the coiled "
+                             "tips, flat at center; 1.0 = linear triangle)")
     parser.add_argument("--outdir", default=None, help="override output directory")
     parser.add_argument("--no-svg", action="store_true", help="skip SVG cut files")
     parser.add_argument("--no-dxf", action="store_true", help="skip DXF cut files")
@@ -194,10 +205,14 @@ def main() -> None:
         overrides["mirror_mode"] = args.mirror_mode
     if args.unravel_type is not None:
         overrides["unravel_type"] = args.unravel_type
+    if args.upto_p_bias is not None:
+        overrides["upto_p_bias"] = args.upto_p_bias
     if overrides:
         cfg = cfg.model_copy(update=overrides)
     if cfg.q < 2:
         parser.error("q must be >= 2")
+    if cfg.upto_p_bias <= 0:
+        parser.error("upto_p_bias must be > 0")
 
     outdir = args.outdir or output_dir(OUTPUT_BASE, name)
 
@@ -234,7 +249,10 @@ def main() -> None:
           f"(thickness {info['thickness'] * 1000:.0f} mm, gap {info['gap'] * 1000:.0f} mm, "
           f"pitch {info['pitch'] * 1000:.0f} mm)")
     print(f"  bodies / prisms     : {len(layers)}  ({info['bodies_per_slot']:.0f} per slot)")
-    print(f"  unravel type        : {cfg.unravel_type}")
+    utype = cfg.unravel_type
+    if cfg.unravel_type == "upto_p":
+        utype += f"  (p bias {cfg.upto_p_bias:g}: {'fast at tips' if cfg.upto_p_bias > 1 else 'fast at center' if cfg.upto_p_bias < 1 else 'linear'})"
+    print(f"  unravel type        : {utype}")
     print(f"  fold mode           : {cfg.fold_mode}")
     print(f"  p sweep             : {seq[0][0]:.2f} -> {max(p for p, _ in seq):.2f} -> "
           f"{seq[-1][0]:.2f}")

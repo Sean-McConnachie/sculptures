@@ -9,6 +9,7 @@
   "l_tab_mm": 46.0,
   "tip_fillet_mm": 5.0,
   "unravel_type": "upto_p",
+  "upto_p_bias": 2.5,
   "beta": 2.5,
   "q": 250,
   "mirror_mode": "rotate",

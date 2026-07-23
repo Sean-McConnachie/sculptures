@@ -227,6 +227,18 @@ deviation), so they never cover themselves as `p` sweeps the stack. Both keep
 `p=0` pristine, `p=1` straight, and stay C² in between; `β` still tunes the
 inner-first strength.
 
+**`upto_p_bias`** (upto_p only) — warps how `p` maps onto the layer, on top of
+`fold_sequence`'s triangle. With `t` the layer's triangle value (`0` at each
+coiled end, `1` at the straight center) the scheduled `p = t^{1/\text{bias}}`:
+
+- `bias = 1` → the plain linear triangle;
+- `bias > 1` → concave, so `dp/dt → ∞` at the ends: `p` **activates fast just
+  inside each coiled tip and plateaus toward the center** (the peel front races
+  in from the tips, then crawls through the middle);
+- `bias < 1` → the opposite (slow at the tips, fast to the center).
+
+Applied per half, so the `0→1→0` sweep stays symmetric; inert for `whole_length`.
+
 **Width.** The band width **tapers along the spiral arc**, the same profile on
 every layer (independent of the unravel `p` / stacking `x`):
 
