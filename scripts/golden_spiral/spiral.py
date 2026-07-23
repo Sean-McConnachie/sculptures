@@ -187,3 +187,116 @@ def unravel_curve(
     if not straight:
         return spiral
     return straight + spiral[1:]      # drop the shared detachment point
+
+
+# --------------------------------------------------------------------------- #
+# Smooth unraveling (curvature homotopy)  [v2]
+# --------------------------------------------------------------------------- #
+#
+# A planar curve of length P is fixed (up to a rigid placement) by its curvature
+# as a function of arc length, kappa(s), s in [0, P].  Reconstruct it by
+# integrating twice::
+#
+#     phi(s) = phi0 + integral_0^s kappa            (tangent angle)
+#     point(s) = point0 + integral_0^s (cos phi, sin phi)
+#
+# Integrating a *unit-speed* tangent over the fixed domain [0, P] makes the
+# length exactly P for ANY kappa -- so we morph the shape by morphing kappa and
+# never worry about length again.
+#
+# The golden spiral has a reciprocal-linear curvature, and the unraveled family
+# scales it down by a position-dependent retention factor that reaches 0 only at
+# p = 1 (so the curve keeps some curvature everywhere until it is fully straight).
+
+def curvature(s: float, r0: float = 1.0) -> float:
+    """Golden-spiral curvature at arc length ``s``:  ``1 / (c*r0 + K*s)``."""
+    return 1.0 / (_SQRT1K2 * r0 + K * s)
+
+
+def retention(u: float, p: float, beta: float) -> float:
+    """Curvature-retention factor ``(1-p)**(1 + beta*(1-u))`` at ``u = s/P``.
+
+    ``beta = 0`` relaxes every point equally (uniform unravel); ``beta > 0``
+    relaxes the inner end (``u -> 0``) faster than the outer (``u -> 1``).  The
+    exponent is always positive, so the factor is in ``(0, 1]`` for ``p < 1`` and
+    exactly ``0`` at ``p = 1``.
+    """
+    p = _clamp01(p)
+    return (1.0 - p) ** (1.0 + beta * (1.0 - u))
+
+
+def curvature_profile(
+    p: float,
+    beta: float = 2.5,
+    n: int = 400,
+    r0: float = 1.0,
+) -> Tuple[List[float], List[float]]:
+    """Return ``(s_values, kappa_values)`` for ``kappa_p`` over ``[0, P]``."""
+    P = total_length(r0)
+    N = max(int(n), 2)
+    ds = P / N
+    ss = [i * ds for i in range(N + 1)]
+    ks = [curvature(s, r0) * retention(s / P, p, beta) for s in ss]
+    return ss, ks
+
+
+def total_turning(p: float, beta: float = 2.5, n: int = 400, r0: float = 1.0) -> float:
+    """Total turning ``integral kappa_p ds`` (4*pi at p=0, 0 at p=1)."""
+    ss, ks = curvature_profile(p, beta, n, r0)
+    ds = ss[1] - ss[0]
+    return sum(0.5 * (ks[i - 1] + ks[i]) * ds for i in range(1, len(ks)))
+
+
+def smooth_unravel_curve(
+    p: float,
+    beta: float = 2.5,
+    n: int = 800,
+    r0: float = 1.0,
+) -> List[Point]:
+    """Smoothly unraveled curve for ``p`` via the curvature homotopy.
+
+    ``kappa_p(s) = curvature(s) * retention(s/P, p, beta)``, reconstructed by
+    integrating to a tangent angle and then to positions, and placed so the
+    ``s = P`` (outer) end sits at ``S(4*pi)`` with the golden spiral's ``4*pi``
+    tangent.  Runs free tip (s=0) -> anchor S(4*pi) (s=P); length is P.
+
+    * ``p = 0`` reproduces the golden spiral,
+    * ``p = 1`` reproduces the straight tangent line at ``theta = 4*pi``,
+    * in between it stays curved everywhere (no straight segment, no kink).
+    """
+    p = _clamp01(p)
+    P = total_length(r0)
+    N = max(int(n), 2)
+    ds = P / N
+
+    kappa = [curvature(i * ds, r0) * retention((i * ds) / P, p, beta)
+             for i in range(N + 1)]
+
+    # Integrate curvature -> tangent angle (cumulative trapezoid).
+    phi = [0.0] * (N + 1)
+    for i in range(1, N + 1):
+        phi[i] = phi[i - 1] + 0.5 * (kappa[i - 1] + kappa[i]) * ds
+
+    # Integrate the unit tangent -> raw positions (arbitrary frame).
+    xs = [0.0] * (N + 1)
+    ys = [0.0] * (N + 1)
+    for i in range(1, N + 1):
+        xs[i] = xs[i - 1] + 0.5 * ds * (math.cos(phi[i - 1]) + math.cos(phi[i]))
+        ys[i] = ys[i - 1] + 0.5 * ds * (math.sin(phi[i - 1]) + math.sin(phi[i]))
+
+    # Rigid placement: rotate so the outer tangent matches T(4*pi), then
+    # translate so the outer end lands on S(4*pi).
+    t_out = unit_tangent(THETA_MAX)
+    alpha = math.atan2(t_out[1], t_out[0]) - phi[N]
+    ca, sa = math.cos(alpha), math.sin(alpha)
+    anchor = spiral_point(THETA_MAX, r0)
+    rox = ca * xs[N] - sa * ys[N]
+    roy = sa * xs[N] + ca * ys[N]
+    tx, ty = anchor[0] - rox, anchor[1] - roy
+    return [(ca * xs[i] - sa * ys[i] + tx, sa * xs[i] + ca * ys[i] + ty)
+            for i in range(N + 1)]
+
+
+def smooth_free_tip(p: float, beta: float = 2.5, n: int = 800, r0: float = 1.0) -> Point:
+    """The free (inner) end of the smoothly unraveled curve for ``p``."""
+    return smooth_unravel_curve(p, beta, n, r0)[0]

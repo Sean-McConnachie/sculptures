@@ -5,19 +5,25 @@ This script renders diagnostic figures (no STL / mesh yet) so we can eyeball the
 model and confirm the numbers before turning it into a sculpture.  See
 ``spiral.py`` for the maths.
 
+The curve family is the smooth *curvature-homotopy* unravel (v2): the golden
+spiral's curvature ``kappa_0(s)`` is scaled by a position-dependent retention
+factor ``(1-p)**(1 + beta*(1-s/P))`` that only reaches zero at ``p = 1`` — so the
+curve stays curved everywhere until it is fully straight.  ``--beta`` sets how
+strongly the inner end leads the unravel (0 = uniform).  The original tangent
+model (v1) is kept for the side-by-side comparison figure.
+
 Figures written to ``output/golden_spiral/plots/``:
 
-    base_spiral.png            the plain golden spiral, 0 -> 4*pi, with the
-                               arc-length split points marked
-    unravel_family.png         several p overlaid, straight vs spiral coloured,
-                               plus the involute traced by the free tips
-    unravel_small_multiples.png one panel per p, each annotated with its
-                               numerically measured length vs P
-    diagnostics.png            theta_star(p) and the straight/spiral length split
+    base_spiral.png            the plain golden spiral, 0 -> 4*pi
+    unravel_family.png         several p overlaid, plus the free-tip locus
+    unravel_small_multiples.png one panel per p, annotated with measured length
+    curvature_profiles.png     kappa_p(s) relaxing toward 0 as p -> 1
+    compare_v1_v2.png          v1 tangent (kink) vs v2 smooth unravel
+    diagnostics.png            total turning and curvature retention vs p
 
 Run it:
     uv run python scripts/golden_spiral/plot_explore.py
-    uv run python scripts/golden_spiral/plot_explore.py --p 0 .5 1 --show
+    uv run python scripts/golden_spiral/plot_explore.py --beta 2.5 --p 0 .5 1 --show
 """
 from __future__ import annotations
 
@@ -41,6 +47,7 @@ from golden_spiral import spiral                     # noqa: E402
 log = get_logger("sculpture.golden_spiral")
 
 DEFAULT_P_VALUES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+DEFAULT_BETA = 2.5
 OUTPUT_ROOT = os.path.join(_REPO_ROOT, "output", "golden_spiral", "plots")
 
 
@@ -63,21 +70,26 @@ def _save(fig, outdir, name, dpi, show):
     return path
 
 
+def _shared_limits(curves, pad_frac=0.05):
+    allx = [q[0] for pts in curves for q in pts]
+    ally = [q[1] for pts in curves for q in pts]
+    pad = pad_frac * max(max(allx) - min(allx), max(ally) - min(ally))
+    return (min(allx) - pad, max(allx) + pad), (min(ally) - pad, max(ally) + pad)
+
+
 # --------------------------------------------------------------------------- #
 # Figures
 # --------------------------------------------------------------------------- #
 
 def fig_base_spiral(plt, n, r0):
-    """The plain golden spiral with the p = 1/4, 1/2, 3/4 split points marked."""
+    """The plain golden spiral with the s = 1/4, 1/2, 3/4 · P points marked."""
     fig, ax = plt.subplots(figsize=(7, 7))
     xs, ys = _xy(spiral.spiral_polyline(n, r0=r0))
     ax.plot(xs, ys, color="#1f77b4", lw=2, label="golden spiral, 0 → 4π")
 
     for p in (0.25, 0.5, 0.75):
-        th = spiral.theta_star(p)
-        d = spiral.spiral_point(th, r0)
+        d = spiral.spiral_point(spiral.theta_star(p), r0)
         ax.plot([d[0]], [d[1]], "o", color="#d62728", ms=7)
-        # Place the label below markers in the upper half (clear of the title).
         below = d[1] > 0
         ax.annotate(f"s = {p:.2f}·P", d, textcoords="offset points",
                     xytext=(8, -12 if below else 6),
@@ -94,105 +106,148 @@ def fig_base_spiral(plt, n, r0):
     return fig
 
 
-def fig_unravel_family(plt, p_values, n, r0):
-    """Overlay the unraveling curves; colour straight vs spiral; show the involute."""
+def fig_unravel_family(plt, p_values, beta, n, r0):
+    """Overlay the smooth unravel for several p, plus the free-tip locus."""
     fig, ax = plt.subplots(figsize=(9, 9))
     cmap = plt.get_cmap("viridis")
     anchor = spiral.spiral_point(spiral.THETA_MAX, r0)
 
     for i, p in enumerate(p_values):
         color = cmap(i / max(len(p_values) - 1, 1))
-        straight, sp = spiral.unravel_parts(p, n_spiral=n, r0=r0)
-        sx, sy = _xy(sp)
-        ax.plot(sx, sy, color=color, lw=2, label=f"p = {p:.2f}")
-        if straight:
-            tx, ty = _xy(straight)
-            ax.plot(tx, ty, color=color, lw=1.6, ls="--")
-            ax.plot([straight[0][0]], [straight[0][1]], "o", color=color, ms=5)
+        x, y = _xy(spiral.smooth_unravel_curve(p, beta=beta, n=n, r0=r0))
+        ax.plot(x, y, color=color, lw=2, label=f"p = {p:.2f}")
+        ax.plot([x[0]], [y[0]], "o", color=color, ms=5)
 
-    # Involute: locus of the free tips as p sweeps 0 -> 1.
-    tips = [spiral.free_tip(p, r0) for p in
-            [j / 200 for j in range(201)]]
-    ix, iy = _xy(tips)
-    ax.plot(ix, iy, color="0.5", lw=1, ls=":", label="free-tip involute")
+    tips = [spiral.smooth_free_tip(j / 120, beta=beta, n=n, r0=r0)
+            for j in range(121)]
+    tx, ty = _xy(tips)
+    ax.plot(tx, ty, color="0.5", lw=1, ls=":", label="free-tip locus")
 
     ax.plot([anchor[0]], [anchor[1]], "k*", ms=14, label="anchor S(4π)")
     ax.set_aspect("equal")
     ax.grid(True, alpha=0.25)
-    ax.set_title("Unraveling family — solid = spiral part, dashed = straight part")
+    ax.set_title(f"Smooth unravel family (β = {beta:g}) — curved everywhere until p = 1")
     ax.set_xlabel("x")
     ax.set_ylabel("y")
     ax.legend(loc="lower right", fontsize=8)
     return fig
 
 
-def fig_small_multiples(plt, p_values, n, r0):
-    """One panel per p, each annotated with measured length vs P."""
+def fig_small_multiples(plt, p_values, beta, n, r0):
+    """One panel per p in a shared frame, annotated with measured length vs P."""
     P = spiral.total_length(r0)
     cols = 3
     rows = (len(p_values) + cols - 1) // cols
 
-    # Shared limits so every panel is the same size and directly comparable —
-    # you watch the same-length wire straighten in a fixed frame.
-    curves = {p: spiral.unravel_parts(p, n_spiral=n, r0=r0) for p in p_values}
-    allx = [q[0] for st, sp in curves.values() for q in (*st, *sp)]
-    ally = [q[1] for st, sp in curves.values() for q in (*st, *sp)]
-    pad = 0.05 * max(max(allx) - min(allx), max(ally) - min(ally))
-    xlim = (min(allx) - pad, max(allx) + pad)
-    ylim = (min(ally) - pad, max(ally) + pad)
+    curves = {p: spiral.smooth_unravel_curve(p, beta=beta, n=n, r0=r0) for p in p_values}
+    xlim, ylim = _shared_limits(curves.values())
 
     fig, axes = plt.subplots(rows, cols, figsize=(4.0 * cols, 4.6 * rows))
     axes = axes.ravel() if hasattr(axes, "ravel") else [axes]
 
     for ax, p in zip(axes, p_values):
-        straight, sp = curves[p]
-        sx, sy = _xy(sp)
-        ax.plot(sx, sy, color="#1f77b4", lw=2)
-        if straight:
-            tx, ty = _xy(straight)
-            ax.plot(tx, ty, color="#ff7f0e", lw=2)
-            ax.plot([straight[0][0]], [straight[0][1]], "o", color="#ff7f0e", ms=5)
-
-        measured = spiral.polyline_length(spiral.unravel_curve(p, n_spiral=n, r0=r0))
-        th = spiral.theta_star(p)
+        x, y = _xy(curves[p])
+        ax.plot(x, y, color="#1f77b4", lw=2)
+        ax.plot([x[0]], [y[0]], "o", color="#ff7f0e", ms=5)
+        measured = spiral.polyline_length(curves[p])
+        turning = spiral.total_turning(p, beta=beta, n=n, r0=r0) / math.pi
         ax.set_xlim(xlim)
         ax.set_ylim(ylim)
         ax.set_aspect("equal")
         ax.grid(True, alpha=0.2)
         ax.set_title(
-            f"p = {p:.2f}   θ* = {th / math.pi:.2f}π\n"
+            f"p = {p:.2f}   turning = {turning:.2f}π\n"
             f"L = {measured:.3f}   (P = {P:.3f})",
             fontsize=9,
         )
 
     for ax in axes[len(p_values):]:
         ax.axis("off")
-    fig.suptitle("Length is conserved: L ≈ P for every p", y=1.0, fontsize=12)
+    fig.suptitle(f"Length is conserved: L ≈ P for every p (β = {beta:g})",
+                 y=1.0, fontsize=12)
     fig.tight_layout()
     return fig
 
 
-def fig_diagnostics(plt, n, r0):
-    """theta_star(p) and the straight/spiral length split vs p."""
+def fig_curvature_profiles(plt, p_values, beta, n, r0):
+    """kappa_p(s) vs normalised arc length — the relaxation, made explicit."""
     P = spiral.total_length(r0)
+    fig, ax = plt.subplots(figsize=(9, 6))
+    cmap = plt.get_cmap("viridis")
+
+    # Log scale: kappa_0 spans ~0.95 (inner tip) down to ~0.02 (anchor), and each
+    # p shifts the whole profile down multiplicatively.  p = 1 is kappa == 0 (the
+    # floor), so it can't be drawn on a log axis — noted in the title instead.
+    for i, p in enumerate(p_values):
+        color = cmap(i / max(len(p_values) - 1, 1))
+        ss, ks = spiral.curvature_profile(p, beta=beta, n=n, r0=r0)
+        if max(ks) <= 0.0:
+            continue
+        us = [s / P for s in ss]
+        ax.semilogy(us, ks, color=color, lw=2, label=f"p = {p:.2f}")
+
+    ax.set_title(f"Curvature κ_p(s) relaxes toward 0 as p → 1 (β = {beta:g})\n"
+                 "κ > 0 everywhere for p < 1 (no straight segment / kink); p = 1 is κ ≡ 0")
+    ax.set_xlabel("u = s / P   (0 = free inner tip, 1 = anchor)")
+    ax.set_ylabel("curvature κ  (log scale)")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend()
+    return fig
+
+
+def fig_compare_v1_v2(plt, beta, n, r0, p_demo=(0.35, 0.7)):
+    """Side by side: v1 tangent (kink) vs v2 smooth unravel, at a couple of p."""
+    fig, axes = plt.subplots(1, len(p_demo), figsize=(6.2 * len(p_demo), 6.2))
+    axes = axes if hasattr(axes, "__len__") else [axes]
+
+    for ax, p in zip(axes, p_demo):
+        straight, sp = spiral.unravel_parts(p, n_spiral=n, r0=r0)
+        if straight:
+            sx, sy = _xy(straight)
+            ax.plot(sx, sy, color="0.55", lw=2, ls="--", label="v1 straight (kink)")
+        vx, vy = _xy(sp)
+        ax.plot(vx, vy, color="0.55", lw=2, label="v1 spiral part")
+
+        cx, cy = _xy(spiral.smooth_unravel_curve(p, beta=beta, n=n, r0=r0))
+        ax.plot(cx, cy, color="#d62728", lw=2.2, label="v2 smooth unravel")
+        ax.plot([cx[0]], [cy[0]], "o", color="#d62728", ms=5)
+
+        ax.set_aspect("equal")
+        ax.grid(True, alpha=0.25)
+        ax.set_title(f"p = {p:.2f}")
+        ax.legend(fontsize=8, loc="best")
+
+    fig.suptitle(f"v1 tangent extension vs v2 smooth unravel (β = {beta:g})",
+                 y=1.02, fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
+def fig_diagnostics(plt, beta, n, r0):
+    """Total turning and curvature retention vs p."""
     ps = [j / n for j in range(n + 1)]
-    ths = [spiral.theta_star(p) / math.pi for p in ps]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
 
-    ax1.plot(ps, ths, color="#9467bd", lw=2)
-    ax1.set_title("Detachment angle θ*(p)")
+    turning = [spiral.total_turning(p, beta=beta, n=200, r0=r0) / math.pi for p in ps]
+    ax1.plot(ps, turning, color="#9467bd", lw=2, label=f"β = {beta:g}")
+    ax1.plot(ps, [4.0 * (1 - p) for p in ps], color="0.6", lw=1.5, ls="--",
+             label="uniform β = 0  (4π·(1−p))")
+    ax1.set_title("Total turning ∫κ_p ds")
     ax1.set_xlabel("p")
-    ax1.set_ylabel("θ*  (multiples of π)")
+    ax1.set_ylabel("turning (multiples of π)")
+    ax1.legend()
     ax1.grid(True, alpha=0.3)
 
-    ax2.plot(ps, [p * P for p in ps], color="#ff7f0e", lw=2, label="straight = p·P")
-    ax2.plot(ps, [(1 - p) * P for p in ps], color="#1f77b4", lw=2,
-             label="spiral = (1−p)·P")
-    ax2.axhline(P, color="0.4", ls="--", lw=1, label="total = P")
-    ax2.set_title("Arc-length split (sums to P)")
+    ax2.plot(ps, [spiral.retention(0.0, p, beta) for p in ps], color="#ff7f0e",
+             lw=2, label="inner tip  (u = 0)")
+    ax2.plot(ps, [spiral.retention(0.5, p, beta) for p in ps], color="#2ca02c",
+             lw=2, label="middle  (u = 0.5)")
+    ax2.plot(ps, [spiral.retention(1.0, p, beta) for p in ps], color="#1f77b4",
+             lw=2, label="anchor  (u = 1)")
+    ax2.set_title("Curvature retention (1−p)^(1+β(1−u))")
     ax2.set_xlabel("p")
-    ax2.set_ylabel("arc length")
+    ax2.set_ylabel("fraction of κ₀ retained")
     ax2.legend()
     ax2.grid(True, alpha=0.3)
     return fig
@@ -206,8 +261,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Plot the golden-spiral unraveling maths.")
     parser.add_argument("--p", type=float, nargs="+", default=DEFAULT_P_VALUES,
                         metavar="P", help="p values to draw (0..1)")
-    parser.add_argument("--n", type=int, default=600,
-                        help="samples along the spiral per curve (default 600)")
+    parser.add_argument("--beta", type=float, default=DEFAULT_BETA,
+                        help=f"inner-first strength (0 = uniform; default {DEFAULT_BETA})")
+    parser.add_argument("--n", type=int, default=800,
+                        help="samples along each curve (default 800)")
     parser.add_argument("--r0", type=float, default=1.0,
                         help="spiral scale r(0) (default 1.0; real mm comes later)")
     parser.add_argument("--outdir", default=OUTPUT_ROOT, help="output directory")
@@ -224,26 +281,35 @@ def main() -> None:
 
     os.makedirs(args.outdir, exist_ok=True)
     P = spiral.total_length(args.r0)
-    log.info("golden spiral: K=%.6f, P=%.4f (r0=%g), growth e^{4πK}=%.2f×",
-             spiral.K, P, args.r0, math.exp(spiral.K * spiral.THETA_MAX))
+    log.info("golden spiral: K=%.6f, P=%.4f (r0=%g), growth e^{4πK}=%.2f×, β=%g",
+             spiral.K, P, args.r0, math.exp(spiral.K * spiral.THETA_MAX), args.beta)
 
-    # A quick numeric length audit to the log — the point of this phase.
-    log.info("length audit (measured vs P):")
+    # Numeric length audit — the point of this phase.  Smooth curves must still
+    # measure to P for every p (length is conserved by construction).
+    log.info("length audit (smooth unravel, measured vs P):")
     for p in p_values:
-        measured = spiral.polyline_length(spiral.unravel_curve(p, n_spiral=args.n, r0=args.r0))
-        log.info("  p=%.2f  θ*=%.3fπ  L=%.4f  (Δ=%+.2e)",
-                 p, spiral.theta_star(p) / math.pi, measured, measured - P)
+        pts = spiral.smooth_unravel_curve(p, beta=args.beta, n=args.n, r0=args.r0)
+        measured = spiral.polyline_length(pts)
+        turning = spiral.total_turning(p, beta=args.beta, n=args.n, r0=args.r0) / math.pi
+        log.info("  p=%.2f  turning=%.3fπ  L=%.4f  (Δ=%+.2e)",
+                 p, turning, measured, measured - P)
 
     fig_base_spiral(plt, args.n, args.r0)
     _save(plt.gcf(), args.outdir, "base_spiral.png", args.dpi, args.show)
 
-    fig_unravel_family(plt, p_values, args.n, args.r0)
+    fig_unravel_family(plt, p_values, args.beta, args.n, args.r0)
     _save(plt.gcf(), args.outdir, "unravel_family.png", args.dpi, args.show)
 
-    fig_small_multiples(plt, p_values, args.n, args.r0)
+    fig_small_multiples(plt, p_values, args.beta, args.n, args.r0)
     _save(plt.gcf(), args.outdir, "unravel_small_multiples.png", args.dpi, args.show)
 
-    fig_diagnostics(plt, args.n, args.r0)
+    fig_curvature_profiles(plt, p_values, args.beta, min(args.n, 400), args.r0)
+    _save(plt.gcf(), args.outdir, "curvature_profiles.png", args.dpi, args.show)
+
+    fig_compare_v1_v2(plt, args.beta, args.n, args.r0)
+    _save(plt.gcf(), args.outdir, "compare_v1_v2.png", args.dpi, args.show)
+
+    fig_diagnostics(plt, args.beta, args.n, args.r0)
     _save(plt.gcf(), args.outdir, "diagnostics.png", args.dpi, args.show)
 
     print(f"golden_spiral plots -> {args.outdir}/")
