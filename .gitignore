@@ -1,3 +1,30 @@
+# Generated sculpture outputs (STL / SVG / DXF / PNG)
+output/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- uv / virtual environments ---
+.venv/
+venv/
+env/
+# uv.lock IS committed (reproducible env); do not ignore it.
+
+# --- Editor / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
 
 # Beads / Dolt files (added by bd init)
 .dolt/
