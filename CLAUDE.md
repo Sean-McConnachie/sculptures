@@ -75,16 +75,29 @@ guarantee is `ceil(spacing/resolution)*resolution`), `--max-sheets` caps output,
 as unplaceable, never silently dropped.
 
 Useful flags on any sculpture script:
-`--q N` (curve samples per layer; the coarseness/speed knob), `--preview` (write a
-matplotlib PNG), `--show` (open an interactive 3-D window), `--no-svg` / `--no-dxf`,
-`--outdir DIR`. Outputs land in `output/<name>/` (gitignored).
+`--config NAME` (load a design version, see below), `--q N` (curve samples per layer;
+the coarseness/speed knob), `--preview` (write a matplotlib PNG), `--show` (open an
+interactive 3-D window), `--no-svg` / `--no-dxf`, `--outdir DIR`.
+
+**Config / versioning.** Each generation script declares a pydantic model of its
+parameters (`WaveParabolaConfig`, `GoldenSpiralConfig`, subclasses of
+`DesignConfig`); the field defaults *are* the current design. A design *version* is
+a JSON file under `config/<script_key>/<name>.json`, and its **stem names the output
+folder**: `--config tall` reads `config/<key>/tall.json` and writes to
+`output/<...>/tall/`, with the effective parameters saved back as
+`output/<...>/tall/config.json` (provenance — an output folder is self-describing).
+No `--config` uses the model defaults under the name `default`. Unknown/renamed keys
+in a config are rejected (`extra='forbid'`), so parameter drift fails loudly. `--q`
+(and, for golden_spiral, `--mirror-mode`) override the loaded config in-place. The
+machinery lives in `sculpture/config.py`; `config/` is committed, `output/` is not.
 
 There is **no test suite or linter configured**. Running a script is the smoke test:
 it prints layer count, triangle count, bounding box, and timing, and fails fast if a
-profile self-intersects. The core library (`sculpture/`) depends only on `rich` (for
-the progress bars + logging in `sculpture/progress.py`); `progress.py` degrades to
-stdlib `logging` if `rich` is absent, so the rest of the core still imports without it.
-matplotlib (from the venv) is needed *only* for `--preview`/`--show`.
+profile self-intersects. The core geometry (`sculpture/geometry, layers, mesh,
+exporters`) is pure stdlib; `rich` powers progress/logging (`sculpture/progress.py`,
+which degrades to stdlib `logging` if absent) and `pydantic` powers the config module
+(`sculpture/config.py`). matplotlib (from the venv) is needed *only* for
+`--preview`/`--show`.
 
 `sculpture/progress.py` gives every pipeline stage an `indicatif`-style progress bar
 plus a shared `rich` logger (`get_logger(__name__)` / `track(seq, "desc")`). Bars auto-

@@ -14,6 +14,15 @@ an optional matplotlib view.
 from __future__ import annotations
 
 from .progress import get_logger, set_quiet, track
+from .config import (
+    DesignConfig,
+    config_name,
+    load_config,
+    output_dir,
+    resolve_config,
+    save_config,
+    write_config_template,
+)
 from .profiles import Curve, interp_param, lerp, parabola
 from .geometry import (
     Point,
@@ -48,6 +57,13 @@ __all__ = [
     "get_logger",
     "set_quiet",
     "track",
+    "DesignConfig",
+    "config_name",
+    "load_config",
+    "output_dir",
+    "resolve_config",
+    "save_config",
+    "write_config_template",
     "Curve",
     "interp_param",
     "lerp",

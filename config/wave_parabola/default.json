@@ -1,0 +1,11 @@
+{
+  "x_start_m": 0.0,
+  "x_end_m": 0.2,
+  "a_at_x_start": 0.1,
+  "a_at_x_end": 0.7,
+  "y_half_width_m": 0.5,
+  "base_z_m": -0.05,
+  "layer_thickness_mm": 18.0,
+  "slice_gap_mm": 18.0,
+  "q": 60
+}
