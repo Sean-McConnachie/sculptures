@@ -20,3 +20,7 @@ timestamp,git_rev,label,config,fixture,parts,placed,unplaceable,sheets,fill_pct,
 2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_360_effort_normal,wave_arches,360,360,0,23,45.16,15.10,effort=normal
 2026-07-23T22:31:55,1f4205d+dirty,tier2-contact-compact,wave_360_effort_hard,wave_arches,360,360,0,22,47.22,64.34,effort=hard
 2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,gs_ortho,golden_spiral,50,36,14,10,3.51,22.66,resolution_mm=4.0
+2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,gs_step15,golden_spiral,50,50,0,10,5.31,101.36,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];resolution_mm=4.0"
+2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,wave_small,wave_arches,6,6,0,1,17.31,0.13,resolution_mm=4.0
+2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,wave_360,wave_arches,360,360,0,23,45.16,7.86,resolution_mm=4.0
+2026-07-23T22:47:28,1f4205d+dirty,tier345-restart-anneal-spoon,gs15_effort_normal,golden_spiral,50,50,0,11,4.83,173.49,"angles=[0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0, 180.0, 195.0, 210.0, 225.0, 240.0, 255.0, 270.0, 285.0, 300.0, 315.0, 330.0, 345.0];effort=normal"
