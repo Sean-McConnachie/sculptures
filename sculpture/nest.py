@@ -66,11 +66,12 @@ DEFAULT_OUTPUT_NAME = "nested"               # folder created inside the input d
 # (1 = plain lowest-top greedy); compaction: settle-and-refill passes per sheet.
 # restarts: seeded re-packs per sheet with jittered order (seed 0 is always
 # the plain biggest-first order, so more restarts can only improve a sheet).
+# restarts counts attempts per sheet: 0 = plain greedy, 1 = scored, 2+ = jittered.
 EFFORT_PRESETS = {
-    "quick":  dict(resolution_mm=4.0, window_mm=0.0,    max_cands=1,   compaction=0, restarts=1,  spooning=False),
-    "normal": dict(resolution_mm=3.0, window_mm=150.0,  max_cands=48,  compaction=1, restarts=1,  spooning=False),
-    "hard":   dict(resolution_mm=2.0, window_mm=400.0,  max_cands=96,  compaction=2, restarts=6,  spooning=False),
-    "max":    dict(resolution_mm=1.5, window_mm=1000.0, max_cands=160, compaction=3, restarts=12, spooning=True),
+    "quick":  dict(resolution_mm=4.0, window_mm=0.0,    max_cands=1,   compaction=0, restarts=1, spooning=False),
+    "normal": dict(resolution_mm=3.0, window_mm=150.0,  max_cands=48,  compaction=1, restarts=2, spooning=False),
+    "hard":   dict(resolution_mm=2.0, window_mm=400.0,  max_cands=96,  compaction=2, restarts=4, spooning=False),
+    "max":    dict(resolution_mm=1.5, window_mm=1000.0, max_cands=160, compaction=3, restarts=8, spooning=True),
 }
 DEFAULT_EFFORT = "normal"
 
@@ -694,16 +695,26 @@ def _pack_sheet_multi(
     restarts: int,
     seed: int,
 ) -> List[_LayoutEntry]:
-    """Best-of-``restarts`` sheet packing; winner = most material placed."""
+    """Best-of-``restarts`` sheet packing; winner = most material placed.
+
+    Attempt 0 is always the plain lowest-top greedy (no contact scoring) —
+    it's near-free and guarantees the scored/jittered attempts can only
+    improve on the old behaviour, never regress it.  Attempt 1 is the scored
+    greedy in base order; further attempts jitter the order.
+    """
     best_layout: List[_LayoutEntry] = []
     best_area = -1.0
     for attempt in range(max(1, restarts)):
         if attempt == 0:
             order: Sequence["_ShapeGroup"] = groups
+            cands = 1
+        elif attempt == 1:
+            order, cands = groups, max_cands
         else:
             order = _jitter_order(groups, random.Random(seed * 100003 + attempt))
+            cands = max_cands
         avail = dict(pool)
-        layout = _pack_sheet(order, avail, gw, gh, window, max_cands, compaction)
+        layout = _pack_sheet(order, avail, gw, gh, window, cands, compaction)
         area = sum(g.area for g, *_ in layout)
         if area > best_area:
             best_area, best_layout = area, layout
@@ -1034,7 +1045,7 @@ def nest_parts(
         evals = 0
         while time.monotonic() - t0 < time_budget_s:
             cand = _mutate_order(cur_order, rng)
-            lays = run(cand, rng.randrange(1 << 20), r=1)   # cheap decode: SA explores
+            lays = run(cand, rng.randrange(1 << 20), r=2)   # cheap decode: plain + scored
             s = score(lays)
             evals += 1
             frac = (time.monotonic() - t0) / time_budget_s

@@ -9,10 +9,10 @@
   "l_tab_mm": 46.0,
   "tip_fillet_mm": 5.0,
   "unravel_type": "upto_p",
-  "upto_p_bias": 2.5,
+  "upto_p_bias": 2.0,
   "beta": 2.5,
   "q": 250,
   "mirror_mode": "rotate",
-  "rotate_angle_deg": 180.0,
-  "fold_mode": "same"
+  "rotate_angle_deg": 270.0,
+  "fold_mode": "reflect"
 }

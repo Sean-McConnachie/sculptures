@@ -12,5 +12,5 @@
   "q": 250,
   "mirror_mode": "reflect",
   "rotate_angle_deg": 180.0,
-  "fold_mode": "same"
+  "fold_mode": "none"
 }

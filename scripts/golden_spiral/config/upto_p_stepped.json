@@ -10,7 +10,7 @@
   "tip_fillet_mm": 5.0,
   "unravel_type": "upto_p",
   "upto_p_warp": "stepped",
-  "upto_p_bias": 1.0,
+  "upto_p_bias": 2.5,
   "upto_p_steps": 2,
   "beta": 2.5,
   "q": 250,
