@@ -351,7 +351,7 @@ async function main() {
         });
         $('hint').textContent = selected
             ? `${selected.name} — 1 move · 2 rotate · 3 scale · F focus · Esc deselect`
-            : 'Click a sculpture to select it · drag orbits · right-drag pans · WASD flies';
+            : 'Click a sculpture to select it · drag orbits · Shift+drag pans · scroll zooms · WASD flies';
     }
     function select(model) {
         selected = model;
