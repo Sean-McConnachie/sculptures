@@ -66,6 +66,7 @@ from sculpture import (  # noqa: E402
     write_config_template,
     write_binary_stl,
     write_layer_outlines,
+    write_sculpture_glb,
 )
 from golden_spiral import mirror, spiral  # noqa: E402
 
@@ -199,6 +200,9 @@ def main() -> None:
                         help="upto_p stepped warp: smoothstep segments per half "
                              "(2 = plateaus at 1/4 & 3/4)")
     parser.add_argument("--outdir", default=None, help="override output directory")
+    parser.add_argument("--glb", action="store_true",
+                        help="also write a textured GLB (plywood face/edge materials) "
+                             "for showroom viewing")
     parser.add_argument("--no-svg", action="store_true", help="skip SVG cut files")
     parser.add_argument("--no-dxf", action="store_true", help="skip DXF cut files")
     parser.add_argument("--preview", action="store_true",
@@ -251,6 +255,12 @@ def main() -> None:
     stl_path = os.path.join(outdir, "golden_spiral.stl")
     write_binary_stl(mesh, stl_path)
 
+    glb_path = None
+    if args.glb:
+        glb_path = write_sculpture_glb(
+            layers, os.path.join(outdir, "golden_spiral.glb"), name=f"golden_spiral_{name}",
+        )
+
     layer_dir = os.path.join(outdir, "layers")
     outlines = write_layer_outlines(
         layers, layer_dir, svg=not args.no_svg, dxf=not args.no_dxf,
@@ -289,6 +299,8 @@ def main() -> None:
           f"z[{minz*1000:.0f},{maxz*1000:.0f}]")
     print(f"  config              : {cfg_path}")
     print(f"  STL                 : {stl_path}")
+    if glb_path:
+        print(f"  GLB                 : {glb_path}")
     print(f"  cut outlines        : {len(outlines)} files in {layer_dir}/")
     print(f"  build {t_build*1000:.0f} ms   total {t_total*1000:.0f} ms")
 

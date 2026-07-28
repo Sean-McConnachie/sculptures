@@ -1,0 +1,10 @@
+{
+  "description": "Birch plywood face veneer - the CNC-routed cap faces of every panel",
+  "base_color": [1.0, 1.0, 1.0],
+  "metallic": 0.0,
+  "roughness": 0.72,
+  "texture": "basecolor.jpg",
+  "tile_u_m": 0.4,
+  "tile_v_m": 0.4,
+  "double_sided": false
+}

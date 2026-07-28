@@ -41,6 +41,8 @@ from .exporters import (
     write_layer_outlines,
     write_svg_layer,
 )
+from .materials import Material, available_materials, load_material
+from .gltf import GlbPrimitive, sculpture_primitives, write_glb, write_sculpture_glb
 from .nest import (
     NestResult,
     Part,
@@ -82,6 +84,13 @@ __all__ = [
     "Vertex",
     "build_mesh",
     "extrude_layer",
+    "Material",
+    "available_materials",
+    "load_material",
+    "GlbPrimitive",
+    "sculpture_primitives",
+    "write_glb",
+    "write_sculpture_glb",
     "M_TO_MM",
     "write_binary_stl",
     "write_dxf_layer",

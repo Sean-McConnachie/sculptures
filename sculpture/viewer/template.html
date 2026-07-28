@@ -1,0 +1,149 @@
+<title>__SHOWROOM_TITLE__</title>
+<style>
+  :root {
+    --ink: #16140f;
+    --panel: rgba(24, 22, 17, 0.86);
+    --paper: #ece5d6;
+    --muted: #99917f;
+    --accent: #d9a441;
+    --line: rgba(236, 229, 214, 0.14);
+    color-scheme: dark;
+  }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--ink); }
+  #showroom-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+  #ui, #loading {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- floating control panel ---- */
+  #ui {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    width: 232px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  #ui .eyebrow {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2px;
+  }
+  #ui h1 {
+    font-size: 15px; font-weight: 600; margin: 0 0 12px; line-height: 1.3;
+    text-wrap: balance;
+  }
+  #ui .group { border-top: 1px solid var(--line); padding: 10px 0; }
+  #ui .group-label {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 7px;
+  }
+  #ui button {
+    font: inherit; font-size: 12.5px;
+    color: var(--paper);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 9px;
+    cursor: pointer;
+  }
+  #ui button:hover { border-color: rgba(217, 164, 65, 0.55); }
+  #ui button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui button.active {
+    background: rgba(217, 164, 65, 0.16);
+    border-color: var(--accent);
+    color: #f4d9a0;
+  }
+  #object-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  #object-list .room-btn { color: var(--muted); }
+  #object-list .room-btn.active { color: #f4d9a0; }
+  #mode-bar { display: flex; gap: 6px; }
+  #mode-bar button { flex: 1; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  label.snap {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 8px;
+  }
+  label.snap input { accent-color: var(--accent); }
+
+  /* ---- hint line ---- */
+  #hint {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    z-index: 10; max-width: min(92vw, 720px);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ---- loading / error ---- */
+  #loading {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: var(--ink); text-align: center; padding: 24px;
+  }
+  #loading .mark {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #loading .mark { animation: none; border-top-color: var(--accent); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .eyebrow {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+  }
+  #loading-status {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--muted);
+  }
+  #loading.error { color: #e8b0a0; font-size: 14px; line-height: 1.5; }
+</style>
+
+<canvas id="showroom-canvas" tabindex="0"></canvas>
+
+<div id="loading">
+  <div class="mark" aria-hidden="true"></div>
+  <div class="eyebrow">Sculpture showroom</div>
+  <div id="loading-status">Preparing…</div>
+</div>
+
+<div id="ui" style="display:none">
+  <p class="eyebrow">Sculpture showroom</p>
+  <h1>__SHOWROOM_TITLE__</h1>
+  <div class="group">
+    <p class="group-label">Pieces</p>
+    <div id="object-list"></div>
+  </div>
+  <div class="group">
+    <p class="group-label">Adjust</p>
+    <div id="mode-bar">
+      <button data-mode="move" title="shortcut: 1">Move</button>
+      <button data-mode="rotate" title="shortcut: 2">Rotate</button>
+      <button data-mode="scale" title="shortcut: 3">Scale</button>
+    </div>
+    <label class="snap"><input type="checkbox" id="chk-snap"> Snap (10&nbsp;cm / 15&deg;)</label>
+  </div>
+  <div class="group">
+    <p class="group-label">Layout</p>
+    <div class="row">
+      <button id="btn-copy">Copy layout</button>
+      <button id="btn-download">Download</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div id="hint">Loading…</div>
+
+<script>window.SHOWROOM_DATA = __SHOWROOM_DATA__;</script>
+<script>__SHOWROOM_BUNDLE__</script>

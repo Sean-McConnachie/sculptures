@@ -1,0 +1,12 @@
+{
+  "name": "sculpture-showroom-viewer",
+  "private": true,
+  "description": "Build tooling for the showroom viewer bundle (sculpture/viewer/bundle.js). Run ./build.sh; the bundle is committed so Python-only users never need node.",
+  "type": "module",
+  "dependencies": {
+    "playcanvas": "2.21.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Brushed aluminium - for the aluminium bars",
+  "base_color": [1.0, 1.0, 1.0],
+  "metallic": 1.0,
+  "roughness": 0.32,
+  "texture": "basecolor.jpg",
+  "tile_u_m": 0.1,
+  "tile_v_m": 0.1,
+  "double_sided": false
+}

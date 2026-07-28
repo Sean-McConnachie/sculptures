@@ -1,0 +1,431 @@
+/**
+ * Showroom viewer — place sculpture GLBs inside a 3-D gaussian-splat room scan.
+ *
+ * Everything arrives pre-embedded in window.SHOWROOM_DATA (built by
+ * sculpture/showroom.py): a SOG splat bundle plus one or more GLB models, all
+ * base64.  Assets are handed to the engine as in-memory `contents`, so the page
+ * makes zero network requests — it works from file://, an iframe, or any
+ * locked-down CSP host.
+ *
+ * Controls: orbit/pan/zoom (mouse / touch), WASD fly.  Click a sculpture (or
+ * use the list) to select it; 1/2/3 switch move/rotate/scale gizmos; F focuses
+ * the camera on the selection; Esc deselects.  "Room" selects the splat scan
+ * itself so the room can be levelled/scaled against the sculptures' true
+ * metric size.  Layouts autosave to localStorage and export as JSON.
+ */
+import * as pc from 'playcanvas';
+import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
+import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
+
+const DATA = window.SHOWROOM_DATA;
+const LS_KEY = 'sculpture-showroom:' + (DATA.title || 'untitled');
+
+const $ = (id) => document.getElementById(id);
+const setStatus = (msg) => { const el = $('loading-status'); if (el) el.textContent = msg; };
+
+function fail(err) {
+    console.error(err);
+    const el = $('loading');
+    if (el) {
+        el.classList.add('error');
+        el.innerHTML = '<div><strong>Could not start the showroom viewer</strong><br>' +
+            String(err && err.message ? err.message : err) + '</div>';
+    }
+}
+
+function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+
+// ------------------------------------------------------------------ engine --
+async function createApp(canvas) {
+    const device = await pc.createGraphicsDevice(canvas, {
+        deviceTypes: ['webgl2'],
+        antialias: true,
+        powerPreference: 'high-performance'
+    });
+    device.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+    const opts = new pc.AppOptions();
+    opts.graphicsDevice = device;
+    opts.mouse = new pc.Mouse(canvas);
+    opts.touch = new pc.TouchDevice(canvas);
+    opts.keyboard = new pc.Keyboard(window);
+    opts.componentSystems = [
+        pc.RenderComponentSystem,
+        pc.CameraComponentSystem,
+        pc.LightComponentSystem,
+        pc.ScriptComponentSystem,
+        pc.GSplatComponentSystem
+    ];
+    opts.resourceHandlers = [
+        pc.TextureHandler,
+        pc.ContainerHandler,
+        pc.RenderHandler,
+        pc.MaterialHandler,
+        pc.GSplatHandler
+    ];
+    const app = new pc.AppBase(canvas);
+    app.init(opts);
+    app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+    app.setCanvasResolution(pc.RESOLUTION_AUTO);
+    window.addEventListener('resize', () => app.resizeCanvas());
+    return app;
+}
+
+// Soft indoor image-based lighting from a tiny painted equirect (so the
+// plywood/metal PBR materials get believable ambience + reflections).
+function applyEnvLighting(app) {
+    try {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0.0, '#dfe9f2');
+        g.addColorStop(0.45, '#cfc4b2');
+        g.addColorStop(0.55, '#6e675c');
+        g.addColorStop(1.0, '#403c35');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 64);
+        ctx.fillStyle = 'rgba(255,252,240,0.95)';   // a bright "window"
+        ctx.fillRect(18, 14, 26, 20);
+        ctx.fillStyle = 'rgba(255,250,235,0.5)';
+        ctx.fillRect(80, 16, 18, 16);
+
+        const tex = new pc.Texture(app.graphicsDevice, {
+            width: c.width, height: c.height,
+            format: pc.PIXELFORMAT_SRGBA8, mipmaps: false
+        });
+        tex.setSource(c);
+        const source = pc.EnvLighting.generateLightingSource(tex);
+        app.scene.envAtlas = pc.EnvLighting.generateAtlas(source);
+        source.destroy();
+        tex.destroy();
+    } catch (e) {
+        console.warn('env lighting unavailable, using flat ambient', e);
+    }
+    app.scene.ambientLight = new pc.Color(0.22, 0.22, 0.24);
+}
+
+function addLights(app) {
+    const sun = new pc.Entity('sun');
+    sun.addComponent('light', {
+        type: 'directional',
+        color: new pc.Color(1.0, 0.96, 0.88),
+        intensity: 1.5,
+        castShadows: true,
+        shadowResolution: 2048,
+        shadowDistance: 16,
+        shadowBias: 0.2,
+        normalOffsetBias: 0.05,
+        shadowIntensity: 0.6
+    });
+    sun.setEulerAngles(-55, 35, 0);
+    app.root.addChild(sun);
+
+    // transparent plane at floor level so sculpture shadows darken the splat
+    // (drawBucket 0 = render after the gaussian-splat ground; see engine script docs)
+    const catcher = new pc.Entity('shadow-catcher');
+    catcher.addComponent('script');
+    catcher.script.create(ShadowCatcher, {
+        properties: { scale: new pc.Vec3(24, 1, 24), drawBucket: 0 }
+    });
+    catcher.setLocalPosition(0, 0.005, 0);
+    app.root.addChild(catcher);
+
+    const fill = new pc.Entity('fill');
+    fill.addComponent('light', {
+        type: 'directional',
+        color: new pc.Color(0.75, 0.8, 0.9),
+        intensity: 0.45,
+        castShadows: false
+    });
+    fill.setEulerAngles(-30, -140, 0);
+    app.root.addChild(fill);
+}
+
+// ------------------------------------------------------------------- assets --
+function loadAsset(app, asset) {
+    return new Promise((resolve, reject) => {
+        asset.on('load', () => resolve(asset));
+        asset.on('error', (err) => reject(new Error(`loading ${asset.name}: ${err}`)));
+        app.assets.add(asset);
+        app.assets.load(asset);
+    });
+}
+
+// ---------------------------------------------------------------- transforms --
+const getT = (e) => ({
+    position: e.getLocalPosition().toArray(),
+    rotation: e.getLocalEulerAngles().toArray(),
+    scale: e.getLocalScale().toArray()
+});
+const setT = (e, t) => {
+    if (!t) return;
+    if (t.position) e.setLocalPosition(...t.position);
+    if (t.rotation) e.setLocalEulerAngles(...t.rotation);
+    if (t.scale) e.setLocalScale(...t.scale);
+};
+
+function worldAabb(entity) {
+    let aabb = null;
+    for (const r of entity.findComponents('render')) {
+        for (const mi of r.meshInstances) {
+            if (!aabb) { aabb = new pc.BoundingBox(); aabb.copy(mi.aabb); }
+            else aabb.add(mi.aabb);
+        }
+    }
+    return aabb;
+}
+
+// -------------------------------------------------------------------- main --
+async function main() {
+    if (!DATA || !DATA.splat_b64) throw new Error('no embedded showroom data found');
+    const canvas = $('showroom-canvas');
+
+    setStatus('Starting renderer…');
+    await nextFrame();
+    const app = await createApp(canvas);
+
+    applyEnvLighting(app);
+    addLights(app);
+
+    // camera + controls
+    const camera = new pc.Entity('camera');
+    camera.addComponent('camera', {
+        clearColor: new pc.Color(0.07, 0.075, 0.09),
+        fov: 65,
+        nearClip: 0.02,
+        farClip: 200
+    });
+    app.root.addChild(camera);
+    camera.setLocalPosition(2.8, 1.7, 2.8);
+    camera.addComponent('script');
+    const controls = camera.script.create(CameraControls);
+    controls.pitchRange = new pc.Vec2(-89, 89);
+    controls.focusPoint = new pc.Vec3(0, 0.7, 0);
+
+    app.start();
+
+    // ---- decode + load the room splat ----
+    const mb = (n) => (n * 0.75 / 1048576).toFixed(0);   // b64 chars -> MB
+    setStatus(`Decoding room scan (${mb(DATA.splat_b64.length)} MB)…`);
+    await nextFrame();
+    const sogBytes = b64ToBytes(DATA.splat_b64);
+    DATA.splat_b64 = null;
+    setStatus('Unpacking gaussian splats…');
+    await nextFrame();
+    const roomAsset = new pc.Asset('room', 'gsplat', {
+        url: 'room.sog', filename: 'room.sog', contents: sogBytes.buffer
+    });
+    const roomReady = loadAsset(app, roomAsset);
+
+    // ---- decode + load the sculpture GLBs (in parallel with the splat) ----
+    const models = [];
+    for (const m of DATA.models || []) {
+        setStatus(`Decoding ${m.name} (${mb(m.b64.length)} MB)…`);
+        await nextFrame();
+        const bytes = b64ToBytes(m.b64);
+        m.b64 = null;
+        const asset = new pc.Asset(m.name, 'container', {
+            url: m.name + '.glb', filename: m.name + '.glb', contents: bytes.buffer
+        });
+        models.push({ name: m.name, asset });
+    }
+    setStatus('Building the scene…');
+    const modelReady = Promise.all(models.map((m) => loadAsset(app, m.asset)));
+
+    const room = new pc.Entity('room');
+    room.setLocalEulerAngles(180, 0, 0);   // gaussian-splat scans are y-down
+    app.root.addChild(room);
+
+    await roomReady;
+    room.addComponent('gsplat', { asset: roomAsset });
+    await modelReady;
+
+    const n = models.length;
+    models.forEach((m, i) => {
+        const holder = new pc.Entity(m.name);
+        const inst = m.asset.resource.instantiateRenderEntity();
+        holder.addChild(inst);
+        holder.setLocalPosition((i - (n - 1) / 2) * 2.2, 0, 0);
+        app.root.addChild(holder);
+        m.entity = holder;
+    });
+
+    // ---- layout: localStorage > embedded layout > defaults ----
+    const applyLayout = (layout) => {
+        if (!layout) return;
+        setT(room, layout.room);
+        for (const m of models) setT(m.entity, layout.models && layout.models[m.name]);
+        if (layout.camera) {
+            if (layout.camera.position) camera.setLocalPosition(...layout.camera.position);
+            if (layout.camera.target) {
+                controls.focusPoint = new pc.Vec3(...layout.camera.target);
+            }
+        }
+    };
+    const currentLayout = () => ({
+        room: getT(room),
+        models: Object.fromEntries(models.map((m) => [m.name, getT(m.entity)])),
+        camera: {
+            position: camera.getLocalPosition().toArray(),
+            target: controls.focusPoint.toArray()
+        }
+    });
+    applyLayout(DATA.layout);
+    try {
+        const saved = localStorage.getItem(LS_KEY);
+        if (saved) applyLayout(JSON.parse(saved));
+    } catch (e) { /* private mode etc. */ }
+    const persist = () => {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(currentLayout())); } catch (e) { }
+    };
+
+    // ---- gizmos ----
+    const gizmoLayer = pc.Gizmo.createLayer(app);
+    camera.camera.layers = camera.camera.layers.concat(gizmoLayer.id);
+    const gizmos = {
+        move: new pc.TranslateGizmo(camera.camera, gizmoLayer),
+        rotate: new pc.RotateGizmo(camera.camera, gizmoLayer),
+        scale: new pc.ScaleGizmo(camera.camera, gizmoLayer)
+    };
+    let gizmoBusy = false;
+    for (const g of Object.values(gizmos)) {
+        g.on('transform:start', () => { gizmoBusy = true; controls.enabled = false; });
+        g.on('transform:end', () => {
+            controls.enabled = true;
+            setTimeout(() => { gizmoBusy = false; }, 0);
+            persist();
+        });
+    }
+    const snapping = { move: 0.1, rotate: 15, scale: 0.1 };
+
+    let mode = 'move';
+    let selected = null;    // { name, entity } or the room pseudo-model
+
+    const roomModel = { name: 'Room', entity: room, isRoom: true };
+
+    function refreshGizmo() {
+        for (const g of Object.values(gizmos)) g.detach();
+        if (selected) gizmos[mode].attach([selected.entity]);
+        document.querySelectorAll('#mode-bar button[data-mode]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.mode === mode);
+        });
+        document.querySelectorAll('#object-list button').forEach((b) => {
+            b.classList.toggle('active', !!selected && b.dataset.name === selected.name);
+        });
+        $('hint').textContent = selected
+            ? `${selected.name} — 1 move · 2 rotate · 3 scale · F focus · Esc deselect`
+            : 'Click a sculpture to select it · drag orbits · right-drag pans · WASD flies';
+    }
+    function select(model) {
+        selected = model;
+        refreshGizmo();
+    }
+    function setMode(m) {
+        mode = m;
+        refreshGizmo();
+    }
+
+    // ---- selection by click ----
+    let downX = 0, downY = 0;
+    canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+    canvas.addEventListener('pointerup', (e) => {
+        if (gizmoBusy) return;
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) return;   // was a drag
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const from = camera.camera.screenToWorld(x, y, camera.camera.nearClip);
+        const to = camera.camera.screenToWorld(x, y, camera.camera.farClip);
+        const dir = to.clone().sub(from).normalize();
+        const ray = new pc.Ray(from, dir);
+        const hit = new pc.Vec3();
+        let best = null, bestDist = Infinity;
+        for (const m of models) {
+            const aabb = worldAabb(m.entity);
+            if (aabb && aabb.intersectsRay(ray, hit)) {
+                const d = hit.distance(from);
+                if (d < bestDist) { bestDist = d; best = m; }
+            }
+        }
+        select(best);
+    });
+
+    // ---- keyboard ----
+    window.addEventListener('keydown', (e) => {
+        if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.key === '1') setMode('move');
+        else if (e.key === '2') setMode('rotate');
+        else if (e.key === '3') setMode('scale');
+        else if (e.key === 'Escape') select(null);
+        else if (e.key === 'f' || e.key === 'F') {
+            const target = selected && !selected.isRoom ? worldAabb(selected.entity) : null;
+            const p = target ? target.center : new pc.Vec3(0, 0.7, 0);
+            controls.focus(p, false);
+        }
+    });
+
+    // ---- UI ----
+    const list = $('object-list');
+    for (const m of [...models, roomModel]) {
+        const b = document.createElement('button');
+        b.textContent = m.isRoom ? '⌂ Room' : m.name;
+        b.dataset.name = m.name;
+        if (m.isRoom) b.classList.add('room-btn');
+        b.addEventListener('click', () => select(selected === m ? null : m));
+        list.appendChild(b);
+    }
+    document.querySelectorAll('#mode-bar button[data-mode]').forEach((b) => {
+        b.addEventListener('click', () => setMode(b.dataset.mode));
+    });
+    $('chk-snap').addEventListener('change', (e) => {
+        for (const [k, g] of Object.entries(gizmos)) {
+            g.snap = e.target.checked;
+            g.snapIncrement = snapping[k];
+        }
+    });
+    $('btn-copy').addEventListener('click', async () => {
+        const json = JSON.stringify(currentLayout(), null, 2);
+        try {
+            await navigator.clipboard.writeText(json);
+            $('btn-copy').textContent = 'Copied ✓';
+        } catch (e) {
+            window.prompt('Copy the layout JSON:', json);
+        }
+        setTimeout(() => { $('btn-copy').textContent = 'Copy layout'; }, 1500);
+    });
+    $('btn-download').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(currentLayout(), null, 2)],
+            { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'placements.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+    $('btn-reset').addEventListener('click', () => {
+        try { localStorage.removeItem(LS_KEY); } catch (e) { }
+        room.setLocalPosition(0, 0, 0);
+        room.setLocalEulerAngles(180, 0, 0);
+        room.setLocalScale(1, 1, 1);
+        models.forEach((m, i) => {
+            m.entity.setLocalPosition((i - (n - 1) / 2) * 2.2, 0, 0);
+            m.entity.setLocalEulerAngles(0, 0, 0);
+            m.entity.setLocalScale(1, 1, 1);
+        });
+        applyLayout(DATA.layout);
+        refreshGizmo();
+    });
+
+    refreshGizmo();
+    $('loading').style.display = 'none';
+    $('ui').style.display = '';
+}
+
+main().catch(fail);

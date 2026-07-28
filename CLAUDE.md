@@ -59,7 +59,28 @@ Environment is managed by **uv** (`pyproject.toml` + committed `uv.lock`).
 uv sync                                   # create/refresh .venv from the lock
 uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DXF)
 uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXFs onto one sheet
+uv run python scripts/golden_spiral/sculpture.py --config X --glb   # + textured GLB for viewing
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o out.html
+uv run python -m sculpture.sogtools subsample --src scan/ --out small/ --target 600000
 ```
+
+**Showroom (client visualisation).** `sculpture/showroom.py` packages a gaussian-splat
+room scan (SOG format: `meta.json` + WebPs, or a zipped `.sog`) plus any number of
+sculpture GLBs into ONE self-contained HTML viewer — assets embedded base64, zero
+network requests, orbit/fly camera, click-select + move/rotate/scale gizmos, room
+calibration, layout export/`--layout` re-bake. GLBs come from `--glb` on a generation
+script (`sculpture/gltf.py` — stdlib GLB writer; panel caps get the face-veneer
+material, walls the ply edge-grain, with metric UVs; Y-up, origin at floor centre).
+Materials live in **`textures/<name>/material.json`** (+`basecolor.jpg`, regenerable
+via `textures/generate_textures.py`) and are looked up by folder name through
+`sculpture/materials.py` — drop a folder in to add a material (e.g. for aluminium
+bars). The viewer app is `sculpture/viewer/` — `bundle.js` (PlayCanvas + app) is
+COMMITTED so Python-only users never need node; rebuild with `sculpture/viewer/build.sh`
+after touching `src/main.js`. `sculpture/sogtools.py` decimates a SOG scan to a byte
+budget (stride subsample over the Morton order + codebook scale-boost to close the
+coverage holes) for size-capped embeds; keep the full scan for local viewing.
+Note SOG v2 `means` bounds in `meta.json` are **log-encoded** (`sign(v)*(exp(|v|)-1)`
+gives metres); splat scans are y-down, the viewer's default room transform flips them.
 
 The nesting CLI (`sculpture/nest.py`) works in **mm** (unlike the metres-based mesh
 pipeline) and accepts unit-suffixed lengths (`--width 1.2m` == 1200 mm; bare numbers

@@ -14,6 +14,9 @@ dist/
 .ruff_cache/
 .ipynb_checkpoints/
 
+# --- node (showroom viewer build only) ---
+sculpture/viewer/node_modules/
+
 # --- uv / virtual environments ---
 .venv/
 venv/

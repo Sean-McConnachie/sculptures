@@ -1,0 +1,10 @@
+{
+  "description": "Laminated birch ply edge grain - the vertical walls of every panel; one texture repeat spans the panel thickness (tile_v_m: null = fit)",
+  "base_color": [1.0, 1.0, 1.0],
+  "metallic": 0.0,
+  "roughness": 0.8,
+  "texture": "basecolor.jpg",
+  "tile_u_m": 0.15,
+  "tile_v_m": null,
+  "double_sided": false
+}
