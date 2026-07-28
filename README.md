@@ -1,5 +1,35 @@
 # sculptures
 
+At the start of July 2026, I started building a bird wing inspired by
+[Bunjil](https://www.eness.com/permanent/bunjil).
+
+<p><img src="photos/bird_wing.jpg" alt="The bird wing, built by hand" width="420"></p>
+
+This was done largely by hand, using a jigsaw and a 3D printer for the upper
+tube. With my awe for mathematics and a technical skillset, I thought the next
+logical step would be to design in software, then use a CNC router to cut each
+plywood piece.
+
+[**Walk through the showroom →**](https://sean-mcconnachie.github.io/sculptures/)
+
+[![Three golden-spiral studies placed in a scanned room](docs/screenshots/showroom-01.jpg)](https://sean-mcconnachie.github.io/sculptures/)
+
+Using this approach, it is also possible to optimize the arrangement of parts
+to minimize waste (although this particular example, at this scale, has some
+uncooperative shapes):
+
+<p>
+  <img src="photos/reflect180_rotate_nested/sheet_000.png" alt="Nested cut sheet 1" width="32%">
+  <img src="photos/reflect180_rotate_nested/sheet_001.png" alt="Nested cut sheet 2" width="32%">
+  <img src="photos/reflect180_rotate_nested/sheet_002.png" alt="Nested cut sheet 3" width="32%">
+</p>
+
+This all costs a fair amount of money, so for now, it's staying digital.
+
+---
+
+## Technicalities
+
 Equation-defined 3-D sculptures, built as stacks of flat panels (plywood),
 exported as **STL** for viewing/printing and as **SVG + DXF** cut outlines for
 CNC routing / laser cutting.
@@ -27,10 +57,15 @@ sculpture/            reusable library (stdlib + rich for progress/logging)
   layers.py           slice a profile-that-varies-along-x into panels
   mesh.py             extrude panels into a watertight triangle mesh
   exporters.py        binary STL + per-layer SVG + per-layer DXF
+  gltf.py             textured GLB writer (materials from textures/)
+  nest.py             true-shape nesting of layer DXFs onto sheets
+  showroom.py         package GLBs + a room scan into the interactive viewer
   progress.py         indicatif-style progress bars + shared rich logger
   preview.py          optional matplotlib PNG / interactive view
 scripts/
-  wave_parabola.py    the first sculpture (see below)
+  golden_spiral/      the second sculpture + its config/ design versions
+  wave_parabola.py    the first sculpture
+textures/             material library (plywood face/edge, aluminium, …)
 output/               generated STL / SVG / DXF / PNG (created on run)
 ```
 
@@ -42,6 +77,24 @@ mesh   = build_mesh(layers)         # 2. extrude to a triangle mesh
 write_binary_stl(mesh, "out.stl")   # 3a. 3-D view / print
 write_layer_outlines(layers, "layers/")  # 3b. CNC cut files (SVG + DXF)
 ```
+
+## The second sculpture — `golden_spiral`
+
+A golden-spiral band, mirrored into two arms, that **unravels along the stacking
+axis**: each panel's cut face is the band at one step of the unravel parameter
+`p` (0 = coiled, 1 = straight), swept `0 → 1 → 0` so the stack re-coils
+symmetrically. Mirror modes (`rotate` / `reflect` / `perp`) and fold modes
+(`same` / `reflect` / `none`) give the design versions in
+`scripts/golden_spiral/config/` — e.g. `rotate180_reflect`, `reflect_reflect`,
+`perp_same`.
+
+```bash
+uv run python scripts/golden_spiral/sculpture.py --config rotate180_reflect
+uv run python scripts/golden_spiral/sculpture.py --config perp_same --glb   # + textured GLB
+```
+
+`--glb` adds a plywood-textured GLB (birch face veneer on the CNC faces, ply
+edge-grain on the walls — materials from `textures/`) for the showroom below.
 
 ## The first sculpture — `wave_parabola`
 
@@ -63,10 +116,10 @@ so every panel is watertight.
 Run it:
 
 ```bash
-python scripts/wave_parabola.py                 # default coarseness (q=60)
-python scripts/wave_parabola.py --q 200         # finer / slower
-python scripts/wave_parabola.py --q 24 --preview   # coarse + PNG preview
-python scripts/wave_parabola.py --show          # interactive 3-D window
+uv run python scripts/wave_parabola.py                 # default coarseness (q=60)
+uv run python scripts/wave_parabola.py --q 200         # finer / slower
+uv run python scripts/wave_parabola.py --q 24 --preview   # coarse + PNG preview
+uv run python scripts/wave_parabola.py --show          # interactive 3-D window
 ```
 
 `--q` is the **coarseness knob**: samples along the curve per layer. Higher =
@@ -78,24 +131,6 @@ Outputs land in `output/wave_parabola/`:
 - `layers/layer_000_x0009mm.svg` … one SVG + DXF per panel (real-scale, mm)
 - `wave_parabola.png` (only with `--preview`)
 
-## The second sculpture — `golden_spiral`
-
-A golden-spiral band, mirrored into two arms, that **unravels along the stacking
-axis**: each panel's cut face is the band at one step of the unravel parameter
-`p` (0 = coiled, 1 = straight), swept `0 → 1 → 0` so the stack re-coils
-symmetrically. Mirror modes (`rotate` / `reflect` / `perp`) and fold modes
-(`same` / `reflect` / `none`) give the design versions in
-`scripts/golden_spiral/config/` — e.g. `rotate180_reflect`, `reflect_reflect`,
-`perp_same`.
-
-```bash
-uv run python scripts/golden_spiral/sculpture.py --config rotate180_reflect
-uv run python scripts/golden_spiral/sculpture.py --config perp_same --glb   # + textured GLB
-```
-
-`--glb` adds a plywood-textured GLB (birch face veneer on the CNC faces, ply
-edge-grain on the walls — materials from `textures/`) for the showroom below.
-
 ## Showroom — the sculptures in a real room
 
 An interactive 3-D viewer that places the sculpture GLBs inside a gaussian-splat
@@ -106,10 +141,9 @@ scan of a real room, so a client can walk the space and rearrange the pieces
 
 | | |
 |---|---|
-| ![showroom](docs/screenshots/showroom-01.jpg) | ![showroom](docs/screenshots/showroom-02.jpg) |
-| ![showroom](docs/screenshots/showroom-03.jpg) | ![showroom](docs/screenshots/showroom-04.jpg) |
-| ![showroom](docs/screenshots/showroom-05.jpg) | ![showroom](docs/screenshots/showroom-06.jpg) |
-| ![showroom](docs/screenshots/showroom-07.jpg) | |
+| ![showroom](docs/screenshots/showroom-02.jpg) | ![showroom](docs/screenshots/showroom-03.jpg) |
+| ![showroom](docs/screenshots/showroom-04.jpg) | ![showroom](docs/screenshots/showroom-05.jpg) |
+| ![showroom](docs/screenshots/showroom-06.jpg) | ![showroom](docs/screenshots/showroom-07.jpg) |
 
 Build it yourself (room scans in SOG format, e.g. from
 [SuperSplat](https://superspl.at)):
