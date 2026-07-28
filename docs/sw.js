@@ -1,4 +1,4 @@
-const CACHE = 'showroom-2ac84ca863';
+const CACHE = 'showroom-9e99734b79';
 const ASSETS = [".", "assets/perp_same.glb", "assets/reflect_reflect.glb", "assets/room.sog", "assets/rotate180_reflect.glb", "bundle.js", "icons/icon-192.png", "icons/icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install', (e) => {
     e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))

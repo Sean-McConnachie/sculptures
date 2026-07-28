@@ -48,8 +48,33 @@
     color: var(--accent); margin: 0 0 2px;
   }
   #ui h1 {
-    font-size: 15px; font-weight: 600; margin: 0 0 12px; line-height: 1.3;
+    font-size: 15px; font-weight: 600; margin: 0; line-height: 1.3;
     text-wrap: balance;
+  }
+
+  /* ---- panel head + collapse toggle ---- */
+  #panel-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 8px; cursor: pointer;
+  }
+  #ui #btn-collapse {
+    flex: none; width: 22px; height: 22px; margin-top: 2px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: none; border-radius: 6px; cursor: pointer;
+  }
+  #ui #btn-collapse::before {
+    content: ""; width: 0; height: 0;
+    border-top: 5px solid var(--muted);
+    border-left: 4px solid transparent; border-right: 4px solid transparent;
+    transition: transform 0.15s;
+  }
+  #ui #btn-collapse:hover::before { border-top-color: var(--paper); }
+  #ui.collapsed #btn-collapse::before { transform: rotate(-90deg); }
+  #panel-body { margin-top: 12px; }
+  #ui.collapsed #panel-body { display: none; }
+  #ui.collapsed { width: auto; max-width: 232px; }
+  @media (prefers-reduced-motion: reduce) {
+    #ui #btn-collapse::before { transition: none; }
   }
   #ui .group { border-top: 1px solid var(--line); padding: 10px 0; }
   #ui .group-label {
@@ -135,6 +160,29 @@
   }
   label.snap input { accent-color: var(--accent); }
 
+  /* ---- on-screen arrow pad (touch devices only) ---- */
+  #dpad {
+    position: fixed; right: 14px; bottom: 60px; z-index: 10;
+    display: none;
+    grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px);
+    gap: 6px;
+  }
+  @media (pointer: coarse) { #dpad { display: grid; } }
+  #dpad button {
+    font: inherit; font-size: 15px; padding: 0;
+    color: var(--paper); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 10px;
+    touch-action: none; cursor: pointer;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #dpad button:active {
+    background: rgba(217, 164, 65, 0.22); border-color: var(--accent); color: #f4d9a0;
+  }
+  #dpad .d-up { grid-area: 1 / 2; }
+  #dpad .d-left { grid-area: 2 / 1; }
+  #dpad .d-down { grid-area: 2 / 2; }
+  #dpad .d-right { grid-area: 2 / 3; }
+
   /* ---- hint line ---- */
   #hint {
     position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
@@ -181,8 +229,14 @@
 </div>
 
 <div id="ui" style="display:none">
-  <p class="eyebrow">Sculpture showroom</p>
-  <h1>Golden spiral studies</h1>
+  <div id="panel-head">
+    <div>
+      <p class="eyebrow">Sculpture showroom</p>
+      <h1>Golden spiral studies</h1>
+    </div>
+    <button id="btn-collapse" aria-expanded="true" title="Collapse panel" aria-label="Collapse panel"></button>
+  </div>
+  <div id="panel-body">
   <div class="group">
     <p class="group-label">Pieces</p>
     <div id="object-list"></div>
@@ -261,6 +315,14 @@
       <button id="btn-reset">Reset</button>
     </div>
   </div>
+  </div>
+</div>
+
+<div id="dpad" aria-label="Walk controls">
+  <button class="d-up" data-code="ArrowUp" aria-label="Walk forward">&#9650;</button>
+  <button class="d-left" data-code="ArrowLeft" aria-label="Walk left">&#9664;</button>
+  <button class="d-down" data-code="ArrowDown" aria-label="Walk back">&#9660;</button>
+  <button class="d-right" data-code="ArrowRight" aria-label="Walk right">&#9654;</button>
 </div>
 
 <div id="hint">Loading…</div>

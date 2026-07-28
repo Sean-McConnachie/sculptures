@@ -7,11 +7,14 @@
  * makes zero network requests — it works from file://, an iframe, or any
  * locked-down CSP host.
  *
- * Controls: orbit/pan/zoom (mouse / touch), WASD fly.  Click a sculpture (or
- * use the list) to select it; 1/2/3 switch move/rotate/scale gizmos; F focuses
- * the camera on the selection; Esc deselects.  "Room" selects the splat scan
- * itself so the room can be levelled/scaled against the sculptures' true
- * metric size.  Layouts autosave to localStorage and export as JSON.
+ * Controls: left-drag looks around, right-drag orbits, Shift+drag / middle-drag
+ * pans, wheel zooms, WASD / arrow keys fly.  On touch, one-finger drag looks
+ * around, two fingers pan/pinch-zoom, and an on-screen arrow pad walks.  Click a
+ * sculpture (or use the list) to select it; 1/2/3 switch move/rotate/scale
+ * gizmos; F focuses the camera on the selection; Esc deselects.  "Room" selects
+ * the splat scan itself so the room can be levelled/scaled against the
+ * sculptures' true metric size.  Layouts autosave to localStorage and export
+ * as JSON.
  */
 import * as pc from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -41,6 +44,7 @@ function saveSettings() {
 }
 
 const $ = (id) => document.getElementById(id);
+const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const setStatus = (msg) => { const el = $('loading-status'); if (el) el.textContent = msg; };
 
 function fail(err) {
@@ -275,6 +279,79 @@ async function main() {
     };
     applyMoveSpeed();
 
+    // Left-drag looks around, right-drag orbits (the engine hard-codes the
+    // opposite), Shift+left-drag keeps panning.  CameraControls picks its mode
+    // from the desktop input's button deltas, so remap them as they are read:
+    // physical left <-> right, except while Shift is held.  The mapping is
+    // chosen at press time and kept until release so a mid-drag Shift change
+    // cannot unbalance the accumulated button state.
+    let shiftDown = false;
+    window.addEventListener('keydown', (e) => { if (e.key === 'Shift') shiftDown = true; });
+    window.addEventListener('keyup', (e) => { if (e.key === 'Shift') shiftDown = false; });
+    const desktopInput = controls._desktopInput;
+    if (desktopInput && desktopInput.read) {
+        const readInput = desktopInput.read.bind(desktopInput);
+        const heldAs = {};                       // physical button -> mapped index
+        desktopInput.read = () => {
+            const out = readInput();
+            const b = out.button;
+            const nb = [0, b[1], 0];             // middle (pan) passes through
+            for (const phys of [0, 2]) {
+                if (b[phys] === 1) {
+                    heldAs[phys] = (phys === 0)
+                        ? (shiftDown ? 0 : 2)    // left: look, or pan with Shift
+                        : (shiftDown ? 2 : 0);   // right: orbit
+                    nb[heldAs[phys]] += 1;
+                } else if (b[phys] === -1) {
+                    nb[heldAs[phys] !== undefined ? heldAs[phys] : phys] -= 1;
+                    delete heldAs[phys];
+                }
+            }
+            out.button = nb;
+            return out;
+        };
+    }
+
+    // Touch: a one-finger drag looks around too.  The engine routes single
+    // touches to the orbit controller only, so steal one-finger deltas from
+    // the multi-touch source, force fly mode, and re-inject them as the dual
+    // gesture source's look input (the engine reads the orbit source before
+    // the fly source each frame).  Two fingers keep the orbit path, so pan
+    // and pinch-zoom are unchanged.
+    const dpadHeld = new Set();     // also guards mode restores, see below
+    const orbitTouch = controls._orbitMobileInput;
+    const flyTouch = controls._flyMobileInput;
+    if (orbitTouch && flyTouch && controls._setMode) {
+        const readOrbitTouch = orbitTouch.read.bind(orbitTouch);
+        const readFlyTouch = flyTouch.read.bind(flyTouch);
+        let fingers = 0;
+        const look = [0, 0];
+        orbitTouch.read = () => {
+            const out = readOrbitTouch();
+            fingers = Math.max(0, fingers + out.count[0]);
+            if (fingers === 1) {
+                look[0] += out.touch[0];
+                look[1] += out.touch[1];
+                out.touch[0] = 0;
+                out.touch[1] = 0;
+                controls._setMode('fly');
+            } else if (fingers > 1 ||
+                (fingers === 0 && out.count[0] < 0 && dpadHeld.size === 0)) {
+                controls._setMode('orbit');
+            }
+            return out;
+        };
+        flyTouch.read = () => {
+            const out = readFlyTouch();
+            // native dual-gesture (screen-half joysticks) is replaced by the
+            // whole-screen look above and the on-screen arrow pad
+            out.leftInput[0] = 0; out.leftInput[1] = 0;
+            out.rightInput[0] = look[0]; out.rightInput[1] = look[1];
+            look[0] = 0; look[1] = 0;
+            return out;
+        };
+    }
+
     app.start();
 
     // ---- load the room splat ----
@@ -384,7 +461,9 @@ async function main() {
         });
         $('hint').textContent = selected
             ? `${selected.name} — 1 move · 2 rotate · 3 scale · F focus · Esc deselect`
-            : 'Click a sculpture to select it · drag orbits · Shift+drag pans · scroll zooms · WASD flies';
+            : (COARSE
+                ? 'Tap a sculpture to select it · drag looks around · two fingers pan/zoom · arrows walk'
+                : 'Click a sculpture to select it · drag looks around · right-drag orbits · Shift+drag pans · scroll zooms · WASD flies');
     }
     function select(model) {
         selected = model;
@@ -547,6 +626,49 @@ async function main() {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });
+    // ---- collapsible panel ----
+    const PANEL_KEY = 'sculpture-showroom:panel';
+    const uiPanel = $('ui');
+    const collapseBtn = $('btn-collapse');
+    const setCollapsed = (c, save) => {
+        uiPanel.classList.toggle('collapsed', c);
+        collapseBtn.setAttribute('aria-expanded', String(!c));
+        collapseBtn.title = c ? 'Expand panel' : 'Collapse panel';
+        if (save) { try { localStorage.setItem(PANEL_KEY, c ? '1' : '0'); } catch (e) { } }
+    };
+    let startCollapsed = COARSE;    // phones start with the panel tucked away
+    try {
+        const savedPanel = localStorage.getItem(PANEL_KEY);
+        if (savedPanel !== null) startCollapsed = savedPanel === '1';
+    } catch (e) { }
+    setCollapsed(startCollapsed, false);
+    $('panel-head').addEventListener('click', () => {
+        setCollapsed(!uiPanel.classList.contains('collapsed'), true);
+    });
+
+    // ---- on-screen arrow pad (touch devices) ----
+    // The buttons synthesize ArrowUp/Down/Left/Right on window; the engine's
+    // KeyboardMouseSource maps event.code, so walking shares the fly path and
+    // the move-speed setting.  Key movement flips CameraControls into fly
+    // mode, which mutes two-finger pan/pinch — restore orbit once released.
+    const dpadKey = (code, down) => {
+        window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
+        if (down) dpadHeld.add(code); else dpadHeld.delete(code);
+        if (!down && dpadHeld.size === 0 && controls._setMode) controls._setMode('orbit');
+    };
+    document.querySelectorAll('#dpad button').forEach((b) => {
+        const code = b.dataset.code;
+        b.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { b.setPointerCapture(e.pointerId); } catch (err) { }
+            dpadKey(code, true);
+        });
+        const release = () => { if (dpadHeld.has(code)) dpadKey(code, false); };
+        b.addEventListener('pointerup', release);
+        b.addEventListener('pointercancel', release);
+        b.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+
     $('btn-reset').addEventListener('click', () => {
         try { localStorage.removeItem(LS_KEY); } catch (e) { }
         room.setLocalPosition(0, 0, 0);
@@ -563,6 +685,7 @@ async function main() {
 
     refreshGizmo();
     refreshTransformInputs();
+    window.__showroom = { app, camera, controls, models, room };   // debug / tests
     $('loading').style.display = 'none';
     $('ui').style.display = '';
 }
