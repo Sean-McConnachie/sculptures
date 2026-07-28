@@ -19,6 +19,26 @@ import { ShadowCatcher } from 'playcanvas/scripts/esm/shadow-catcher.mjs';
 
 const DATA = window.SHOWROOM_DATA;
 const LS_KEY = 'sculpture-showroom:' + (DATA.title || 'untitled');
+const SETTINGS_KEY = 'sculpture-showroom:settings';
+
+const DEFAULT_SETTINGS = {
+    moveSpeed: 1.5,     // m/s — walking pace; WASD fly + pan speed
+    renderScale: 1,     // device pixel ratio cap; <1 undersamples for speed
+    shadows: 1024,      // shadow map resolution; 0 = off
+    antialias: false    // MSAA is a context attribute: needs reload to change
+};
+function loadSettings() {
+    try {
+        return Object.assign({}, DEFAULT_SETTINGS,
+            JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+    } catch (e) {
+        return Object.assign({}, DEFAULT_SETTINGS);
+    }
+}
+const settings = loadSettings();
+function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { }
+}
 
 const $ = (id) => document.getElementById(id);
 const setStatus = (msg) => { const el = $('loading-status'); if (el) el.textContent = msg; };
@@ -46,10 +66,10 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeou
 async function createApp(canvas) {
     const device = await pc.createGraphicsDevice(canvas, {
         deviceTypes: ['webgl2'],
-        antialias: true,
+        antialias: !!settings.antialias,
         powerPreference: 'high-performance'
     });
-    device.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    device.maxPixelRatio = settings.renderScale;
 
     const opts = new pc.AppOptions();
     opts.graphicsDevice = device;
@@ -118,9 +138,9 @@ function addLights(app) {
         type: 'directional',
         color: new pc.Color(1.0, 0.96, 0.88),
         intensity: 1.5,
-        castShadows: true,
-        shadowResolution: 2048,
-        shadowDistance: 16,
+        castShadows: settings.shadows > 0,
+        shadowResolution: settings.shadows || 1024,
+        shadowDistance: 14,
         shadowBias: 0.2,
         normalOffsetBias: 0.05,
         shadowIntensity: 0.6
@@ -147,6 +167,7 @@ function addLights(app) {
     });
     fill.setEulerAngles(-30, -140, 0);
     app.root.addChild(fill);
+    return sun;
 }
 
 // ------------------------------------------------------------------- assets --
@@ -193,7 +214,7 @@ async function main() {
     const app = await createApp(canvas);
 
     applyEnvLighting(app);
-    addLights(app);
+    const sun = addLights(app);
 
     // camera + controls
     const camera = new pc.Entity('camera');
@@ -209,6 +230,12 @@ async function main() {
     const controls = camera.script.create(CameraControls);
     controls.pitchRange = new pc.Vec2(-89, 89);
     controls.focusPoint = new pc.Vec3(0, 0.7, 0);
+    const applyMoveSpeed = () => {
+        controls.moveSpeed = settings.moveSpeed;
+        controls.moveFastSpeed = settings.moveSpeed * 2.5;
+        controls.moveSlowSpeed = settings.moveSpeed * 0.4;
+    };
+    applyMoveSpeed();
 
     app.start();
 
@@ -298,9 +325,11 @@ async function main() {
     let gizmoBusy = false;
     for (const g of Object.values(gizmos)) {
         g.on('transform:start', () => { gizmoBusy = true; controls.enabled = false; });
+        g.on('transform:move', () => refreshTransformInputs());
         g.on('transform:end', () => {
             controls.enabled = true;
             setTimeout(() => { gizmoBusy = false; }, 0);
+            refreshTransformInputs();
             persist();
         });
     }
@@ -326,7 +355,9 @@ async function main() {
     }
     function select(model) {
         selected = model;
+        if (model) $('transform-details').open = true;
         refreshGizmo();
+        refreshTransformInputs();
     }
     function setMode(m) {
         mode = m;
@@ -384,6 +415,80 @@ async function main() {
     document.querySelectorAll('#mode-bar button[data-mode]').forEach((b) => {
         b.addEventListener('click', () => setMode(b.dataset.mode));
     });
+
+    // ---- absolute transform fields ----
+    const tInputs = {
+        px: $('t-px'), py: $('t-py'), pz: $('t-pz'),
+        rx: $('t-rx'), ry: $('t-ry'), rz: $('t-rz'),
+        s: $('t-s')
+    };
+    function refreshTransformInputs() {
+        const active = document.activeElement;
+        const e = selected && selected.entity;
+        for (const el of Object.values(tInputs)) el.disabled = !e;
+        $('t-hint').textContent = e ? 'metres / degrees' : 'select a piece first';
+        if (!e) {
+            for (const el of Object.values(tInputs)) el.value = '';
+            return;
+        }
+        const p = e.getLocalPosition(), r = e.getLocalEulerAngles(), s = e.getLocalScale();
+        const put = (el, v, digits) => {
+            if (el !== active) el.value = v.toFixed(digits);   // don't fight the user's typing
+        };
+        put(tInputs.px, p.x, 2); put(tInputs.py, p.y, 2); put(tInputs.pz, p.z, 2);
+        put(tInputs.rx, r.x, 1); put(tInputs.ry, r.y, 1); put(tInputs.rz, r.z, 1);
+        put(tInputs.s, s.x, 2);
+    }
+    function applyTransformInputs() {
+        if (!selected) return;
+        const e = selected.entity;
+        const num = (el, fallback) => {
+            const v = parseFloat(el.value);
+            return Number.isFinite(v) ? v : fallback;
+        };
+        const p = e.getLocalPosition(), r = e.getLocalEulerAngles(), s0 = e.getLocalScale().x;
+        e.setLocalPosition(num(tInputs.px, p.x), num(tInputs.py, p.y), num(tInputs.pz, p.z));
+        e.setLocalEulerAngles(num(tInputs.rx, r.x), num(tInputs.ry, r.y), num(tInputs.rz, r.z));
+        const s = Math.max(num(tInputs.s, s0), 0.01);
+        e.setLocalScale(s, s, s);
+        persist();
+    }
+    for (const el of Object.values(tInputs)) {
+        el.addEventListener('change', () => { applyTransformInputs(); refreshTransformInputs(); });
+    }
+
+    // ---- settings ----
+    const bindSelect = (id, value, onChange) => {
+        const el = $(id);
+        el.value = String(value);
+        el.addEventListener('change', () => onChange(el.value));
+    };
+    bindSelect('set-move', settings.moveSpeed, (v) => {
+        settings.moveSpeed = parseFloat(v); saveSettings(); applyMoveSpeed();
+    });
+    bindSelect('set-scale', settings.renderScale, (v) => {
+        settings.renderScale = parseFloat(v); saveSettings();
+        app.graphicsDevice.maxPixelRatio = settings.renderScale;
+        app.resizeCanvas();
+    });
+    bindSelect('set-shadows', settings.shadows, (v) => {
+        settings.shadows = parseInt(v, 10); saveSettings();
+        sun.light.castShadows = settings.shadows > 0;
+        if (settings.shadows > 0) sun.light.shadowResolution = settings.shadows;
+    });
+    bindSelect('set-aa', settings.antialias ? 'on' : 'off', (v) => {
+        settings.antialias = v === 'on'; saveSettings();
+        $('gpu-line').innerHTML = 'Antialias takes effect after a reload.<br>' + gpuLineText();
+    });
+    const gpuLineText = () => {
+        const r = app.graphicsDevice.unmaskedRenderer || 'unknown renderer';
+        const integrated = /intel|iris|uhd\s?graphics|radeon.*graphics|llvmpipe|swiftshader/i.test(r)
+            && !/nvidia|geforce|rtx|gtx/i.test(r);
+        return 'GPU: ' + r + (integrated
+            ? ' <span class="warn">(integrated — launch the browser on your dedicated GPU for full speed)</span>'
+            : '');
+    };
+    $('gpu-line').innerHTML = gpuLineText();
     $('chk-snap').addEventListener('change', (e) => {
         for (const [k, g] of Object.entries(gizmos)) {
             g.snap = e.target.checked;
@@ -424,6 +529,7 @@ async function main() {
     });
 
     refreshGizmo();
+    refreshTransformInputs();
     $('loading').style.display = 'none';
     $('ui').style.display = '';
 }

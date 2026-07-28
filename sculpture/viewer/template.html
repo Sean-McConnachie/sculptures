@@ -44,6 +44,57 @@
     font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--muted); margin: 0 0 7px;
   }
+  #ui details.group { padding: 0; }
+  #ui details.group > summary {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); padding: 10px 0; cursor: pointer; list-style: none;
+    display: flex; align-items: center; gap: 6px;
+  }
+  #ui details.group > summary::-webkit-details-marker { display: none; }
+  #ui details.group > summary::before {
+    content: ""; width: 0; height: 0;
+    border-left: 4px solid var(--muted); border-top: 3px solid transparent;
+    border-bottom: 3px solid transparent; transition: transform 0.15s;
+  }
+  #ui details.group[open] > summary::before { transform: rotate(90deg); }
+  #ui details.group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui details.group > .body { padding: 0 0 10px; display: flex; flex-direction: column; gap: 7px; }
+  @media (prefers-reduced-motion: reduce) {
+    #ui details.group > summary::before { transition: none; }
+  }
+
+  /* transform fields */
+  .t-row { display: grid; grid-template-columns: 52px 1fr 1fr 1fr; gap: 4px; align-items: center; }
+  .t-row.single { grid-template-columns: 52px 1fr 2fr; }
+  .t-row .t-label { font-size: 11px; color: var(--muted); }
+  #ui input[type="number"] {
+    font: inherit; font-size: 12px; width: 100%; box-sizing: border-box;
+    color: var(--paper); background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  #ui input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui input[type="number"]:disabled { opacity: 0.35; }
+  .t-hint { font-size: 10.5px; color: var(--muted); margin: 0; }
+
+  /* settings rows */
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; color: var(--paper);
+  }
+  #ui select {
+    font: inherit; font-size: 12px; color: var(--paper);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px;
+    max-width: 116px;
+  }
+  #ui select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gpu-line {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px; color: var(--muted); margin: 2px 0 0;
+    overflow-wrap: anywhere; line-height: 1.4;
+  }
+  .gpu-line .warn { color: #e0a875; }
   #ui button {
     font: inherit; font-size: 12.5px;
     color: var(--paper);
@@ -133,6 +184,63 @@
     </div>
     <label class="snap"><input type="checkbox" id="chk-snap"> Snap (10&nbsp;cm / 15&deg;)</label>
   </div>
+  <details class="group" id="transform-details">
+    <summary>Transform</summary>
+    <div class="body">
+      <div class="t-row">
+        <span class="t-label">Position</span>
+        <input type="number" id="t-px" step="0.05" title="x (m)">
+        <input type="number" id="t-py" step="0.05" title="y (m)">
+        <input type="number" id="t-pz" step="0.05" title="z (m)">
+      </div>
+      <div class="t-row">
+        <span class="t-label">Rotation</span>
+        <input type="number" id="t-rx" step="5" title="pitch (&deg;)">
+        <input type="number" id="t-ry" step="5" title="yaw (&deg;)">
+        <input type="number" id="t-rz" step="5" title="roll (&deg;)">
+      </div>
+      <div class="t-row single">
+        <span class="t-label">Scale</span>
+        <input type="number" id="t-s" step="0.05" min="0.01" title="uniform scale">
+        <span class="t-hint" id="t-hint">metres / degrees</span>
+      </div>
+    </div>
+  </details>
+  <details class="group" id="settings-details">
+    <summary>Settings</summary>
+    <div class="body">
+      <label class="set-row">Move speed
+        <select id="set-move">
+          <option value="0.8">Slow</option>
+          <option value="1.5">Normal</option>
+          <option value="4">Fast</option>
+        </select>
+      </label>
+      <label class="set-row">Render scale
+        <select id="set-scale">
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1">100%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select>
+      </label>
+      <label class="set-row">Shadows
+        <select id="set-shadows">
+          <option value="0">Off</option>
+          <option value="1024">Soft</option>
+          <option value="2048">Crisp</option>
+        </select>
+      </label>
+      <label class="set-row">Antialias
+        <select id="set-aa">
+          <option value="off">Off</option>
+          <option value="on">On</option>
+        </select>
+      </label>
+      <p class="gpu-line" id="gpu-line"></p>
+    </div>
+  </details>
   <div class="group">
     <p class="group-label">Layout</p>
     <div class="row">
