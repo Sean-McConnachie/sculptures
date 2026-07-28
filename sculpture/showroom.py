@@ -33,9 +33,11 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import io
 import json
+import math
 import os
 import zipfile
 from typing import List, Optional, Tuple
@@ -180,6 +182,175 @@ def build_showroom(
     return out_path
 
 
+def _write_icons(out_dir: str) -> List[str]:
+    """Paint the PWA icons (golden spiral on charcoal).  Needs Pillow."""
+    from PIL import Image, ImageDraw
+
+    names = []
+    size = 512
+    img = Image.new("RGBA", (size, size), (22, 20, 15, 255))
+    draw = ImageDraw.Draw(img)
+    cx = cy = size / 2
+    # archimedean spiral, drawn as a fading golden stroke
+    points = []
+    turns = 3.2
+    for i in range(400):
+        t = i / 399
+        theta = t * turns * 2 * math.pi
+        r = 8 + t * (size * 0.36)
+        points.append((cx + r * math.cos(theta), cy + r * math.sin(theta)))
+    for i in range(len(points) - 1):
+        w = 6 + int(18 * (i / len(points)))
+        draw.line([points[i], points[i + 1]], fill=(217, 164, 65, 255), width=w)
+    for s in (512, 192):
+        icon = img if s == 512 else img.resize((s, s), Image.LANCZOS)
+        name = f"icon-{s}.png"
+        icon.save(os.path.join(out_dir, name))
+        names.append(name)
+    return names
+
+
+def build_site(
+    splat_path: str,
+    glb_paths: List[str],
+    out_dir: str,
+    title: str = "Sculpture showroom",
+    layout_path: Optional[str] = None,
+) -> str:
+    """Build a multi-file installable PWA site (for GitHub Pages or any static host).
+
+    Unlike the single-file build, assets are served as real files: no base64
+    inflation, individually cacheable, and precached by a service worker so the
+    installed app works offline.  Returns the site directory.
+    """
+    template_path = os.path.join(VIEWER_DIR, "template.html")
+    bundle_path = os.path.join(VIEWER_DIR, "bundle.js")
+    if not os.path.isfile(bundle_path):
+        raise FileNotFoundError(
+            f"{bundle_path} missing — build it once with sculpture/viewer/build.sh (needs node)"
+        )
+    with open(template_path, encoding="utf-8") as f:
+        page = f.read()
+
+    assets_dir = os.path.join(out_dir, "assets")
+    icons_dir = os.path.join(out_dir, "icons")
+    os.makedirs(assets_dir, exist_ok=True)
+    os.makedirs(icons_dir, exist_ok=True)
+
+    files: dict = {}          # site-relative path -> bytes (for the SW precache hash)
+
+    sog = pack_sog(splat_path)
+    with open(os.path.join(assets_dir, "room.sog"), "wb") as f:
+        f.write(sog)
+    files["assets/room.sog"] = sog
+
+    models = []
+    for name, path in _model_names(glb_paths):
+        with open(path, "rb") as f:
+            data = f.read()
+        fn = f"assets/{name}.glb"
+        with open(os.path.join(out_dir, fn), "wb") as f:
+            f.write(data)
+        files[fn] = data
+        models.append({"name": name, "url": fn})
+        log.info("Site asset %s: %.1f MB", fn, len(data) / 1e6)
+
+    layout = None
+    if layout_path:
+        with open(layout_path, encoding="utf-8") as f:
+            layout = json.load(f)
+
+    with open(bundle_path, "rb") as f:
+        bundle = f.read()
+    with open(os.path.join(out_dir, "bundle.js"), "wb") as f:
+        f.write(bundle)
+    files["bundle.js"] = bundle
+
+    data = {"title": title, "splat_url": "assets/room.sog", "models": models,
+            "layout": layout}
+    data_js = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    page = page.replace("__SHOWROOM_TITLE__", html.escape(title))
+    page = page.replace("__SHOWROOM_DATA__", data_js)
+    page = page.replace("<script>__SHOWROOM_BUNDLE__</script>",
+                        '<script src="bundle.js"></script>\n'
+                        "<script>if ('serviceWorker' in navigator) "
+                        "navigator.serviceWorker.register('sw.js');</script>")
+
+    index = (
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="theme-color" content="#16140f">\n'
+        '<link rel="manifest" href="manifest.webmanifest">\n'
+        '<link rel="icon" href="icons/icon-192.png">\n'
+        '<link rel="apple-touch-icon" href="icons/icon-192.png">\n'
+        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{page}\n</body>\n</html>\n"
+    )
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(index)
+    files["index.html"] = index.encode("utf-8")
+
+    try:
+        icon_names = _write_icons(icons_dir)
+        for n in icon_names:
+            with open(os.path.join(icons_dir, n), "rb") as f:
+                files[f"icons/{n}"] = f.read()
+    except ImportError:
+        log.warning("Pillow unavailable — site built without icons")
+        icon_names = []
+
+    manifest = {
+        "name": title,
+        "short_name": "Showroom",
+        "description": "Interactive 3-D sculpture showroom — place the pieces in a "
+                       "scanned room.",
+        "start_url": ".",
+        "scope": ".",
+        "display": "standalone",
+        "background_color": "#16140f",
+        "theme_color": "#16140f",
+        "icons": [
+            {"src": f"icons/icon-{s}.png", "sizes": f"{s}x{s}", "type": "image/png",
+             "purpose": purpose}
+            for s in (192, 512) if f"icon-{s}.png" in icon_names
+            for purpose in ("any", "maskable")
+        ],
+    }
+    manifest_bytes = json.dumps(manifest, indent=1).encode("utf-8")
+    with open(os.path.join(out_dir, "manifest.webmanifest"), "wb") as f:
+        f.write(manifest_bytes)
+    files["manifest.webmanifest"] = manifest_bytes
+
+    version = hashlib.sha256(
+        b"".join(hashlib.sha256(files[k]).digest() for k in sorted(files))
+    ).hexdigest()[:10]
+    precache = ["."] + sorted(files)
+    sw = (
+        f"const CACHE = 'showroom-{version}';\n"
+        f"const ASSETS = {json.dumps(precache)};\n"
+        "self.addEventListener('install', (e) => {\n"
+        "    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))\n"
+        "        .then(() => self.skipWaiting()));\n"
+        "});\n"
+        "self.addEventListener('activate', (e) => {\n"
+        "    e.waitUntil(caches.keys().then((keys) => Promise.all(\n"
+        "        keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))\n"
+        "    )).then(() => self.clients.claim()));\n"
+        "});\n"
+        "self.addEventListener('fetch', (e) => {\n"
+        "    if (e.request.method !== 'GET') return;\n"
+        "    e.respondWith(caches.match(e.request, { ignoreSearch: true })\n"
+        "        .then((r) => r || fetch(e.request)));\n"
+        "});\n"
+    )
+    with open(os.path.join(out_dir, "sw.js"), "w", encoding="utf-8") as f:
+        f.write(sw)
+
+    total = sum(len(v) for v in files.values())
+    log.info("PWA site built: %s (%.1f MB across %d files, cache v%s)",
+             out_dir, total / 1e6, len(files) + 1, version)
+    return out_dir
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Package sculpture GLBs + a gaussian-splat room scan into one "
@@ -193,8 +364,23 @@ def main() -> None:
                         help="placements.json exported from the viewer, baked in as start layout")
     parser.add_argument("--fragment", action="store_true",
                         help="emit page-content HTML without the <!doctype>/<html>/<body> shell")
+    parser.add_argument("--site", default=None, metavar="DIR",
+                        help="instead of one HTML file, build a multi-file installable "
+                             "PWA site into DIR (index.html + assets + manifest + "
+                             "service worker) — for GitHub Pages / any static host")
     parser.add_argument("-o", "--out", default=os.path.join("output", "showroom", "showroom.html"))
     args = parser.parse_args()
+
+    if args.site:
+        site = build_site(
+            splat_path=args.splat,
+            glb_paths=args.glb,
+            out_dir=args.site,
+            title=args.title,
+            layout_path=args.layout,
+        )
+        print(f"PWA site: {site}/  (serve the folder, or point GitHub Pages at it)")
+        return
 
     path = build_showroom(
         splat_path=args.splat,

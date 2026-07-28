@@ -78,6 +78,51 @@ Outputs land in `output/wave_parabola/`:
 - `layers/layer_000_x0009mm.svg` … one SVG + DXF per panel (real-scale, mm)
 - `wave_parabola.png` (only with `--preview`)
 
+## The second sculpture — `golden_spiral`
+
+A golden-spiral band, mirrored into two arms, that **unravels along the stacking
+axis**: each panel's cut face is the band at one step of the unravel parameter
+`p` (0 = coiled, 1 = straight), swept `0 → 1 → 0` so the stack re-coils
+symmetrically. Mirror modes (`rotate` / `reflect` / `perp`) and fold modes
+(`same` / `reflect` / `none`) give the design versions in
+`scripts/golden_spiral/config/` — e.g. `rotate180_reflect`, `reflect_reflect`,
+`perp_same`.
+
+```bash
+uv run python scripts/golden_spiral/sculpture.py --config rotate180_reflect
+uv run python scripts/golden_spiral/sculpture.py --config perp_same --glb   # + textured GLB
+```
+
+`--glb` adds a plywood-textured GLB (birch face veneer on the CNC faces, ply
+edge-grain on the walls — materials from `textures/`) for the showroom below.
+
+## Showroom — the sculptures in a real room
+
+An interactive 3-D viewer that places the sculpture GLBs inside a gaussian-splat
+scan of a real room, so a client can walk the space and rearrange the pieces
+(move / rotate / scale gizmos, absolute transform fields, layout export).
+
+**Live viewer (installable PWA):** <https://sean-mcconnachie.github.io/sculptures/>
+
+| | |
+|---|---|
+| ![showroom](docs/screenshots/showroom-01.jpg) | ![showroom](docs/screenshots/showroom-02.jpg) |
+| ![showroom](docs/screenshots/showroom-03.jpg) | ![showroom](docs/screenshots/showroom-04.jpg) |
+| ![showroom](docs/screenshots/showroom-05.jpg) | ![showroom](docs/screenshots/showroom-06.jpg) |
+| ![showroom](docs/screenshots/showroom-07.jpg) | |
+
+Build it yourself (room scans in SOG format, e.g. from
+[SuperSplat](https://superspl.at)):
+
+```bash
+# one self-contained HTML file (works from file://, email, anywhere):
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o showroom.html
+
+# or a multi-file installable PWA site (this repo's docs/ = the GitHub Page):
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs \
+    --layout placements.json --title "Golden spiral studies"
+```
+
 ## Viewing in VS Code
 
 - **STL**: install a mesh-viewer extension such as *"3D Viewer for VSCode"*

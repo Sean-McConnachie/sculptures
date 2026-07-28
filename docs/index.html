@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16140f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Golden spiral studies</title>
+</head>
+<body>
+<title>Golden spiral studies</title>
+<style>
+  :root {
+    --ink: #16140f;
+    --panel: rgba(24, 22, 17, 0.86);
+    --paper: #ece5d6;
+    --muted: #99917f;
+    --accent: #d9a441;
+    --line: rgba(236, 229, 214, 0.14);
+    color-scheme: dark;
+  }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--ink); }
+  #showroom-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; touch-action: none; outline: none;
+  }
+  #ui, #loading {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---- floating control panel ---- */
+  #ui {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    width: 232px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 14px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  #ui .eyebrow {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 2px;
+  }
+  #ui h1 {
+    font-size: 15px; font-weight: 600; margin: 0 0 12px; line-height: 1.3;
+    text-wrap: balance;
+  }
+  #ui .group { border-top: 1px solid var(--line); padding: 10px 0; }
+  #ui .group-label {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 7px;
+  }
+  #ui details.group { padding: 0; }
+  #ui details.group > summary {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); padding: 10px 0; cursor: pointer; list-style: none;
+    display: flex; align-items: center; gap: 6px;
+  }
+  #ui details.group > summary::-webkit-details-marker { display: none; }
+  #ui details.group > summary::before {
+    content: ""; width: 0; height: 0;
+    border-left: 4px solid var(--muted); border-top: 3px solid transparent;
+    border-bottom: 3px solid transparent; transition: transform 0.15s;
+  }
+  #ui details.group[open] > summary::before { transform: rotate(90deg); }
+  #ui details.group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui details.group > .body { padding: 0 0 10px; display: flex; flex-direction: column; gap: 7px; }
+  @media (prefers-reduced-motion: reduce) {
+    #ui details.group > summary::before { transition: none; }
+  }
+
+  /* transform fields */
+  .t-row { display: grid; grid-template-columns: 52px 1fr 1fr 1fr; gap: 4px; align-items: center; }
+  .t-row.single { grid-template-columns: 52px 1fr 2fr; }
+  .t-row .t-label { font-size: 11px; color: var(--muted); }
+  #ui input[type="number"] {
+    font: inherit; font-size: 12px; width: 100%; box-sizing: border-box;
+    color: var(--paper); background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  #ui input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui input[type="number"]:disabled { opacity: 0.35; }
+  .t-hint { font-size: 10.5px; color: var(--muted); margin: 0; }
+
+  /* settings rows */
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; color: var(--paper);
+  }
+  #ui select {
+    font: inherit; font-size: 12px; color: var(--paper);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px;
+    max-width: 116px;
+  }
+  #ui select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gpu-line {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px; color: var(--muted); margin: 2px 0 0;
+    overflow-wrap: anywhere; line-height: 1.4;
+  }
+  .gpu-line .warn { color: #e0a875; }
+  #ui button {
+    font: inherit; font-size: 12.5px;
+    color: var(--paper);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 5px 9px;
+    cursor: pointer;
+  }
+  #ui button:hover { border-color: rgba(217, 164, 65, 0.55); }
+  #ui button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ui button.active {
+    background: rgba(217, 164, 65, 0.16);
+    border-color: var(--accent);
+    color: #f4d9a0;
+  }
+  #object-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  #object-list .room-btn { color: var(--muted); }
+  #object-list .room-btn.active { color: #f4d9a0; }
+  #mode-bar { display: flex; gap: 6px; }
+  #mode-bar button { flex: 1; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  label.snap {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 8px;
+  }
+  label.snap input { accent-color: var(--accent); }
+
+  /* ---- hint line ---- */
+  #hint {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    z-index: 10; max-width: min(92vw, 720px);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ---- loading / error ---- */
+  #loading {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: var(--ink); text-align: center; padding: 24px;
+  }
+  #loading .mark {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #loading .mark { animation: none; border-top-color: var(--accent); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .eyebrow {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+  }
+  #loading-status {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--muted);
+  }
+  #loading.error { color: #e8b0a0; font-size: 14px; line-height: 1.5; }
+</style>
+
+<canvas id="showroom-canvas" tabindex="0"></canvas>
+
+<div id="loading">
+  <div class="mark" aria-hidden="true"></div>
+  <div class="eyebrow">Sculpture showroom</div>
+  <div id="loading-status">Preparing…</div>
+</div>
+
+<div id="ui" style="display:none">
+  <p class="eyebrow">Sculpture showroom</p>
+  <h1>Golden spiral studies</h1>
+  <div class="group">
+    <p class="group-label">Pieces</p>
+    <div id="object-list"></div>
+  </div>
+  <div class="group">
+    <p class="group-label">Adjust</p>
+    <div id="mode-bar">
+      <button data-mode="move" title="shortcut: 1">Move</button>
+      <button data-mode="rotate" title="shortcut: 2">Rotate</button>
+      <button data-mode="scale" title="shortcut: 3">Scale</button>
+    </div>
+    <label class="snap"><input type="checkbox" id="chk-snap"> Snap (10&nbsp;cm / 15&deg;)</label>
+  </div>
+  <details class="group" id="transform-details">
+    <summary>Transform</summary>
+    <div class="body">
+      <div class="t-row">
+        <span class="t-label">Position</span>
+        <input type="number" id="t-px" step="0.05" title="x (m)">
+        <input type="number" id="t-py" step="0.05" title="y (m)">
+        <input type="number" id="t-pz" step="0.05" title="z (m)">
+      </div>
+      <div class="t-row">
+        <span class="t-label">Rotation</span>
+        <input type="number" id="t-rx" step="5" title="pitch (&deg;)">
+        <input type="number" id="t-ry" step="5" title="yaw (&deg;)">
+        <input type="number" id="t-rz" step="5" title="roll (&deg;)">
+      </div>
+      <div class="t-row single">
+        <span class="t-label">Scale</span>
+        <input type="number" id="t-s" step="0.05" min="0.01" title="uniform scale">
+        <span class="t-hint" id="t-hint">metres / degrees</span>
+      </div>
+    </div>
+  </details>
+  <details class="group" id="settings-details">
+    <summary>Settings</summary>
+    <div class="body">
+      <label class="set-row">Move speed
+        <select id="set-move">
+          <option value="0.8">Slow</option>
+          <option value="1.5">Normal</option>
+          <option value="4">Fast</option>
+        </select>
+      </label>
+      <label class="set-row">Render scale
+        <select id="set-scale">
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1">100%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select>
+      </label>
+      <label class="set-row">Shadows
+        <select id="set-shadows">
+          <option value="0">Off</option>
+          <option value="1024">Soft</option>
+          <option value="2048">Crisp</option>
+        </select>
+      </label>
+      <label class="set-row">Antialias
+        <select id="set-aa">
+          <option value="off">Off</option>
+          <option value="on">On</option>
+        </select>
+      </label>
+      <p class="gpu-line" id="gpu-line"></p>
+    </div>
+  </details>
+  <div class="group">
+    <p class="group-label">Layout</p>
+    <div class="row">
+      <button id="btn-copy">Copy layout</button>
+      <button id="btn-download">Download</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div id="hint">Loading…</div>
+
+<script>window.SHOWROOM_DATA = {"title":"Golden spiral studies","splat_url":"assets/room.sog","models":[{"name":"rotate180_reflect","url":"assets/rotate180_reflect.glb"},{"name":"reflect_reflect","url":"assets/reflect_reflect.glb"},{"name":"perp_same","url":"assets/perp_same.glb"}],"layout":{"room":{"position":[0.30650599547548874,-0.035889452906038954,-0.13015465796673897],"rotation":[180,0,0],"scale":[1,1,1]},"models":{"rotate180_reflect":{"position":[-1.15,1.86,-1.6],"rotation":[105,40.00000000000001,180],"scale":[1,1,1]},"reflect_reflect":{"position":[2.819999933242798,2.132407615746238,-1.1399999856948853],"rotation":[14.999999999999996,2,0],"scale":[1,1,1]},"perp_same":{"position":[-0.5517194271087646,0.8547015870411523,2.25],"rotation":[-165,0,-89.99999999999999],"scale":[1,1,1]}},"camera":{"position":[-0.0014221802099061481,0.24254870771455125,-2.1953829682960695],"target":[5.332323531872213,2.9430701439861067,-1.3911443706972917]}}};</script>
+<script src="bundle.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+
+</body>
+</html>

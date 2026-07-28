@@ -60,6 +60,42 @@ function b64ToBytes(b64) {
     return out;
 }
 
+async function fetchBytes(url, label) {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`fetching ${label} failed (${resp.status})`);
+    if (!resp.body) return new Uint8Array(await resp.arrayBuffer());
+    const total = parseInt(resp.headers.get('content-length') || '0', 10);
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let got = 0;
+    for (; ;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        setStatus(`Loading ${label}… ${(got / 1048576).toFixed(1)}` +
+            (total ? ` / ${(total / 1048576).toFixed(1)}` : '') + ' MB');
+    }
+    const out = new Uint8Array(got);
+    let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+}
+
+// Payloads are either embedded base64 (single-file build) or a relative URL
+// (the multi-file / PWA site build).
+async function loadPayload(spec, label) {
+    if (spec.b64) {
+        setStatus(`Decoding ${label} (${(spec.b64.length * 0.75 / 1048576).toFixed(0)} MB)…`);
+        await nextFrame();
+        const bytes = b64ToBytes(spec.b64);
+        spec.b64 = null;
+        return bytes;
+    }
+    if (spec.url) return fetchBytes(spec.url, label);
+    throw new Error(`no data or url for ${label}`);
+}
+
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
 // ------------------------------------------------------------------ engine --
@@ -206,7 +242,9 @@ function worldAabb(entity) {
 
 // -------------------------------------------------------------------- main --
 async function main() {
-    if (!DATA || !DATA.splat_b64) throw new Error('no embedded showroom data found');
+    if (!DATA || !(DATA.splat_b64 || DATA.splat_url)) {
+        throw new Error('no embedded showroom data found');
+    }
     const canvas = $('showroom-canvas');
 
     setStatus('Starting renderer…');
@@ -239,11 +277,9 @@ async function main() {
 
     app.start();
 
-    // ---- decode + load the room splat ----
-    const mb = (n) => (n * 0.75 / 1048576).toFixed(0);   // b64 chars -> MB
-    setStatus(`Decoding room scan (${mb(DATA.splat_b64.length)} MB)…`);
-    await nextFrame();
-    const sogBytes = b64ToBytes(DATA.splat_b64);
+    // ---- load the room splat ----
+    const sogBytes = await loadPayload(
+        { b64: DATA.splat_b64, url: DATA.splat_url }, 'room scan');
     DATA.splat_b64 = null;
     setStatus('Unpacking gaussian splats…');
     await nextFrame();
@@ -252,13 +288,10 @@ async function main() {
     });
     const roomReady = loadAsset(app, roomAsset);
 
-    // ---- decode + load the sculpture GLBs (in parallel with the splat) ----
+    // ---- load the sculpture GLBs (in parallel with the splat) ----
     const models = [];
     for (const m of DATA.models || []) {
-        setStatus(`Decoding ${m.name} (${mb(m.b64.length)} MB)…`);
-        await nextFrame();
-        const bytes = b64ToBytes(m.b64);
-        m.b64 = null;
+        const bytes = await loadPayload(m, m.name);
         const asset = new pc.Asset(m.name, 'container', {
             url: m.name + '.glb', filename: m.name + '.glb', contents: bytes.buffer
         });

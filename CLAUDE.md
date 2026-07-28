@@ -61,6 +61,7 @@ uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DX
 uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXFs onto one sheet
 uv run python scripts/golden_spiral/sculpture.py --config X --glb   # + textured GLB for viewing
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o out.html
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs   # PWA site (GitHub Pages)
 uv run python -m sculpture.sogtools subsample --src scan/ --out small/ --target 600000
 ```
 
