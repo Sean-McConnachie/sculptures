@@ -1,0 +1,102 @@
+{
+ "title": "Golden spiral studies",
+ "models": [
+  {
+   "name": "rotate180_reflect",
+   "glb": "assets/rotate180_reflect.glb"
+  },
+  {
+   "name": "reflect_reflect",
+   "glb": "assets/reflect_reflect.glb"
+  },
+  {
+   "name": "perp_same",
+   "glb": "assets/perp_same.glb"
+  }
+ ],
+ "splat": "assets/room.sog",
+ "layout": {
+  "room": {
+   "position": [
+    0.30650599547548874,
+    -0.035889452906038954,
+    -0.13015465796673897
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "models": {
+   "rotate180_reflect": {
+    "position": [
+     -1.15,
+     1.86,
+     -1.6
+    ],
+    "rotation": [
+     105,
+     40.00000000000001,
+     180
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "reflect_reflect": {
+    "position": [
+     2.819999933242798,
+     2.132407615746238,
+     -1.1399999856948853
+    ],
+    "rotation": [
+     14.999999999999996,
+     2,
+     0
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "perp_same": {
+    "position": [
+     -0.5517194271087646,
+     0.8547015870411523,
+     2.25
+    ],
+    "rotation": [
+     -165,
+     0,
+     -89.99999999999999
+    ],
+    "scale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "camera": {
+   "position": [
+    -0.0014221802099061481,
+    0.24254870771455125,
+    -2.1953829682960695
+   ],
+   "target": [
+    5.332323531872213,
+    2.9430701439861067,
+    -1.3911443706972917
+   ]
+  }
+ }
+}

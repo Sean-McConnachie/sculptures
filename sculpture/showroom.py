@@ -266,15 +266,26 @@ def build_site(
     title: str = "Sculpture showroom",
     layout_path: Optional[str] = None,
     goatcounter: Optional[str] = GOATCOUNTER_URL,
-) -> str:
+    page_dir: str = "",
+    nav_html: str = "",
+    pwa: bool = True,
+) -> dict:
     """Build a multi-file installable PWA site (for GitHub Pages or any static host).
 
     Unlike the single-file build, assets are served as real files: no base64
     inflation, individually cacheable, and precached by a service worker so the
     installed app works offline.  ``goatcounter`` is the GoatCounter base URL
-    that counts visits (``None`` builds the site without analytics).  Returns
-    the site directory.
+    that counts visits (``None`` builds the site without analytics).
+
+    ``page_dir`` puts the viewer page in a subfolder (``showroom`` ->
+    ``showroom/index.html``) while assets, bundle and icons stay at the site
+    root; ``nav_html`` is inserted at the top of ``<body>``; ``pwa=False`` leaves
+    the manifest and service worker to the caller (the multi-project site in
+    ``website/`` writes one for the whole site).  Returns the files written, as
+    site-relative path -> bytes.
     """
+    page_dir = page_dir.strip("/")
+    base = "../" * (page_dir.count("/") + 1) if page_dir else ""
     template_path = os.path.join(VIEWER_DIR, "template.html")
     bundle_path = os.path.join(VIEWER_DIR, "bundle.js")
     if not os.path.isfile(bundle_path):
@@ -304,7 +315,7 @@ def build_site(
         with open(os.path.join(out_dir, fn), "wb") as f:
             f.write(data)
         files[fn] = data
-        models.append({"name": name, "url": fn})
+        models.append({"name": name, "url": base + fn})
         log.info("Site asset %s: %.1f MB", fn, len(data) / 1e6)
 
     layout = None
@@ -318,15 +329,15 @@ def build_site(
         f.write(bundle)
     files["bundle.js"] = bundle
 
-    data = {"title": title, "splat_url": "assets/room.sog", "models": models,
+    data = {"title": title, "splat_url": base + "assets/room.sog", "models": models,
             "layout": layout}
     data_js = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     page = page.replace("__SHOWROOM_TITLE__", html.escape(title))
     page = page.replace("__SHOWROOM_DATA__", data_js)
     page = page.replace("<script>__SHOWROOM_BUNDLE__</script>",
-                        '<script src="bundle.js"></script>\n'
+                        f'<script src="{base}bundle.js"></script>\n'
                         "<script>if ('serviceWorker' in navigator) "
-                        "navigator.serviceWorker.register('sw.js');</script>")
+                        f"navigator.serviceWorker.register('{base}sw.js');</script>")
 
     head_extra = body_extra = ""
     if goatcounter:
@@ -337,16 +348,18 @@ def build_site(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="theme-color" content="#16140f">\n'
-        '<link rel="manifest" href="manifest.webmanifest">\n'
-        '<link rel="icon" href="icons/icon-192.png">\n'
-        '<link rel="apple-touch-icon" href="icons/icon-192.png">\n'
+        f'<link rel="manifest" href="{base}manifest.webmanifest">\n'
+        f'<link rel="icon" href="{base}icons/icon-192.png">\n'
+        f'<link rel="apple-touch-icon" href="{base}icons/icon-192.png">\n'
         f"{head_extra}"
-        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{page}\n{body_extra}"
+        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{nav_html}{page}\n{body_extra}"
         "</body>\n</html>\n"
     )
-    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+    index_rel = f"{page_dir}/index.html" if page_dir else "index.html"
+    os.makedirs(os.path.dirname(os.path.join(out_dir, index_rel)), exist_ok=True)
+    with open(os.path.join(out_dir, index_rel), "w", encoding="utf-8") as f:
         f.write(index)
-    files["index.html"] = index.encode("utf-8")
+    files[index_rel] = index.encode("utf-8")
 
     try:
         icon_names = _write_icons(icons_dir)
@@ -356,6 +369,10 @@ def build_site(
     except ImportError:
         log.warning("Pillow unavailable — site built without icons")
         icon_names = []
+    if not pwa:
+        log.info("Showroom page built: %s (manifest + service worker left to the caller)",
+                 os.path.join(out_dir, index_rel))
+        return files
 
     manifest = {
         "name": title,
@@ -409,7 +426,7 @@ def build_site(
     total = sum(len(v) for v in files.values())
     log.info("PWA site built: %s (%.1f MB across %d files, cache v%s)",
              out_dir, total / 1e6, len(files) + 1, version)
-    return out_dir
+    return files
 
 
 def main() -> None:
@@ -436,7 +453,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.site:
-        site = build_site(
+        build_site(
             splat_path=args.splat,
             glb_paths=args.glb,
             out_dir=args.site,
@@ -444,7 +461,7 @@ def main() -> None:
             layout_path=args.layout,
             goatcounter=None if args.no_analytics else GOATCOUNTER_URL,
         )
-        print(f"PWA site: {site}/  (serve the folder, or point GitHub Pages at it)")
+        print(f"PWA site: {args.site}/  (serve the folder, or point GitHub Pages at it)")
         return
 
     path = build_showroom(

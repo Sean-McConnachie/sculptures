@@ -61,9 +61,45 @@ uv run python scripts/wave_parabola/sculpture.py   # generate a sculpture (STL +
 uv run python scripts/nest_dxf.py output/wave_parabola/default/layers   # pack layer DXFs onto sheets
 uv run python scripts/golden_spiral/sculpture.py --config X --glb   # + textured GLB for viewing
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o out.html
-uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs   # PWA site (docs/ = sculptures.jmcc.nz)
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site out/   # standalone PWA site
 uv run python -m sculpture.sogtools subsample --src scan/ --out small/ --target 600000
+uv run python -m arena run --config vanilla          # AI art tournament (arena/configs/*.json)
+uv run python -m arena publish output/arena/vanilla/<run>   # -> arena/results/<config>/run.json
+uv run python -m website                            # rebuild docs/ (picker, showroom, arena)
 ```
+
+**Art arena (`arena/`).** Separate from the sculpture pipeline: a co-scientist-style Elo
+tournament over *written proposals* for static 2-D computer art on one fixed 1024x1024
+canvas. Phases (checkpointed in `state.json`, resumable): brainstorm -> review (+ one
+revise) -> Swiss rounds (quick judge, Elo 1200/K32, `arena/elo.py`) -> meta-review ->
+evolve top N -> review children -> Swiss rounds (children first) -> finals (round robin,
+debate mode, both orders; split = draw). Every role is a Claude Code skill in
+`.claude/skills/arena-*` run headless by `arena/sessions.py`: `claude -p "/arena-<role>
+tasks/<id>.md"`, cwd = run dir, `--tools Read --permission-mode dontAsk --strict-mcp-config`,
+`--settings {"disableAllHooks":true,"claudeMdExcludes":[...]}` (NOT `--setting-sources user`:
+that drops project skills; NOT `--safe-mode`/`--bare`: no skills / needs an API key), and
+`--json-schema` for the answer. It strips `CLAUDECODE`/`CLAUDE_CODE_*` so it can run inside a
+session. Cost: `arena/otel.py` is a 127.0.0.1 OTLP/HTTP-JSON receiver; sessions are tagged
+via `OTEL_RESOURCE_ATTRIBUTES` and cost = sum of `claude_code.api_request` `cost_usd`
+(cross-checked against the CLI's `total_cost_usd`; the budget uses the larger). The judge is
+blind (no Elo, lineage or reviews). Configs (`arena/configs/*.json`, `ArenaConfig` on
+`sculpture/config.py`) set sizes, models/effort, `max_cost`, the proposer `focus` and the
+judge `rubric`; each config is one tab on the site. `python -m arena publish <run>` copies
+`results.json` to `arena/results/<config>/run.json` (committed). `python -m arena implement
+<config> <id>` builds a picked proposal: the session (kept alive with `--resume`) writes
+`render(width, height, seed)`, `arena/canvas.py` renders it in the sandbox (static check,
+`unshare -rn`, nice, rlimits, timeout + the audit hook in `arena/_sandbox.py`; keep every
+layer), the artist reads its PNG and revises; the result lands in
+`arena/results/<config>/<id>/` (`art.py`, `art.webp`, `build.json`). Runs live under `output/`.
+
+**Website (`website/` -> `docs/`).** `uv run python -m website` rebuilds all of `docs/`:
+`/` project picker (`website/templates/picker.html`, canvas previews from the golden-spiral
+DXFs in `bench/fixtures` and the published arena results), `/showroom/` (`build_site(...,
+page_dir="showroom", pwa=False)`; heavy assets stay at the root), `/arena/`
+(`templates/arena.html` + `docs/arena/data/<config>.json`), one site-wide manifest and
+`sw.js` (network-first pages/JSON, cache-first assets; retires the old `showroom-*`
+worker). The showroom's title/models/layout live in `website/showroom.json`. Never edit
+`docs/` by hand.
 
 **Showroom (client visualisation).** `sculpture/showroom.py` packages a gaussian-splat
 room scan (SOG format: `meta.json` + WebPs, or a zipped `.sog`) plus any number of
@@ -73,7 +109,7 @@ calibration, layout export/`--layout` re-bake. The `--site` build (and only it)
 adds the self-hosted GoatCounter snippet (`GOATCOUNTER_URL`, host-prefixed page
 paths, `sculptures/<event>` events wired from the page HTML, not the bundle;
 `--no-analytics` omits it); its service worker handles same-origin GETs only.
-`docs/` is served at https://sculptures.jmcc.nz from `main`. The orphan
+`docs/` is served at https://sculptures.jmcc.nz from `main` (built by `python -m website`). The orphan
 `pages-redirect` branch is the old GitHub Pages address: a redirect stub (keeps
 path/query/hash, no analytics) plus a self-unregistering `sw.js`; never put the
 viewer back on it. GLBs come from `--glb` on a generation

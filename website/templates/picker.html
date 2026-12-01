@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16140f">
+<meta name="description" content="Equation-defined plywood sculptures in a walkable 3-D room, and an AI art tournament ranked by Elo.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+__ANALYTICS_HEAD__<title>Projects · sculptures.jmcc.nz</title>
+<style>
+__SHARED_CSS__
+/* Layout: an intro over two big project cards (stacked on phones); each card is a live
+   preview with its label laid over the bottom. */
+.picker {
+  position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; display: grid; gap: clamp(24px, 3.2vw, 40px);
+  padding-block: clamp(4px, 2vh, 24px) 56px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.intro { display: grid; gap: 12px; max-width: 980px; }
+.eyebrow {
+  margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+}
+.headline {
+  margin: 0; font: 600 clamp(36px, 5.4vw, 68px)/0.98 var(--display); letter-spacing: -0.035em; text-wrap: balance;
+}
+.headline .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.06em; }
+.headline .w > span {
+  display: inline-block; transform: translateY(105%); animation: rise 0.9s cubic-bezier(.2, .8, .2, 1) forwards;
+  animation-delay: calc(var(--i) * 80ms + 120ms);
+}
+.headline em { font-style: normal; color: var(--accent); }
+@keyframes rise { to { transform: none; } }
+.lede { margin: 0; max-width: 60ch; color: #c9c0ad; font-size: clamp(15px, 1.6vw, 18px); opacity: 0; animation: fade 0.8s 0.55s forwards; }
+@keyframes fade { to { opacity: 1; } }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); perspective: 1400px; }
+.card {
+  --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%;
+  position: relative; display: block; min-width: 0; border-radius: 22px; overflow: hidden;
+  text-decoration: none; color: var(--paper); background: var(--ink-2); border: 1px solid var(--line);
+  height: clamp(420px, calc(100vh - 400px), 580px);
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0); transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(.2, .8, .2, 1), opacity 0.4s, border-color 0.3s, box-shadow 0.5s;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  opacity: 0; animation: card-in 0.9s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(0.35s + var(--n) * 0.12s);
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(28px) scale(0.98); } to { opacity: 1; transform: none; } }
+.card.tilting { transition: transform 0.08s linear, opacity 0.4s, border-color 0.3s, box-shadow 0.5s; }
+.card:hover, .card:focus-visible { border-color: rgba(217, 164, 65, 0.55); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(217, 164, 65, 0.25); }
+.card:focus-visible { outline: none; }
+.cards:has(.card:hover) .card:not(:hover), .cards:has(.card:focus-visible) .card:not(:focus-visible) { opacity: 0.55; }
+.card-media { position: absolute; inset: 0; }
+.card-backdrop {
+  position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; opacity: 0.22; filter: saturate(0.7) blur(1px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-2%, -1%); } }
+.card-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 20, 15, 0) 38%, rgba(22, 20, 15, 0.82) 72%, rgba(22, 20, 15, 0.97)); }
+.card-glare {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(500px circle at var(--gx) var(--gy), rgba(255, 236, 200, 0.13), transparent 45%);
+  mix-blend-mode: screen;
+}
+.card:hover .card-glare { opacity: 1; }
+.card-body {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 12px; padding: clamp(20px, 3vw, 32px);
+  transform: translateZ(40px);
+}
+.card-num { font: 500 12px/1 var(--mono); letter-spacing: 0.14em; color: var(--accent); }
+.card-title { margin: 0; font: 600 clamp(32px, 4vw, 48px)/1 var(--display); letter-spacing: -0.03em; }
+.card-desc { margin: 0; max-width: 46ch; color: #d3cab8; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.chips li {
+  font: 500 11.5px/1 var(--mono); color: var(--paper); padding: 7px 10px; border-radius: 999px;
+  background: rgba(236, 229, 214, 0.07); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.card-cta {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; width: max-content;
+  font: 600 14px/1 var(--display); color: var(--ink); background: var(--paper); padding: 12px 16px 12px 18px; border-radius: 999px;
+  transition: background 0.25s, gap 0.25s;
+}
+.card-cta svg { width: 16px; height: 16px; transition: transform 0.3s cubic-bezier(.2, .8, .2, 1); }
+.card:hover .card-cta, .card:focus-visible .card-cta { background: var(--accent); gap: 14px; }
+.card:hover .card-cta svg, .card:focus-visible .card-cta svg { transform: translateX(3px); }
+.hint { margin: -12px 0 0; font: 12px/1.4 var(--mono); color: var(--muted); }
+.hint kbd {
+  font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; color: var(--paper);
+}
+.foot {
+  position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 20px;
+  justify-content: space-between; color: var(--muted); font: 12px/1.5 var(--mono); padding-block: 0 32px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.foot a { color: var(--paper); text-decoration-color: var(--line); text-underline-offset: 3px; }
+
+/* The selected card grows to fill the screen before the next page loads. */
+.expander { position: fixed; z-index: 50; background: var(--ink); border-radius: 22px; pointer-events: none; }
+
+@media (max-width: 820px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .card { height: clamp(400px, 72vh, 540px); }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .headline .w > span { transform: none; }
+  .lede, .card { opacity: 1; }
+  .card-backdrop { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="atmos" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="./">sculptures<span>.jmcc.nz</span></a>
+  __NAV__
+</header>
+<main class="picker">
+  <div class="intro">
+    <p class="eyebrow">Select a project</p>
+    <h1 class="headline" aria-label="Things made with maths and machines.">
+      <span class="w"><span style="--i:0">Things</span></span> <span class="w"><span style="--i:1">made</span></span>
+      <span class="w"><span style="--i:2">with</span></span> <span class="w"><span style="--i:3"><em>maths</em></span></span>
+      <span class="w"><span style="--i:4">and</span></span> <span class="w"><span style="--i:5">machines.</span></span>
+    </h1>
+    <p class="lede">Sculptures defined by equations and cut from plywood, shown in a room you can walk around.
+      Next to them, an experiment: AI proposes art made purely by computer, AI judges it, and Elo decides.</p>
+  </div>
+
+  <div class="cards">
+    <a class="card" href="showroom/" data-project="showroom" style="--n:0" aria-describedby="d-showroom">
+      <div class="card-media">
+        <img class="card-backdrop" src="media/showroom-backdrop.webp" alt="" decoding="async">
+        <canvas class="card-canvas" data-preview="showroom" aria-hidden="true"></canvas>
+        <div class="card-shade"></div>
+      </div>
+      <div class="card-glare"></div>
+      <div class="card-body">
+        <span class="card-num">01 · SCULPTURE</span>
+        <h2 class="card-title">Showroom</h2>
+        <p class="card-desc" id="d-showroom">Golden-spiral studies, each a stack of plywood panels cut from an
+          equation, placed in a 3-D scan of a real room. Walk around them and rearrange the room.</p>
+        <ul class="chips">__SHOWROOM_CHIPS__</ul>
+        <span class="card-cta">Enter the room <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+    <a class="card" href="arena/" data-project="arena" style="--n:1" aria-describedby="d-arena">
+      <div class="card-media">
+        <canvas class="card-canvas" data-preview="arena" aria-hidden="true"></canvas>
+        <div class="card-shade"></div>
+      </div>
+      <div class="card-glare"></div>
+      <div class="card-body">
+        <span class="card-num">02 · EXPERIMENT</span>
+        <h2 class="card-title">Art arena</h2>
+        <p class="card-desc" id="d-arena">One AI proposes art made purely by computer on a fixed canvas; another
+          judges the ideas head to head, blind. Elo ratings decide, and the leaders breed new ideas.</p>
+        <ul class="chips">__ARENA_CHIPS__</ul>
+        <span class="card-cta">See the tournament <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
+      </div>
+    </a>
+  </div>
+  <p class="hint"><kbd>←</kbd> <kbd>→</kbd> to choose · <kbd>Enter</kbd> to open · or press <kbd>1</kbd> / <kbd>2</kbd></p>
+</main>
+<footer class="foot">
+  <span>Built in Python and plain JavaScript · no cookies</span>
+  <a href="https://github.com/Sean-McConnachie/sculptures">Source on GitHub</a>
+</footer>
+
+<script>window.SITE = __SITE_DATA__;</script>
+<script>
+(function () {
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
+  function ev(name, title) {
+    var gc = window.goatcounter;
+    if (gc && gc.count) gc.count({ path: "sculptures/" + name, title: title, event: true });
+  }
+
+  // ---------- pointer light ----------
+  var root = document.documentElement;
+  window.addEventListener("pointermove", function (e) {
+    root.style.setProperty("--mx", e.clientX + "px");
+    root.style.setProperty("--my", e.clientY + "px");
+  }, { passive: true });
+
+  // ---------- cards: tilt, glare, keyboard, expand-to-open ----------
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  cards.forEach(function (card, i) {
+    card.addEventListener("pointermove", function (e) {
+      var r = card.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      card.style.setProperty("--gx", (px * 100) + "%");
+      card.style.setProperty("--gy", (py * 100) + "%");
+      if (reduce || e.pointerType !== "mouse") return;
+      card.classList.add("tilting");
+      card.style.setProperty("--ry", ((px - 0.5) * 9) + "deg");
+      card.style.setProperty("--rx", ((0.5 - py) * 7) + "deg");
+    });
+    card.addEventListener("pointerleave", function () {
+      card.classList.remove("tilting");
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    });
+    card.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      open(card);
+    });
+    card.addEventListener("animationend", function (e) {
+      if (e.target !== card) return;  // ignore the preview's own animations bubbling up
+      card.style.animation = "none"; card.style.opacity = 1;
+    });
+  });
+
+  function open(card) {
+    var href = card.getAttribute("href");
+    ev("open-project-" + card.dataset.project, "Open " + card.querySelector(".card-title").textContent);
+    if (reduce || !card.animate) { location.href = href; return; }
+    var r = card.getBoundingClientRect();
+    var ex = document.createElement("div");
+    ex.className = "expander";
+    ex.style.left = r.left + "px"; ex.style.top = r.top + "px";
+    ex.style.width = r.width + "px"; ex.style.height = r.height + "px";
+    document.body.appendChild(ex);
+    card.animate([{ transform: getComputedStyle(card).transform }, { transform: "scale(1.04)" }], { duration: 380, fill: "forwards" });
+    var a = ex.animate([
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "22px", opacity: 0 },
+      { opacity: 1, offset: 0.25 },
+      { left: "0px", top: "0px", width: innerWidth + "px", height: innerHeight + "px", borderRadius: "0px", opacity: 1 }
+    ], { duration: 520, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" });
+    a.onfinish = function () { location.href = href; };
+  }
+  // Coming back with the browser's back button: undo the expansion.
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll(".expander").forEach(function (x) { x.remove(); });
+    cards.forEach(function (c) { c.getAnimations().forEach(function (an) { an.cancel(); }); });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    var i = cards.indexOf(document.activeElement);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); cards[(i + 1) % cards.length].focus(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); cards[(i - 1 + cards.length) % cards.length].focus(); }
+    else if (e.key === "1" || e.key === "2") { var c = cards[+e.key - 1]; if (c) { c.focus(); open(c); } }
+  });
+
+  // ---------- preview loop: only animate what is on screen ----------
+  var previews = [];
+  function fit(cv) {
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * DPR) || cv.height !== Math.round(h * DPR)) {
+      cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    }
+    return { w: w, h: h };
+  }
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (en) { en.target._visible = en.isIntersecting; });
+  }) : null;
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!document.hidden) previews.forEach(function (p) {
+      if (p.cv._visible === false) return;
+      var s = fit(p.cv), ctx = p.cv.getContext("2d");
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      var avail = Math.max(120, p.body.offsetTop - 6);   // the part of the card above its text
+      p.draw(ctx, s.w, s.h, dt, p.card.matches(":hover, :focus-visible"), avail);
+    });
+    if (!reduce) requestAnimationFrame(loop);
+  }
+  function add(card, draw) {
+    var cv = card.querySelector(".card-canvas");
+    var p = { cv: cv, card: card, draw: draw, body: card.querySelector(".card-body") };
+    previews.push(p);
+    if (io) io.observe(cv);
+  }
+
+  // ---------- Showroom preview: the real golden-spiral panels, assembling and turning ----------
+  function showroomPreview(data) {
+    var layers = data.layers;
+    if (!layers || !layers.length) return function () {};
+    var xs = layers.map(function (l) { return l.x; });
+    var x0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    var ymin = 1e9, ymax = -1e9, zmin = 1e9, zmax = -1e9;
+    layers.forEach(function (l) { l.p.forEach(function (q) {
+      ymin = Math.min(ymin, q[0]); ymax = Math.max(ymax, q[0]); zmin = Math.min(zmin, q[1]); zmax = Math.max(zmax, q[1]);
+    }); });
+    var y0 = (ymin + ymax) / 2, z0 = (zmin + zmax) / 2;
+    var span = Math.max(ymax - ymin, zmax - zmin, xs[xs.length - 1] - xs[0]);
+    var theta = 0.9, t = reduce ? 4 : 0, CYCLE = 15, n = layers.length;
+    var order = layers.map(function (_, i) { return i; });
+    function ease(u) { return u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3); }
+    return function (ctx, w, h, dt, hot, avail) {
+      theta += dt * (hot ? 0.75 : 0.22);
+      t = (t + dt * (hot ? 1.6 : 1)) % CYCLE;
+      ctx.clearRect(0, 0, w, h);
+      // Fit the sculpture to the space above the text, letting it sink a little behind the shade.
+      var target = Math.min(h * 0.8, avail * 1.12);
+      var scale = Math.min(target / (span * 1.15), (w * 0.86) / (span * 1.3)), f = 2.6 * span;
+      var cx = w * 0.5, cy = Math.min(avail * 0.56, h * 0.45);
+      var c = Math.cos(theta), s = Math.sin(theta);
+      var face = Math.abs(s);
+      order.sort(function (a, b) { return (layers[b].x - x0) * s - (layers[a].x - x0) * s; });
+      for (var k = 0; k < n; k++) {
+        var i = order[k], L = layers[i];
+        // Assemble bottom-up over 3 s, hold, then lift away at the end of the cycle.
+        var inT = ease((t - i * (3.0 / n)) / 0.9);
+        var outT = ease((t - (CYCLE - 2.6) - (n - 1 - i) * (1.8 / n)) / 0.8);
+        var a = reduce ? 1 : inT * (1 - outT);
+        if (a <= 0.01) continue;
+        var lift = (1 - inT) * 0.45 * span + outT * 0.55 * span;
+        var lx = L.x - x0;
+        ctx.beginPath();
+        for (var j = 0; j < L.p.length; j++) {
+          var y = L.p[j][0] - y0, z = L.p[j][1] - z0 + lift;
+          var X = lx * c - y * s, D = lx * s + y * c;
+          var k2 = f / (f + D);
+          var sx = cx + X * scale * k2, sy = cy - z * scale * k2;
+          if (j === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        var depth = (lx * s) / span + 0.5;               // 0 near .. 1 far
+        var lum = 0.55 + 0.45 * face - depth * 0.25;
+        ctx.fillStyle = "rgba(" + Math.round(227 * lum) + "," + Math.round(207 * lum) + "," + Math.round(166 * lum) + "," + (0.82 * a * (0.35 + 0.65 * face)).toFixed(3) + ")";
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(165,121,63," + (0.95 * a).toFixed(3) + ")";
+        ctx.stroke();
+      }
+      // floor shadow
+      var g = ctx.createRadialGradient(cx, cy + (zmax - z0) * scale * 0.98, 4, cx, cy + (zmax - z0) * scale * 0.98, w * 0.32);
+      g.addColorStop(0, "rgba(0,0,0,0.35)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    };
+  }
+
+  // ---------- Arena preview: replay a real tournament on an Elo ladder ----------
+  function arenaPreview(arena) {
+    var runs = (arena && arena.configs || []).filter(function (r) { return r.timeline && r.timeline.length; });
+    var MEDAL = ["#d9a441", "#c9c6bd", "#c08552"];
+    if (!runs.length) {
+      var ph = 0;
+      return function (ctx, w, h, dt, hot, avail) {
+        ph += dt; ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(236,229,214,0.55)"; ctx.font = "500 13px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText("Tournament in progress", 28, 40);
+        var rowsN = Math.max(2, Math.min(8, Math.floor((avail - 80) / 34)));
+        for (var i = 0; i < rowsN; i++) {
+          var y = 70 + i * 34, x = 28 + (Math.sin(ph * 2 + i) * 0.5 + 0.5) * (w * 0.5);
+          ctx.fillStyle = "rgba(217,164,65," + (0.25 + 0.25 * Math.sin(ph * 3 + i)) + ")";
+          ctx.fillRect(28, y, x, 6);
+        }
+      };
+    }
+    var run = 0, step = 0, clock = 0, hold = 0, rows = {}, elo = {}, flash = null;
+    var mono = getComputedStyle(document.body).getPropertyValue("--mono") || "monospace";
+    var disp = getComputedStyle(document.body).getPropertyValue("--display") || "sans-serif";
+    function reset() { var R = runs[run]; elo = {}; rows = {}; step = 0; hold = 0; flash = null;
+      Object.keys(R.titles).forEach(function (id) { if (R.gen0.indexOf(id) >= 0) elo[id] = 1200; }); }
+    reset();
+    if (reduce) { var R0 = runs[0]; R0.timeline.forEach(function (m) { elo[m[0]] = m[3]; elo[m[1]] = m[4]; }); step = R0.timeline.length; }
+    function ellipsize(ctx, s, max) {
+      if (ctx.measureText(s).width <= max) return s;
+      while (s.length > 1 && ctx.measureText(s + "…").width > max) s = s.slice(0, -1);
+      return s + "…";
+    }
+    return function (ctx, w, h, dt, hot, avail) {
+      var R = runs[run];
+      clock += dt;
+      var every = hot ? 0.16 : 0.42;
+      if (!reduce && step < R.timeline.length && clock > every) {
+        clock = 0;
+        var m = R.timeline[step++];
+        elo[m[0]] = m[3]; elo[m[1]] = m[4];
+        flash = { a: m[0], b: m[1], w: m[2], age: 0, phase: m[5] };
+      } else if (!reduce && step >= R.timeline.length) {
+        hold += dt;
+        if (hold > 4.5) { run = (run + 1) % runs.length; reset(); }
+      }
+      if (flash) flash.age += dt;
+      ctx.clearRect(0, 0, w, h);
+      var pad = Math.max(22, w * 0.06), top = 34;
+      // header: which run, which match
+      ctx.textBaseline = "alphabetic";
+      ctx.font = "500 11px " + mono; ctx.fillStyle = "rgba(217,164,65,0.95)";
+      ctx.fillText(("ITERATION " + String(R.iteration).padStart(2, "0") + " · " + R.label).toUpperCase(), pad, top);
+      ctx.fillStyle = "rgba(236,229,214,0.55)";
+      var done = step >= R.timeline.length;
+      ctx.fillText(done ? "FINAL STANDINGS · " + R.timeline.length + " MATCHES" :
+        ("MATCH " + step + " / " + R.timeline.length + (flash ? " · " + flash.phase.toUpperCase() : "")), pad, top + 18);
+      // ladder
+      var ids = Object.keys(elo).sort(function (a, b) { return elo[b] - elo[a]; });
+      var room = Math.max(60, avail - top - 44);
+      var show = Math.max(3, Math.min(ids.length, 9, Math.floor(room / 26))), rowH = Math.min(36, room / show);
+      var lo = 1e9, hi = -1e9;
+      ids.forEach(function (id) { lo = Math.min(lo, elo[id]); hi = Math.max(hi, elo[id]); });
+      if (hi - lo < 60) { lo -= 30; hi += 30; }
+      var y0 = top + 40;
+      ids.forEach(function (id, rank) {
+        var target = rank < show ? y0 + rank * rowH : y0 + show * rowH + 40;
+        var r = rows[id] || (rows[id] = { y: target + 30, a: 0 });
+        r.y += (target - r.y) * Math.min(1, dt * 7);
+        r.a += ((rank < show ? 1 : 0) - r.a) * Math.min(1, dt * 6);
+        if (r.a < 0.02) return;
+        var y = r.y, barW = (w - pad * 2) * (0.18 + 0.82 * (elo[id] - lo) / (hi - lo));
+        var inFlash = flash && flash.age < 0.9 && (id === flash.a || id === flash.b);
+        var won = inFlash && id === flash.w;
+        var medal = done && rank < 3 ? MEDAL[rank] : null;
+        ctx.globalAlpha = r.a;
+        ctx.fillStyle = medal ? medal : won ? "rgba(217,164,65,0.55)" : inFlash ? "rgba(236,229,214,0.18)" : "rgba(236,229,214,0.07)";
+        if (medal) ctx.globalAlpha = r.a * 0.28;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(pad, y, barW, rowH - 8, 6); else ctx.rect(pad, y, barW, rowH - 8);
+        ctx.fill();
+        ctx.globalAlpha = r.a;
+        ctx.textBaseline = "middle";
+        var mid = y + (rowH - 8) / 2 + 1;
+        ctx.font = "500 11px " + mono; ctx.fillStyle = medal || "rgba(236,229,214,0.5)";
+        ctx.fillText(String(rank + 1).padStart(2, "0"), pad + 10, mid);
+        ctx.font = (rank < 3 && done ? "600 " : "500 ") + "13px " + disp; ctx.fillStyle = "rgba(236,229,214," + (won || medal ? 1 : 0.85) + ")";
+        ctx.fillText(ellipsize(ctx, R.titles[id] || id, w - pad * 2 - 110), pad + 38, mid);
+        ctx.font = "500 11.5px " + mono; ctx.fillStyle = won ? "#d9a441" : "rgba(236,229,214,0.6)";
+        var v = String(Math.round(elo[id]));
+        ctx.fillText(v, w - pad - 10 - ctx.measureText(v).width, mid);
+        ctx.textBaseline = "alphabetic";
+      });
+      ctx.globalAlpha = 1;
+    };
+  }
+
+  var S = window.SITE || {};
+  cards.forEach(function (card) {
+    if (card.dataset.project === "showroom") add(card, showroomPreview(S.showroom || {}));
+    if (card.dataset.project === "arena") add(card, arenaPreview(S.arena || {}));
+  });
+  if (reduce) { loop(performance.now()); window.addEventListener("resize", function () { loop(performance.now()); }); }
+  else requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

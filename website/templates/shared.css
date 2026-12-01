@@ -1,0 +1,84 @@
+/* Shared by every page of sculptures.jmcc.nz. Tokens come from the showroom's own
+   palette (sculpture/viewer/template.html): warm ink, paper, amber, plywood. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("__BASE__fonts/space-grotesk-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --ink: #16140f;
+  --ink-2: #1d1a14;
+  --ink-3: #26221a;
+  --paper: #ece5d6;
+  --muted: #99917f;
+  --accent: #d9a441;
+  --accent-soft: rgba(217, 164, 65, 0.16);
+  --line: rgba(236, 229, 214, 0.14);
+  --ply-face: #e3cfa6;
+  --ply-edge: #a5793f;
+  --silver: #c9c6bd;
+  --bronze: #c08552;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@view-transition { navigation: auto; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper);
+  font: 16px/1.55 var(--body);
+}
+a { color: inherit; }
+::selection { background: var(--accent); color: var(--ink); }
+
+/* Film grain + a soft amber light that follows the pointer (set --mx/--my from JS). */
+.atmos { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.atmos::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 20%), rgba(217, 164, 65, 0.09), transparent 60%),
+              radial-gradient(900px circle at 10% 110%, rgba(165, 121, 63, 0.10), transparent 60%);
+}
+.atmos::after {
+  content: ""; position: absolute; inset: -50%; opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+/* Top bar */
+.top {
+  position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; padding-block: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.mark {
+  font: 500 14px/1 var(--mono); letter-spacing: 0.02em; color: var(--paper); text-decoration: none;
+}
+.mark span { color: var(--muted); }
+
+/* Project tabs */
+.jm-nav {
+  display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(24, 22, 17, 0.78); border: 1px solid var(--line);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font: 500 13px/1 var(--display); letter-spacing: 0.01em;
+}
+.jm-tab {
+  display: inline-flex; align-items: center; gap: 7px; color: #cfc6b4; text-decoration: none;
+  padding: 9px 15px; border-radius: 999px; transition: background 0.2s, color 0.2s; white-space: nowrap;
+}
+.jm-tab svg { width: 13px; height: 13px; flex: none; }
+.jm-tab:hover { color: var(--paper); background: rgba(236, 229, 214, 0.08); }
+.jm-tab[aria-current="page"] { color: var(--ink); background: var(--accent); }
+.jm-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .atmos::after { animation: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

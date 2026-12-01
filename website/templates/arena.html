@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16140f">
+<meta name="description" content="An AI proposes art made purely by computer; another AI judges the proposals head to head. Elo ratings decide.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="preload" href="../fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+__ANALYTICS_HEAD__<title>Art arena · sculptures.jmcc.nz</title>
+<style>
+__SHARED_CSS__
+/* Layout: one reading column; the podium and the race chart break wider. Each iteration
+   (config) is a tab; everything below the tabs belongs to the selected iteration. */
+.arena {
+  position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; display: grid; gap: 56px;
+  padding-block: 12px 72px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.eyebrow { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: clamp(44px, 7vw, 84px); line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; }
+h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; }
+h3 { font-size: 20px; font-weight: 600; }
+p { margin: 0; }
+.hero { display: grid; gap: 18px; }
+.lede { max-width: 64ch; color: #cfc6b4; font-size: clamp(15px, 1.5vw, 18px); }
+.loop { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.loop li {
+  counter-increment: s; display: flex; align-items: center; gap: 8px; padding: 9px 13px 9px 10px; border-radius: 999px;
+  background: rgba(236, 229, 214, 0.05); border: 1px solid var(--line); font: 500 13px/1.2 var(--display);
+}
+.loop li::before {
+  content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font: 600 11px/1 var(--mono);
+}
+.loop li small { color: var(--muted); font: 11px/1 var(--mono); }
+.loop li.you { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.loop li.you::before { background: rgba(22, 20, 15, 0.15); color: var(--ink); }
+.loop li.you small { color: rgba(22, 20, 15, 0.65); }
+
+.tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
+  position: sticky; top: env(safe-area-inset-top, 0px);
+  z-index: 4; background: rgba(22, 20, 15, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding-top: 10px; margin-bottom: -24px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; white-space: nowrap;
+  appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 12px 4px 14px; margin-right: 18px;
+  font: 600 15px/1.2 var(--display); text-align: left; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab span { display: block; font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--muted); margin-bottom: 6px; }
+.tab[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--accent); }
+.tab[aria-selected="true"] span { color: var(--accent); }
+.tab:hover { color: var(--paper); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.tab[data-empty] { opacity: 0.6; }
+
+#panel { display: grid; gap: 64px; min-height: 60vh; }
+#panel[aria-busy="true"] { opacity: 0.4; transition: opacity 0.2s; }
+.section { display: grid; gap: 20px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.section-head p { color: var(--muted); font-size: 14px; max-width: 60ch; }
+
+.brief { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.brief blockquote { margin: 0; font: 400 clamp(17px, 1.8vw, 21px)/1.5 var(--display); color: var(--paper); border-left: 2px solid var(--accent); padding-left: 18px; }
+.rubric { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rubric li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+.rubric b { font-family: var(--display); font-weight: 600; }
+.rubric .pct { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rubric .bar { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgba(236, 229, 214, 0.08); overflow: hidden; }
+.rubric .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.rubric .why { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stat { background: var(--ink-2); padding: 16px 18px; display: grid; gap: 6px; }
+.stat b { font: 600 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+.stat span { font: 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.pc {
+  --medal: var(--accent); position: relative; display: grid; gap: 14px; padding: 22px; border-radius: 18px; min-width: 0;
+  background: linear-gradient(180deg, rgba(236, 229, 214, 0.05), rgba(236, 229, 214, 0.015)); border: 1px solid var(--line);
+}
+.pc[data-rank="2"] { --medal: var(--silver); }
+.pc[data-rank="3"] { --medal: var(--bronze); }
+.pc::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; border-radius: 18px 18px 0 0; background: var(--medal); }
+.pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pc-rank { font: 600 54px/0.8 var(--display); color: var(--medal); letter-spacing: -0.04em; }
+.pc-elo { text-align: right; font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; }
+.pc-elo small { display: block; margin-top: 6px; font: 11px/1 var(--mono); color: var(--muted); letter-spacing: 0.06em; }
+.pc h3 { font-size: 22px; line-height: 1.15; }
+.pc p { font-size: 14.5px; color: #d3cab8; }
+.pc .spark { width: 100%; height: 44px; display: block; }
+.pc blockquote { margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(22, 20, 15, 0.6); border: 1px solid var(--line); font-size: 13.5px; color: #cfc6b4; }
+.pc blockquote cite { display: block; margin-top: 6px; font: 11px/1.3 var(--mono); color: var(--muted); font-style: normal; }
+.pc-art { margin: 0 -22px; }
+.pc-art img { display: block; width: 100%; height: auto; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tags li { font: 11px/1 var(--mono); padding: 6px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.tags li.built { color: var(--ink); background: var(--accent); border-color: var(--accent); }
+details.more > summary { cursor: pointer; font: 600 13px/1.2 var(--display); color: var(--accent); list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "+ "; }
+details.more[open] > summary::before { content: "– "; }
+details.more dl { display: grid; gap: 10px; margin: 12px 0 0; font-size: 13.5px; }
+details.more dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+details.more dd { margin: 4px 0 0; color: #d3cab8; }
+
+.chart-wrap { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--ink-2); padding: 18px 12px 12px; overflow-x: auto; }
+.chart { display: block; width: 100%; min-width: 640px; height: auto; }
+.chart .line { fill: none; stroke: rgba(236, 229, 214, 0.18); stroke-width: 1.4; transition: stroke 0.15s, stroke-width 0.15s; }
+.chart .line.top { stroke-width: 2.4; }
+.chart .line:hover, .chart .line.hi { stroke: var(--paper); stroke-width: 3; }
+.chart .band { fill: rgba(236, 229, 214, 0.025); }
+.chart .band.alt { fill: rgba(236, 229, 214, 0.05); }
+.chart text { fill: var(--muted); font: 11px var(--mono); }
+.chart .grid { stroke: rgba(236, 229, 214, 0.07); }
+.chart-tip { position: absolute; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--paper); color: var(--ink); font: 600 12px/1.3 var(--display); transform: translate(-50%, -120%); white-space: nowrap; opacity: 0; transition: opacity 0.12s; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font: 12px var(--mono); color: var(--muted); }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+.board { width: 100%; border-collapse: collapse; font-size: 14px; }
+.board-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+.board th { text-align: left; font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 14px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.board td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.board tr:last-child td { border-bottom: 0; }
+.board .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.board .t b { font-family: var(--display); font-weight: 600; }
+.board .t small { display: block; color: var(--muted); font: 11.5px/1.4 var(--mono); margin-top: 3px; }
+.board tr.row { cursor: pointer; }
+.board tr.row:hover td { background: rgba(236, 229, 214, 0.03); }
+.board tr.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.board tr.detail td { background: rgba(22, 20, 15, 0.5); color: #d3cab8; font-size: 13.5px; }
+.board tr.detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 0; }
+.board tr.detail dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.board tr.detail dd { margin: 4px 0 0; }
+.scores { display: inline-flex; gap: 3px; }
+.scores i { width: 7px; height: 16px; border-radius: 2px; background: rgba(236, 229, 214, 0.1); position: relative; overflow: hidden; }
+.scores i b { position: absolute; inset: auto 0 0; background: var(--accent); }
+
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.meta ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; color: #d3cab8; font-size: 14px; }
+.meta .advice { grid-column: 1 / -1; font: 400 17px/1.55 var(--display); color: var(--paper); border-left: 2px solid var(--accent); padding-left: 18px; }
+
+.verdicts details.phase { border-top: 1px solid var(--line); padding: 14px 0; }
+.verdicts details.phase > summary { cursor: pointer; font: 600 16px/1.3 var(--display); }
+.verdicts details.phase > summary small { color: var(--muted); font: 12px var(--mono); margin-left: 8px; }
+.match { display: grid; gap: 6px; padding: 14px 0 14px 14px; border-left: 2px solid var(--line); margin: 12px 0 0 4px; font-size: 14px; }
+.match .v { font-family: var(--display); font-weight: 600; }
+.match .v .m { font: 11px var(--mono); color: var(--accent); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.08em; }
+.match .c { color: var(--muted); font-size: 13.5px; }
+.match .d { color: #cfc6b4; font-size: 13.5px; font-style: italic; }
+.empty { padding: 48px 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; color: var(--muted); }
+.empty b { display: block; color: var(--paper); font: 600 20px/1.3 var(--display); margin-bottom: 6px; }
+
+@media (max-width: 900px) {
+  .podium { grid-template-columns: minmax(0, 1fr); }
+  .brief { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="atmos" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="../">sculptures<span>.jmcc.nz</span></a>
+  __NAV__
+</header>
+<main class="arena">
+  <section class="hero">
+    <p class="eyebrow">02 · Experiment</p>
+    <h1>Art arena</h1>
+    <p class="lede">One AI proposes art that can be made purely by computer, on one fixed 1024 × 1024 canvas.
+      Another judges the written proposals two at a time, blind, against a rubric. Every verdict moves Elo
+      ratings, as in Google's AI co-scientist, and the leaders breed new ideas that have to fight their way up.
+      The top three come to me; the ones I pick get built.</p>
+    <ol class="loop" aria-label="How a tournament runs">
+      <li>Brainstorm <small>20 ideas</small></li>
+      <li>Review <small>revise once</small></li>
+      <li>Swiss rounds <small>Elo from 1200</small></li>
+      <li>Meta-review</li>
+      <li>Evolve <small>leaders breed</small></li>
+      <li>More rounds</li>
+      <li>Finals <small>debates, both orders</small></li>
+      <li class="you">Top 3 <small>I pick what's built</small></li>
+    </ol>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Iterations" id="tabs"></div>
+  <section id="panel" role="tabpanel" tabindex="-1" aria-live="polite"></section>
+</main>
+
+<script>window.ARENA = __ARENA_INDEX__;</script>
+<script>
+(function () {
+  "use strict";
+  var IDX = window.ARENA || { configs: [] };
+  var tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
+  var cache = {};
+  var MEDALS = ["#d9a441", "#c9c6bd", "#c08552"];
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function ev(name, title) { var gc = window.goatcounter; if (gc && gc.count) gc.count({ path: "sculptures/" + name, title: title, event: true }); }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  IDX.configs.forEach(function (c, i) {
+    var b = document.createElement("button");
+    b.className = "tab"; b.setAttribute("role", "tab"); b.id = "tab-" + c.config;
+    b.setAttribute("aria-controls", "panel"); b.dataset.config = c.config;
+    if (!c.available) b.dataset.empty = "";
+    b.innerHTML = "<span>ITERATION " + pad2(c.iteration) + "</span>" + esc(c.label);
+    b.addEventListener("click", function () { select(c.config, true); });
+    tabs.appendChild(b);
+  });
+  tabs.addEventListener("keydown", function (e) {
+    var all = Array.prototype.slice.call(tabs.children), i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : null;
+    if (j === null) return;
+    e.preventDefault(); j = (j + all.length) % all.length; all[j].focus(); select(all[j].dataset.config, true);
+  });
+
+  function select(name, user) {
+    var c = IDX.configs.filter(function (x) { return x.config === name; })[0] || IDX.configs[0];
+    if (!c) return;
+    Array.prototype.forEach.call(tabs.children, function (b) {
+      var on = b.dataset.config === c.config;
+      b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", "tab-" + c.config);
+    if (user) { history.replaceState(null, "", "#" + c.config); ev("arena-config-" + c.config, "Arena: " + c.label); }
+    if (!c.available) { panel.innerHTML = emptyState(c); return; }
+    panel.setAttribute("aria-busy", "true");
+    (cache[c.config] ? Promise.resolve(cache[c.config]) : fetch("data/" + c.config + ".json").then(function (r) {
+      if (!r.ok) throw new Error(r.status); return r.json();
+    })).then(function (d) {
+      cache[c.config] = d; panel.innerHTML = render(d); wire(d); panel.removeAttribute("aria-busy");
+    }).catch(function () {
+      panel.innerHTML = '<div class="empty"><b>Could not load this iteration.</b>Check your connection and reload the page.</div>';
+      panel.removeAttribute("aria-busy");
+    });
+  }
+  function emptyState(c) {
+    return '<div class="empty"><b>Iteration ' + pad2(c.iteration) + ' has not run yet.</b>' + esc(c.summary) + "</div>";
+  }
+
+  // ---------- helpers over a run ----------
+  function title(d, id) { return d.entries[id] ? d.entries[id].proposal.title : id; }
+  function eloHistory(d, id) {   // Elo after each of its matches, starting at 1200
+    var h = [1200];
+    d.matches.forEach(function (m) { if (m.a === id || m.b === id) h.push(m.elo_after[id]); });
+    return h;
+  }
+  function lastWord(d, id) {  // the judge's most recent critique of it, preferring a win
+    var best = null;
+    d.matches.forEach(function (m) { m.verdicts.forEach(function (v) {
+      if (v.first !== id && v.second !== id) return;
+      var other = v.first === id ? v.second : v.first;
+      var q = { text: v.critique[id], won: v.winner === id, other: other, phase: m.phase };
+      if (!best || q.won || !best.won) best = q;
+    }); });
+    return best;
+  }
+  function lineage(d, e) {
+    if (!e.parent) return "Generation 0";
+    var s = "Bred from “" + title(d, e.parent) + "” · " + e.strategy;
+    if (e.rival) s += " with “" + title(d, e.rival) + "”";
+    return s;
+  }
+  function record(e) { return e.wins + "–" + e.losses + (e.draws ? "–" + e.draws : ""); }
+  function spark(h, color) {
+    var w = 260, hh = 44, lo = Math.min.apply(null, h) - 8, hi = Math.max.apply(null, h) + 8;
+    var pts = h.map(function (v, i) { return [(i / Math.max(1, h.length - 1)) * (w - 4) + 2, hh - 4 - (v - lo) / (hi - lo) * (hh - 8)]; });
+    var dpath = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("");
+    var last = pts[pts.length - 1];
+    return '<svg class="spark" viewBox="0 0 ' + w + " " + hh + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + dpath + " L" + last[0].toFixed(1) + " " + hh + " L2 " + hh + 'Z" fill="' + color + '" fill-opacity="0.12"/>' +
+      '<path d="' + dpath + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.2" fill="' + color + '"/></svg>';
+  }
+
+  // ---------- render one iteration ----------
+  function render(d) {
+    var E = d.entries, total = d.rubric.reduce(function (s, c) { return s + c.weight; }, 0) || 1;
+    var gen0 = Object.keys(E).filter(function (id) { return E[id].generation === 0; }).length;
+    var bred = Object.keys(E).length - gen0;
+    var verdicts = d.matches.reduce(function (s, m) { return s + m.verdicts.length; }, 0);
+    var out = [];
+
+    out.push('<div class="section"><div class="section-head"><h2>The brief</h2><p>' + esc(d.summary) + '</p></div>' +
+      '<div class="brief"><blockquote>' + esc(d.focus) + '</blockquote><ul class="rubric" aria-label="Rubric">' +
+      d.rubric.map(function (c) {
+        var pct = Math.round(100 * c.weight / total);
+        return '<li><b>' + esc(c.name) + '</b><span class="pct">' + pct + '%</span><span class="bar"><i style="width:' + (pct * 2.6).toFixed(0) + '%"></i></span><span class="why">' + esc(c.description) + "</span></li>";
+      }).join("") + "</ul></div></div>");
+
+    var cost = d.cost && d.cost.total_usd != null ? "$" + d.cost.total_usd.toFixed(2) : "–";
+    var ran = d.finished ? new Date(d.finished).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "in progress";
+    out.push('<div class="stats">' + [
+      [gen0, "ideas proposed"], [bred, "bred by leaders"], [verdicts, "verdicts"],
+      [d.cost && d.cost.sessions || "–", "AI sessions"], [cost, "model cost"], [ran, "ran"]
+    ].map(function (s) { return '<div class="stat"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>");
+
+    out.push('<div class="section"><div class="section-head"><h2>Top three</h2><p>Highest Elo after the finals: every pair of finalists was judged twice, in both orders, after a simulated debate.</p></div><div class="podium">' +
+      d.top.map(function (id, i) {
+        var e = E[id], p = e.proposal, q = lastWord(d, id);
+        var art = e.image ? '<figure class="pc-art"><img src="' + esc(e.image) + '" alt="' + esc(p.title) + '" loading="lazy" width="1024" height="1024"></figure>' : "";
+        return '<article class="pc" data-rank="' + (i + 1) + '"><div class="pc-top"><span class="pc-rank">' + (i + 1) + '</span>' +
+          '<span class="pc-elo">' + Math.round(e.elo) + "<small>ELO · " + record(e) + "</small></span></div>" + art +
+          "<h3>" + esc(p.title) + "</h3><p>" + esc(p.concept) + "</p>" + spark(eloHistory(d, id), MEDALS[i]) +
+          (q ? "<blockquote>“" + esc(q.text) + "”<cite>The judge, " + (q.won ? "beating" : "losing to") + " “" + esc(title(d, q.other)) + "” · " + esc(q.phase) + "</cite></blockquote>" : "") +
+          '<ul class="tags"><li class="' + (e.image ? "built" : "") + '">' + (e.image ? "Built" : "Proposal · not built yet") + "</li><li>" + esc(lineage(d, e)) + "</li></ul>" +
+          '<details class="more"><summary>How it would be made</summary><dl>' +
+          "<div><dt>Visual</dt><dd>" + esc(p.visual) + "</dd></div><div><dt>Technique</dt><dd>" + esc(p.technique) + "</dd></div>" +
+          "<div><dt>Grounding</dt><dd>" + esc(p.grounding) + "</dd></div><div><dt>Risks</dt><dd>" + esc(p.risks) + "</dd></div></dl></details></article>";
+      }).join("") + "</div></div>");
+
+    out.push('<div class="section"><div class="section-head"><h2>The race</h2><p>Every entry’s Elo after each match. Shaded bands are the phases; children of the leaders join after evolution. Hover a line to see whose it is.</p></div>' +
+      '<div class="chart-wrap" id="chart">' + chart(d) + '<div class="chart-tip" id="tip"></div></div>' +
+      '<div class="legend">' + d.top.map(function (id, i) { return '<span><i style="background:' + MEDALS[i] + '"></i>' + esc(title(d, id)) + "</span>"; }).join("") + "</div></div>");
+
+    out.push('<div class="section"><div class="section-head"><h2>Leaderboard</h2><p>Click a row for the full proposal and the reviewer’s scores (novelty, aesthetic potential, feasibility, specificity, fit).</p></div><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th><th>Review</th></tr></thead><tbody>' +
+      d.ranking.map(function (id, i) {
+        var e = E[id], p = e.proposal, r = e.review;
+        var sc = r ? ["novelty", "aesthetic_potential", "feasibility", "specificity", "fit"].map(function (k) { return '<i title="' + k.replace("_", " ") + " " + r[k] + '/5"><b style="height:' + (r[k] * 20) + '%"></b></i>'; }).join("") : "";
+        return '<tr class="row" tabindex="0" data-id="' + esc(id) + '" aria-expanded="false"><td class="num">' + (i + 1) + '</td><td class="t"><b>' + esc(p.title) + "</b><small>" + esc(id + " · " + lineage(d, e)) + '</small></td><td class="num">' + Math.round(e.elo) + '</td><td class="num">' + record(e) + '</td><td><span class="scores">' + sc + "</span></td></tr>" +
+          '<tr class="detail" hidden><td colspan="5"><dl><div><dt>Concept</dt><dd>' + esc(p.concept) + "</dd></div><div><dt>Visual</dt><dd>" + esc(p.visual) + "</dd></div><div><dt>Technique</dt><dd>" + esc(p.technique) + "</dd></div><div><dt>Grounding</dt><dd>" + esc(p.grounding) + "</dd></div><div><dt>Hook</dt><dd>" + esc(p.hook) + "</dd></div>" + (r ? "<div><dt>Reviewer</dt><dd>" + esc(r.critique) + "</dd></div>" : "") + (e.changes ? "<div><dt>What the breeder changed</dt><dd>" + esc(e.changes) + "</dd></div>" : "") + "</dl></td></tr>";
+      }).join("") + "</tbody></table></div></div>");
+
+    if (d.meta_review) {
+      var mr = d.meta_review;
+      out.push('<div class="section"><div class="section-head"><h2>What the judge rewarded</h2><p>The meta-review after the first rounds. Its advice went to the breeders and the reviewer.</p></div><div class="meta">' +
+        "<div><h3>Rewarded</h3><ul>" + mr.rewards.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+        "<div><h3>Punished</h3><ul>" + mr.punishes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+        '<p class="advice">' + esc(mr.advice) + "</p></div></div>");
+    }
+
+    var phases = [];
+    d.matches.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
+    out.push('<div class="section verdicts"><div class="section-head"><h2>Every verdict</h2><p>' + verdicts + ' blind judgements, phase by phase.</p></div>' +
+      phases.map(function (ph) {
+        var ms = d.matches.filter(function (m) { return m.phase === ph; });
+        return '<details class="phase"><summary>' + esc(ph) + "<small>" + ms.length + " matches</small></summary>" + ms.map(function (m) {
+          var head = m.winner ? "“" + esc(title(d, m.winner)) + "” beat “" + esc(title(d, m.winner === m.a ? m.b : m.a)) + "”" :
+            "“" + esc(title(d, m.a)) + "” and “" + esc(title(d, m.b)) + "” split the verdicts";
+          return '<div class="match"><div class="v">' + head + '<span class="m">' + m.verdicts.map(function (v) { return esc(v.margin); }).join(" / ") + "</span></div>" +
+            m.verdicts.map(function (v) {
+              return "<div>" + esc(v.reason) + "</div>" + (v.debate ? '<div class="d">' + esc(v.debate) + "</div>" : "") +
+                '<div class="c"><b>' + esc(title(d, v.first)) + ":</b> " + esc(v.critique[v.first]) + "</div>" +
+                '<div class="c"><b>' + esc(title(d, v.second)) + ":</b> " + esc(v.critique[v.second]) + "</div>";
+            }).join("") + "</div>";
+        }).join("") + "</details>";
+      }).join("") + "</div>");
+    return out.join("");
+  }
+
+  function chart(d) {
+    var W = 1100, H = 380, L = 48, R = 16, T = 26, B = 34;
+    var ids = Object.keys(d.entries).filter(function (id) { return d.entries[id].status === "ok"; });
+    var series = {}, n = d.matches.length;
+    ids.forEach(function (id) { series[id] = []; });
+    var cur = {};
+    ids.forEach(function (id) { if (d.entries[id].generation === 0) cur[id] = 1200; });
+    ids.forEach(function (id) { if (cur[id] != null) series[id].push([0, 1200]); });
+    d.matches.forEach(function (m, i) {
+      [m.a, m.b].forEach(function (id) {
+        if (!series[id]) return;
+        if (cur[id] == null) { series[id].push([i, 1200]); }
+        cur[id] = m.elo_after[id];
+        series[id].push([i + 1, cur[id]]);
+      });
+    });
+    var lo = 1e9, hi = -1e9;
+    ids.forEach(function (id) { series[id].forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); });
+    lo = Math.floor((lo - 10) / 50) * 50; hi = Math.ceil((hi + 10) / 50) * 50;
+    function X(i) { return L + (i / Math.max(1, n)) * (W - L - R); }
+    function Y(v) { return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); }
+    var s = ['<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Elo of every entry after each match">'];
+    var start = 0, k = 0;
+    for (var i = 0; i <= n; i++) {
+      if (i === n || (i > 0 && d.matches[i].phase !== d.matches[i - 1].phase)) {
+        var ph = d.matches[start].phase;
+        s.push('<rect class="band' + (k % 2 ? " alt" : "") + '" x="' + X(start).toFixed(1) + '" y="' + T + '" width="' + (X(i) - X(start)).toFixed(1) + '" height="' + (H - T - B) + '"/>');
+        s.push('<text x="' + ((X(start) + X(i)) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + esc(ph.replace("evo-round-", "evo ").replace("round-", "r")) + "</text>");
+        start = i; k++;
+      }
+    }
+    for (var v = lo; v <= hi; v += 50) {
+      s.push('<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + "</text>");
+    }
+    var topIdx = {}; d.top.forEach(function (id, i) { topIdx[id] = i; });
+    ids.sort(function (a, b) { return (topIdx[a] != null) - (topIdx[b] != null); }).forEach(function (id) {
+      var pts = series[id]; if (pts.length < 2) return;
+      var path = pts.map(function (p, j) { return (j ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join("");
+      var t = topIdx[id], st = t != null ? ' style="stroke:' + MEDALS[t] + '"' : "";
+      s.push('<path class="line' + (t != null ? " top" : "") + '" data-id="' + esc(id) + '" d="' + path + '"' + st + "><title>" + esc(title(d, id)) + "</title></path>");
+    });
+    s.push("</svg>");
+    return s.join("");
+  }
+
+  function wire(d) {
+    var wrap = document.getElementById("chart"), tip = document.getElementById("tip");
+    if (wrap) {
+      wrap.addEventListener("pointermove", function (e) {
+        var p = e.target.closest && e.target.closest(".line");
+        wrap.querySelectorAll(".line.hi").forEach(function (x) { if (x !== p) x.classList.remove("hi"); });
+        if (!p) { tip.style.opacity = 0; return; }
+        p.classList.add("hi");
+        var r = wrap.getBoundingClientRect();
+        var e2 = d.entries[p.dataset.id];
+        tip.textContent = e2.proposal.title + " · " + Math.round(e2.elo);
+        tip.style.left = (e.clientX - r.left + wrap.scrollLeft) + "px"; tip.style.top = (e.clientY - r.top) + "px"; tip.style.opacity = 1;
+      });
+      wrap.addEventListener("pointerleave", function () { tip.style.opacity = 0; });
+    }
+    panel.querySelectorAll("tr.row").forEach(function (tr) {
+      function toggle() {
+        var det = tr.nextElementSibling, open = det.hidden;
+        det.hidden = !open; tr.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      tr.addEventListener("click", toggle);
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
+  }
+
+  var initial = (location.hash || "").slice(1);
+  var firstAvailable = IDX.configs.filter(function (c) { return c.available; })[0];
+  select(IDX.configs.some(function (c) { return c.config === initial; }) ? initial : (firstAvailable || IDX.configs[0] || {}).config, false);
+  window.addEventListener("hashchange", function () { select(location.hash.slice(1), false); });
+})();
+</script>
+</body>
+</html>

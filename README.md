@@ -10,9 +10,9 @@ tube. With my awe for mathematics and a technical skillset, I thought the next
 logical step would be to design in software, then use a CNC router to cut each
 plywood piece.
 
-[**Walk through the showroom →**](https://sculptures.jmcc.nz/)
+[**Walk through the showroom →**](https://sculptures.jmcc.nz/showroom/)
 
-[![Three golden-spiral studies placed in a scanned room](media/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/)
+[![Three golden-spiral studies placed in a scanned room](media/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/showroom/)
 
 Using this approach, it is also possible to optimize the arrangement of parts
 to minimize waste (although this particular example, at this scale, has some
@@ -67,12 +67,17 @@ scripts/              one folder per sculpture: sculpture.py + config/ design ve
   golden_spiral/      the second sculpture
   wave_parabola/      the first sculpture
   nest_dxf.py         CLI for sculpture/nest.py
+arena/                AI art tournament: one AI proposes, another judges, Elo ranks
+  configs/            one JSON per iteration (focus + rubric + sizes)
+  results/            published tournament results + built pieces (shown on the site)
+website/              builds docs/: project picker, showroom page, arena page
+.claude/skills/       arena-propose / review / judge / meta-review / evolve / implement
 textures/             material library (plywood face/edge, aluminium, …)
 bench/                nesting benchmark: fixtures + results.csv
-docs/                 the showroom site served at sculptures.jmcc.nz (generated)
+docs/                 the website served at sculptures.jmcc.nz (generated)
 media/                images used by this README (photos, screenshots, nested sheets)
 freecad/              early FreeCAD drafts
-output/               generated STL / SVG / DXF / PNG (created on run, not committed)
+output/               generated STL / SVG / DXF / PNG and arena runs (not committed)
 ```
 
 The pipeline, in four calls:
@@ -143,7 +148,7 @@ An interactive 3-D viewer that places the sculpture GLBs inside a gaussian-splat
 scan of a real room, so a client can walk the space and rearrange the pieces
 (move / rotate / scale gizmos, absolute transform fields, layout export).
 
-**Live viewer (installable PWA):** <https://sculptures.jmcc.nz/>
+**Live viewer (installable PWA):** <https://sculptures.jmcc.nz/showroom/>
 
 | | |
 |---|---|
@@ -158,9 +163,10 @@ Build it yourself (room scans in SOG format, e.g. from
 # one self-contained HTML file (works from file://, email, anywhere):
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o showroom.html
 
-# or a multi-file installable PWA site (this repo's docs/ = https://sculptures.jmcc.nz):
-uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs \
+# or a multi-file installable PWA site:
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site out/ \
     --layout placements.json --title "Golden spiral studies"
+# (this repo's docs/ is the whole website; rebuild it with `uv run python -m website`)
 ```
 
 The `--site` build counts visits with a self-hosted, cookie-free
@@ -168,6 +174,104 @@ The `--site` build counts visits with a self-hosted, cookie-free
 events for selecting a sculpture, exporting a layout and installing the app.
 Add `--no-analytics` to leave it out. The single-file build makes no network
 requests.
+
+## Art arena — one AI proposes, another judges
+
+`arena/` runs a tournament over **written proposals** for art made purely by
+computer: a static image on one fixed 1024 × 1024 canvas, computed by a Python
+module (numpy + Pillow, no external files). It is modelled on Google's AI
+co-scientist, and every role is a Claude Code skill in `.claude/skills/`:
+
+1. **Brainstorm** (`arena-propose`). 20 distinct proposals: concept, visual,
+   technique, grounding, hook and risks.
+2. **Review** (`arena-review`). Each proposal is scored for novelty, aesthetic
+   potential, feasibility on the canvas and specificity. A flagged proposal is
+   revised once.
+3. **Swiss rounds** (`arena-judge`, quick mode). The judge compares two
+   proposals at a time, blind: no ratings, lineage or reviews. Every entry
+   starts at Elo 1200 (K 32).
+4. **Meta-review** (`arena-meta-review`). What the judge rewards and punishes
+   becomes advice for the next generation.
+5. **Evolve** (`arena-evolve`). Each of the top 6 breeds a child (refine,
+   combine, simplify or diverge). The children are reviewed and play more
+   rounds, paired first.
+6. **Finals** (`arena-judge`, debate mode). The top 6 play a round robin. Each
+   pair is judged twice, in both orders, after a simulated debate, and a split
+   verdict is a draw.
+
+The top 3 go to the owner. A picked proposal is then built with
+`arena-implement`: the artist writes `render(width, height, seed)`, the sandbox
+renders it, and the artist looks at its own PNG and revises (up to 3 renders).
+
+```bash
+uv run python -m arena run --config vanilla                  # arena/configs/vanilla.json
+uv run python -m arena run --config vanilla --ideas 6 --max-cost 10   # smaller
+uv run python -m arena resume output/arena/vanilla/<run>     # phases are checkpointed
+uv run python -m arena leaderboard output/arena/vanilla/<run>
+uv run python -m arena publish output/arena/vanilla/<run>    # -> arena/results/vanilla/run.json
+uv run python -m arena implement vanilla p07                 # build a picked proposal
+```
+
+Each **config** in `arena/configs/` is one iteration of the experiment and one
+tab on the site. A config sets the tournament size, the models and effort per
+role, the budget, the brief's **focus** and the judge's weighted **rubric**:
+
+- `vanilla`: an open brief;
+- `philosophy-maths-nature`: every piece rests on a philosophical idea, real
+  mathematical structure and a natural phenomenon. The rubric adds weighted
+  criteria for each.
+
+**How the sessions run.** Each task is a headless `claude -p "/arena-<role>
+tasks/<id>.md"`, started in the run folder and using the logged-in CLI (no API
+key). It runs with:
+
+- `--tools Read` and `--permission-mode dontAsk`, so it can read its task file
+  and nothing else;
+- `--strict-mcp-config`;
+- settings that disable hooks and exclude every CLAUDE.md;
+- `--json-schema`, so answers come back validated.
+
+**Cost** comes from Claude Code's OpenTelemetry export. The run starts an
+OTLP/HTTP receiver on 127.0.0.1 and tags each session with its run, config,
+role and task. Cost is the sum of `cost_usd` over the `claude_code.api_request`
+events, and the CLI's own `total_cost_usd` is a cross-check. A run stops at its
+`max_cost` and still writes its results.
+
+**Where the files go.** Runs are kept in `output/arena/<config>/<time>/` (not
+committed): `state.json`, `tasks/`, `calls.jsonl`, `otel.jsonl` (account fields
+stripped) and `results.json`.
+
+**Sandboxing.** The model-written art code is sandboxed in layers, but no single
+layer is a security boundary:
+
+- a static check: allowlisted imports only, and no file, exec or introspection
+  builtins;
+- no network (`unshare -rn`);
+- `nice -n 10`, CPU and memory rlimits, and a timeout;
+- an audit hook that refuses file writes, subprocesses and sockets.
+
+## The website — sculptures.jmcc.nz
+
+`docs/` is the deployed site, built by `uv run python -m website`:
+
+| Path | Page |
+|---|---|
+| `/` | Project picker. Each project has a live preview: the real golden-spiral panels assembling and turning, and the arena's Elo ladder replaying a tournament. |
+| `/showroom/` | The 3-D showroom. Its assets stay at the site root. |
+| `/arena/` | The arena: one tab per config, with the podium, Elo race chart, leaderboard, meta-review and every verdict. |
+
+A tab strip links the three pages. One manifest and one service worker cover
+the whole site: pages and JSON are network-first, and the heavy assets are
+cache-first. The worker also retires the old showroom-only worker.
+
+The inputs are:
+
+- `website/showroom.json`: the showroom's title, models and baked layout;
+- the committed `docs/assets`;
+- the golden-spiral panel DXFs in `bench/fixtures`;
+- `arena/results/`.
+
+Deploying is `bin/deploy sculptures` in hostedslop, which ships `docs/`.
 
 ## Viewing in VS Code
 
