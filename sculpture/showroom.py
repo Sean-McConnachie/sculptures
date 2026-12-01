@@ -50,6 +50,55 @@ VIEWER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer")
 
 SOG_KEYS = ("means", "scales", "quats", "sh0", "shN")
 
+# Self-hosted GoatCounter (no cookies, no IPs stored).  Only the PWA site
+# (``build_site``) counts; the single-file showroom stays zero-network.  One
+# dashboard serves several apps, so page paths are prefixed with the host and
+# event paths with the app name.  GoatCounter skips localhost by itself.
+GOATCOUNTER_URL = "https://stats.jmcc.nz"
+GOATCOUNTER_APP = "sculptures"
+
+
+def _analytics_head(goatcounter: str) -> str:
+    """GoatCounter page-view snippet for ``<head>``."""
+    return (
+        "<script>\n"
+        "  window.goatcounter = { path: function (p) { return location.host + p } }\n"
+        "</script>\n"
+        f'<script data-goatcounter="{goatcounter}/count" async '
+        f'src="{goatcounter}/count.js"></script>\n'
+    )
+
+
+def _analytics_events(app: str) -> str:
+    """GoatCounter events, wired from outside the bundle (end of ``<body>``).
+
+    Meaningful actions only, fixed low-cardinality names, no personal data:
+    the first sculpture selected per visit (list button or click in the room —
+    both mark its ``#object-list`` button active), a layout export (copy or
+    download), and a PWA install.
+    """
+    return (
+        "<script>\n"
+        "(function () {\n"
+        "  function ev(name, title) {\n"
+        "    var gc = window.goatcounter;\n"
+        f"    if (gc && gc.count) gc.count({{ path: '{app}/' + name, title: title, event: true }});\n"
+        "  }\n"
+        "  var list = document.getElementById('object-list');\n"
+        "  if (list && window.MutationObserver) new MutationObserver(function (_, obs) {\n"
+        "    if (!list.querySelector('button.active:not(.room-btn)')) return;\n"
+        "    ev('select-sculpture', 'Select sculpture');\n"
+        "    obs.disconnect();\n"
+        "  }).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });\n"
+        "  document.addEventListener('click', function (e) {\n"
+        "    if (e.target.closest && e.target.closest('#btn-copy, #btn-download'))\n"
+        "      ev('export-layout', 'Export layout');\n"
+        "  });\n"
+        "  window.addEventListener('appinstalled', function () { ev('install-app', 'Install app'); });\n"
+        "})();\n"
+        "</script>\n"
+    )
+
 
 def pack_sog(splat_path: str) -> bytes:
     """Return the room scan as a single .sog zip (the engine unzips in-memory).
@@ -216,12 +265,15 @@ def build_site(
     out_dir: str,
     title: str = "Sculpture showroom",
     layout_path: Optional[str] = None,
+    goatcounter: Optional[str] = GOATCOUNTER_URL,
 ) -> str:
     """Build a multi-file installable PWA site (for GitHub Pages or any static host).
 
     Unlike the single-file build, assets are served as real files: no base64
     inflation, individually cacheable, and precached by a service worker so the
-    installed app works offline.  Returns the site directory.
+    installed app works offline.  ``goatcounter`` is the GoatCounter base URL
+    that counts visits (``None`` builds the site without analytics).  Returns
+    the site directory.
     """
     template_path = os.path.join(VIEWER_DIR, "template.html")
     bundle_path = os.path.join(VIEWER_DIR, "bundle.js")
@@ -276,6 +328,11 @@ def build_site(
                         "<script>if ('serviceWorker' in navigator) "
                         "navigator.serviceWorker.register('sw.js');</script>")
 
+    head_extra = body_extra = ""
+    if goatcounter:
+        head_extra = _analytics_head(goatcounter.rstrip("/"))
+        body_extra = _analytics_events(GOATCOUNTER_APP)
+
     index = (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -283,7 +340,9 @@ def build_site(
         '<link rel="manifest" href="manifest.webmanifest">\n'
         '<link rel="icon" href="icons/icon-192.png">\n'
         '<link rel="apple-touch-icon" href="icons/icon-192.png">\n'
-        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{page}\n</body>\n</html>\n"
+        f"{head_extra}"
+        f"<title>{html.escape(title)}</title>\n</head>\n<body>\n{page}\n{body_extra}"
+        "</body>\n</html>\n"
     )
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(index)
@@ -337,7 +396,9 @@ def build_site(
         "    )).then(() => self.clients.claim()));\n"
         "});\n"
         "self.addEventListener('fetch', (e) => {\n"
-        "    if (e.request.method !== 'GET') return;\n"
+        "    // same-origin GETs only: analytics and other hosts go straight to the network\n"
+        "    if (e.request.method !== 'GET' ||\n"
+        "        new URL(e.request.url).origin !== self.location.origin) return;\n"
         "    e.respondWith(caches.match(e.request, { ignoreSearch: true })\n"
         "        .then((r) => r || fetch(e.request)));\n"
         "});\n"
@@ -368,6 +429,9 @@ def main() -> None:
                         help="instead of one HTML file, build a multi-file installable "
                              "PWA site into DIR (index.html + assets + manifest + "
                              "service worker) — for GitHub Pages / any static host")
+    parser.add_argument("--no-analytics", action="store_true",
+                        help=f"--site only: leave out the GoatCounter snippet "
+                             f"({GOATCOUNTER_URL}) that counts visits and a few events")
     parser.add_argument("-o", "--out", default=os.path.join("output", "showroom", "showroom.html"))
     args = parser.parse_args()
 
@@ -378,6 +442,7 @@ def main() -> None:
             out_dir=args.site,
             title=args.title,
             layout_path=args.layout,
+            goatcounter=None if args.no_analytics else GOATCOUNTER_URL,
         )
         print(f"PWA site: {site}/  (serve the folder, or point GitHub Pages at it)")
         return

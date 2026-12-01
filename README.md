@@ -157,6 +157,12 @@ uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs \
     --layout placements.json --title "Golden spiral studies"
 ```
 
+The `--site` build counts visits with a self-hosted, cookie-free
+[GoatCounter](https://www.goatcounter.com) at `stats.jmcc.nz`: page views, plus
+events for selecting a sculpture, exporting a layout and installing the app.
+Add `--no-analytics` to leave it out. The single-file build makes no network
+requests.
+
 ## Viewing in VS Code
 
 - **STL**: install a mesh-viewer extension such as *"3D Viewer for VSCode"*

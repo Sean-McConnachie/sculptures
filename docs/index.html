@@ -7,6 +7,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>
+  window.goatcounter = { path: function (p) { return location.host + p } }
+</script>
+<script data-goatcounter="https://stats.jmcc.nz/count" async src="https://stats.jmcc.nz/count.js"></script>
 <title>Golden spiral studies</title>
 </head>
 <body>
@@ -331,5 +335,24 @@
 <script src="bundle.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
 
+<script>
+(function () {
+  function ev(name, title) {
+    var gc = window.goatcounter;
+    if (gc && gc.count) gc.count({ path: 'sculptures/' + name, title: title, event: true });
+  }
+  var list = document.getElementById('object-list');
+  if (list && window.MutationObserver) new MutationObserver(function (_, obs) {
+    if (!list.querySelector('button.active:not(.room-btn)')) return;
+    ev('select-sculpture', 'Select sculpture');
+    obs.disconnect();
+  }).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#btn-copy, #btn-download'))
+      ev('export-layout', 'Export layout');
+  });
+  window.addEventListener('appinstalled', function () { ev('install-app', 'Install app'); });
+})();
+</script>
 </body>
 </html>

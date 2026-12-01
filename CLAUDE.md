@@ -69,7 +69,11 @@ uv run python -m sculpture.sogtools subsample --src scan/ --out small/ --target 
 room scan (SOG format: `meta.json` + WebPs, or a zipped `.sog`) plus any number of
 sculpture GLBs into ONE self-contained HTML viewer — assets embedded base64, zero
 network requests, orbit/fly camera, click-select + move/rotate/scale gizmos, room
-calibration, layout export/`--layout` re-bake. GLBs come from `--glb` on a generation
+calibration, layout export/`--layout` re-bake. The `--site` build (and only it)
+adds the self-hosted GoatCounter snippet (`GOATCOUNTER_URL`, host-prefixed page
+paths, `sculptures/<event>` events wired from the page HTML, not the bundle;
+`--no-analytics` omits it); its service worker handles same-origin GETs only.
+`docs/` is served at https://sculptures.jmcc.nz from `main`. GLBs come from `--glb` on a generation
 script (`sculpture/gltf.py` — stdlib GLB writer; panel caps get the face-veneer
 material, walls the ply edge-grain, with metric UVs; Y-up, origin at floor centre).
 Materials live in **`textures/<name>/material.json`** (+`basecolor.jpg`, regenerable

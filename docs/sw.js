@@ -1,4 +1,4 @@
-const CACHE = 'showroom-9e99734b79';
+const CACHE = 'showroom-bd5075fe2e';
 const ASSETS = [".", "assets/perp_same.glb", "assets/reflect_reflect.glb", "assets/room.sog", "assets/rotate180_reflect.glb", "bundle.js", "icons/icon-192.png", "icons/icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install', (e) => {
     e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))
@@ -10,7 +10,9 @@ self.addEventListener('activate', (e) => {
     )).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
-    if (e.request.method !== 'GET') return;
+    // same-origin GETs only: analytics and other hosts go straight to the network
+    if (e.request.method !== 'GET' ||
+        new URL(e.request.url).origin !== self.location.origin) return;
     e.respondWith(caches.match(e.request, { ignoreSearch: true })
         .then((r) => r || fetch(e.request)));
 });
