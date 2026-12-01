@@ -1,0 +1,48 @@
+{
+  "label": "Vanilla",
+  "iteration": 1,
+  "summary": "An open brief: any subject, any technique.",
+  "ideas": 20,
+  "rounds": 4,
+  "evolve": 6,
+  "evo_rounds": 3,
+  "finals": 6,
+  "top": 3,
+  "proposer_model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "proposer_effort": "high",
+  "reviewer_effort": "medium",
+  "judge_effort": "medium",
+  "debate_effort": "high",
+  "concurrency": 4,
+  "max_cost": 60.0,
+  "seed": 1,
+  "focus": "Open brief: any subject, any approach. Surprise the judge.",
+  "rubric": [
+    {
+      "name": "Visual impact",
+      "weight": 1.5,
+      "description": "Would the finished image hold a demanding viewer's attention, at full size and as a thumbnail? Does it reward looking longer?"
+    },
+    {
+      "name": "Originality",
+      "weight": 1.5,
+      "description": "A fresh image, not a generative-art cliché in disguise."
+    },
+    {
+      "name": "Craft potential",
+      "weight": 1.0,
+      "description": "Composition, colour and detail that are deliberate across the whole canvas; nothing left to chance that matters."
+    },
+    {
+      "name": "Coherence",
+      "weight": 1.0,
+      "description": "Concept, visual and technique agree: the technique produces the image described, and the image carries the concept without a caption."
+    },
+    {
+      "name": "Feasibility",
+      "weight": 1.0,
+      "description": "Buildable with numpy and Pillow inside the canvas budget, exactly as written; the hard part is named and solved."
+    }
+  ]
+}

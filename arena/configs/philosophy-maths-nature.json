@@ -1,0 +1,53 @@
+{
+  "label": "Philosophy · mathematics · nature",
+  "iteration": 2,
+  "summary": "Pieces built on a philosophical idea, real mathematical structure and a natural phenomenon.",
+  "ideas": 20,
+  "rounds": 4,
+  "evolve": 6,
+  "evo_rounds": 3,
+  "finals": 6,
+  "top": 3,
+  "proposer_model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "proposer_effort": "high",
+  "reviewer_effort": "medium",
+  "judge_effort": "medium",
+  "debate_effort": "high",
+  "concurrency": 4,
+  "max_cost": 60.0,
+  "seed": 1,
+  "focus": "Every piece rests on three things at once: a philosophical idea (about time, chance, identity, emergence, the one and the many, order and decay, observation...), real mathematical structure (a theorem, an equation, a dynamical system, a symmetry group, a distribution...) and a natural phenomenon (growth, erosion, flow, crystallisation, light, weather, migration, decay...). The three should be one thing seen three ways, not three ingredients: the mathematics models the phenomenon, and the phenomenon makes the idea visible. No text in the image does the explaining.",
+  "rubric": [
+    {
+      "name": "Philosophical depth",
+      "weight": 1.5,
+      "description": "A real idea, worth thinking about, that the image embodies rather than captions; a viewer who knows nothing of the statement still feels it."
+    },
+    {
+      "name": "Mathematical substance",
+      "weight": 1.5,
+      "description": "The mathematics is load-bearing: the structure in the image comes from it and could not be faked by decoration; it is correct."
+    },
+    {
+      "name": "Truth to nature",
+      "weight": 1.5,
+      "description": "Grounded in how the natural process actually works, not a surface likeness; the image would interest someone who studies the phenomenon."
+    },
+    {
+      "name": "Unity",
+      "weight": 1.0,
+      "description": "Idea, mathematics and nature are one thing seen three ways, not three ingredients stirred together."
+    },
+    {
+      "name": "Visual impact",
+      "weight": 1.5,
+      "description": "Would the finished image hold a demanding viewer's attention, at full size and as a thumbnail?"
+    },
+    {
+      "name": "Feasibility",
+      "weight": 1.0,
+      "description": "Buildable with numpy and Pillow inside the canvas budget, exactly as written; the hard part is named and solved."
+    }
+  ]
+}
