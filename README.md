@@ -3,7 +3,7 @@
 At the start of July 2026, I started building a bird wing inspired by
 [Bunjil](https://www.eness.com/permanent/bunjil).
 
-<p><img src="photos/bird_wing.jpg" alt="The bird wing, built by hand" width="420"></p>
+<p><img src="media/bird_wing.jpg" alt="The bird wing, built by hand" width="420"></p>
 
 This was done largely by hand, using a jigsaw and a 3D printer for the upper
 tube. With my awe for mathematics and a technical skillset, I thought the next
@@ -12,16 +12,16 @@ plywood piece.
 
 [**Walk through the showroom →**](https://sculptures.jmcc.nz/)
 
-[![Three golden-spiral studies placed in a scanned room](docs/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/)
+[![Three golden-spiral studies placed in a scanned room](media/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/)
 
 Using this approach, it is also possible to optimize the arrangement of parts
 to minimize waste (although this particular example, at this scale, has some
 uncooperative shapes):
 
 <p>
-  <img src="photos/reflect180_rotate_nested/sheet_000.png" alt="Nested cut sheet 1" width="32%">
-  <img src="photos/reflect180_rotate_nested/sheet_001.png" alt="Nested cut sheet 2" width="32%">
-  <img src="photos/reflect180_rotate_nested/sheet_002.png" alt="Nested cut sheet 3" width="32%">
+  <img src="media/nested/sheet_000.png" alt="Nested cut sheet 1" width="32%">
+  <img src="media/nested/sheet_001.png" alt="Nested cut sheet 2" width="32%">
+  <img src="media/nested/sheet_002.png" alt="Nested cut sheet 3" width="32%">
 </p>
 
 This all costs a fair amount of money, so for now, it's staying digital.
@@ -62,11 +62,17 @@ sculpture/            reusable library (stdlib + rich for progress/logging)
   showroom.py         package GLBs + a room scan into the interactive viewer
   progress.py         indicatif-style progress bars + shared rich logger
   preview.py          optional matplotlib PNG / interactive view
-scripts/
-  golden_spiral/      the second sculpture + its config/ design versions
-  wave_parabola.py    the first sculpture
+  viewer/             showroom viewer app (bundle.js is committed)
+scripts/              one folder per sculpture: sculpture.py + config/ design versions
+  golden_spiral/      the second sculpture
+  wave_parabola/      the first sculpture
+  nest_dxf.py         CLI for sculpture/nest.py
 textures/             material library (plywood face/edge, aluminium, …)
-output/               generated STL / SVG / DXF / PNG (created on run)
+bench/                nesting benchmark: fixtures + results.csv
+docs/                 the showroom site served at sculptures.jmcc.nz (generated)
+media/                images used by this README (photos, screenshots, nested sheets)
+freecad/              early FreeCAD drafts
+output/               generated STL / SVG / DXF / PNG (created on run, not committed)
 ```
 
 The pipeline, in four calls:
@@ -116,17 +122,17 @@ so every panel is watertight.
 Run it:
 
 ```bash
-uv run python scripts/wave_parabola.py                 # default coarseness (q=60)
-uv run python scripts/wave_parabola.py --q 200         # finer / slower
-uv run python scripts/wave_parabola.py --q 24 --preview   # coarse + PNG preview
-uv run python scripts/wave_parabola.py --show          # interactive 3-D window
+uv run python scripts/wave_parabola/sculpture.py      # default coarseness (q=60)
+uv run python scripts/wave_parabola/sculpture.py --q 200            # finer / slower
+uv run python scripts/wave_parabola/sculpture.py --q 24 --preview   # coarse + PNG preview
+uv run python scripts/wave_parabola/sculpture.py --show             # interactive 3-D window
 ```
 
 `--q` is the **coarseness knob**: samples along the curve per layer. Higher =
 finer detail and smoother STL, lower = faster generation. Defaults generate in
 well under a second.
 
-Outputs land in `output/wave_parabola/`:
+Outputs land in `output/wave_parabola/<config>/`:
 - `wave_parabola.stl`
 - `layers/layer_000_x0009mm.svg` … one SVG + DXF per panel (real-scale, mm)
 - `wave_parabola.png` (only with `--preview`)
@@ -141,9 +147,9 @@ scan of a real room, so a client can walk the space and rearrange the pieces
 
 | | |
 |---|---|
-| ![showroom](docs/screenshots/showroom-02.jpg) | ![showroom](docs/screenshots/showroom-03.jpg) |
-| ![showroom](docs/screenshots/showroom-04.jpg) | ![showroom](docs/screenshots/showroom-05.jpg) |
-| ![showroom](docs/screenshots/showroom-06.jpg) | ![showroom](docs/screenshots/showroom-07.jpg) |
+| ![showroom](media/screenshots/showroom-02.jpg) | ![showroom](media/screenshots/showroom-03.jpg) |
+| ![showroom](media/screenshots/showroom-04.jpg) | ![showroom](media/screenshots/showroom-05.jpg) |
+| ![showroom](media/screenshots/showroom-06.jpg) | ![showroom](media/screenshots/showroom-07.jpg) |
 
 Build it yourself (room scans in SOG format, e.g. from
 [SuperSplat](https://superspl.at)):
@@ -166,7 +172,7 @@ requests.
 ## Viewing in VS Code
 
 - **STL**: install a mesh-viewer extension such as *"3D Viewer for VSCode"*
-  (`slevesque.vscode-3d-viewer`), then open `output/wave_parabola/wave_parabola.stl`.
+  (`slevesque.vscode-3d-viewer`), then open `output/wave_parabola/default/wave_parabola.stl`.
 - **PNG**: run with `--preview` and open the `.png` directly.
 - **SVG**: open a `layers/*.svg` — VS Code previews SVG natively (each is drawn
   at true millimetre scale for the router).
@@ -180,7 +186,8 @@ the coordinates are scaled.
 
 ## Adding another sculpture
 
-Copy `scripts/wave_parabola.py` and change three things:
+Copy the `scripts/wave_parabola/` folder and change three things in its
+`sculpture.py`:
 
 1. the profile curve (`curve_for_x`) — any `z = f(y)`, e.g. `parabola`, a sine
    wave, a spline;

@@ -57,8 +57,8 @@ Environment is managed by **uv** (`pyproject.toml` + committed `uv.lock`).
 
 ```bash
 uv sync                                   # create/refresh .venv from the lock
-uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DXF)
-uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXFs onto one sheet
+uv run python scripts/wave_parabola/sculpture.py   # generate a sculpture (STL + SVG + DXF)
+uv run python scripts/nest_dxf.py output/wave_parabola/default/layers   # pack layer DXFs onto sheets
 uv run python scripts/golden_spiral/sculpture.py --config X --glb   # + textured GLB for viewing
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o out.html
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs   # PWA site (docs/ = sculptures.jmcc.nz)
@@ -120,9 +120,8 @@ interactive 3-D window), `--no-svg` / `--no-dxf`, `--outdir DIR`.
 **Config / versioning.** Each generation script declares a pydantic model of its
 parameters (`WaveParabolaConfig`, `GoldenSpiralConfig`, subclasses of
 `DesignConfig`); the field defaults are the *seed* design. Each sculpture keeps its
-**own** `config/` directory next to its script (`scripts/golden_spiral/config/`;
-the flat `wave_parabola.py` uses a sibling `scripts/wave_parabola/config/`) — not
-one monolithic outer one. A design *version* is a JSON file in there, and its **stem
+**own** `config/` directory next to its script (`scripts/<sculpture>/config/`,
+beside `scripts/<sculpture>/sculpture.py`) — not one monolithic outer one. A design *version* is a JSON file in there, and its **stem
 names the output folder**: `--config tall` reads `.../config/tall.json` and writes
 to `output/<...>/tall/`, with the effective parameters saved back as
 `output/<...>/tall/config.json` (provenance — an output folder is self-describing).
@@ -200,6 +199,6 @@ in non-obvious ways:
 
 ## Adding a sculpture
 
-Copy `scripts/wave_parabola.py` and change three things: the profile curve (`curve_for_x`),
+Copy the `scripts/wave_parabola/` folder and change three things in `sculpture.py`: the profile curve (`curve_for_x`),
 how it sweeps along x, and the panel/pitch/coarseness constants (module-level, in metres).
 Slicing, meshing, and all exporters are reused unchanged.

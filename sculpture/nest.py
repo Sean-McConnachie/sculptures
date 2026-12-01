@@ -27,7 +27,7 @@ of repeated layers cost only a handful of real packing runs.
 
 CLI (lengths accept unit suffixes — ``1.2m`` == ``120cm`` == ``1200`` mm)::
 
-    uv run python scripts/nest_dxf.py output/wave_parabola/layers \
+    uv run python scripts/nest_dxf.py output/wave_parabola/default/layers \
         --width 1.2m --height 2.4m --spacing 10 --resolution 4 --preview
 """
 from __future__ import annotations

@@ -30,6 +30,8 @@ env/
 .DS_Store
 
 # Beads / Dolt files (added by bd init)
+.beads.gate.lock
+.beads/.auto-import-issues.jsonl
 .dolt/
 *.db
 .beads-credential-key

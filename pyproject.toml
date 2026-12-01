@@ -1,14 +1,17 @@
 [project]
-name = "sculptures-wave"
+name = "sculptures"
 version = "0.1.0"
-description = "Equation-defined, layer-built sculptures exported as STL (3-D view/print) and SVG/DXF (CNC cut outlines)."
+description = "Equation-defined, layer-built sculptures (STL + SVG/DXF cut outlines), a 3-D showroom, and an AI art arena."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     # Core geometry (sculpture/geometry, layers, mesh, exporters) is pure stdlib.
     # rich powers progress/logging; pydantic powers the config/versioning module.
     # matplotlib is only needed for the optional 3-D preview.
+    # numpy + pillow render arena/ canvas art (already pulled in by matplotlib).
     "matplotlib>=3.5",
+    "numpy>=1.26",
+    "pillow>=10",
     "pydantic>=2",
     "rich>=13",
 ]

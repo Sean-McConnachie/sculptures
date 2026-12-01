@@ -12,10 +12,10 @@ profile, evaluated at the panel centre ``x = (x_lo + x_hi) / 2`` and held
 constant through the slab.
 
 Parameters live in :class:`WaveParabolaConfig` (a pydantic model).  A design
-*version* is a named JSON under ``config/wave_parabola/``; its stem names the
-output subfolder, and the effective parameters are written back beside the
-geometry.  Run with ``--config <name>`` to load one; with no config the model
-defaults are used under the name ``default``.
+*version* is a named JSON under ``scripts/wave_parabola/config/``; its stem
+names the output subfolder, and the effective parameters are written back
+beside the geometry.  Run with ``--config <name>`` to load one; with no config
+``config/default.json`` is used if present, else the model defaults.
 
 Outputs (into ./output/wave_parabola/<name>/):
     * wave_parabola.stl        — solid mesh, same dimensions as the assembly
@@ -25,9 +25,9 @@ Outputs (into ./output/wave_parabola/<name>/):
     * wave_parabola.png        — optional matplotlib preview (--preview)
 
 Run it:
-    python scripts/wave_parabola.py                 # default coarseness
-    python scripts/wave_parabola.py --config wide --q 200
-    python scripts/wave_parabola.py --q 24 --preview
+    uv run python scripts/wave_parabola/sculpture.py                 # default coarseness
+    uv run python scripts/wave_parabola/sculpture.py --config wide --q 200
+    uv run python scripts/wave_parabola/sculpture.py --q 24 --preview
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ import sys
 import time
 
 # Make the `sculpture` package importable when run as a plain script.
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
@@ -57,8 +57,8 @@ from sculpture import (  # noqa: E402
 )
 
 MM = 0.001
-# This sculpture is a flat script; keep its config beside it in its own folder.
-CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wave_parabola", "config")
+# Design versions live beside the script, as for golden_spiral.
+CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config")
 OUTPUT_BASE = os.path.join(_REPO_ROOT, "output", "wave_parabola")
 
 
@@ -119,7 +119,7 @@ def build(cfg: WaveParabolaConfig):
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate the wave_parabola sculpture.")
     parser.add_argument("--config", default=None,
-                        help="config name or path (config/wave_parabola/<name>.json); "
+                        help="config name or path (scripts/wave_parabola/config/<name>.json); "
                              "its stem names the output folder. Omit for defaults ('default').")
     parser.add_argument("--q", type=int, default=None,
                         help="override curve samples per layer (coarseness)")

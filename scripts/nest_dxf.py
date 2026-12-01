@@ -4,7 +4,7 @@
 Thin CLI wrapper around :mod:`sculpture.nest` — see that module for the
 library API.  Lengths accept unit suffixes (``1.2m`` == ``1200`` mm)::
 
-    uv run python scripts/nest_dxf.py output/wave_parabola/layers --preview
+    uv run python scripts/nest_dxf.py output/wave_parabola/default/layers --preview
 """
 import os
 import sys
