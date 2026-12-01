@@ -61,7 +61,7 @@ uv run python scripts/wave_parabola.py    # generate a sculpture (STL + SVG + DX
 uv run python scripts/nest_dxf.py output/wave_parabola/layers   # pack layer DXFs onto one sheet
 uv run python scripts/golden_spiral/sculpture.py --config X --glb   # + textured GLB for viewing
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o out.html
-uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs   # PWA site (GitHub Pages)
+uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs   # PWA site (docs/ = sculptures.jmcc.nz)
 uv run python -m sculpture.sogtools subsample --src scan/ --out small/ --target 600000
 ```
 
@@ -73,7 +73,10 @@ calibration, layout export/`--layout` re-bake. The `--site` build (and only it)
 adds the self-hosted GoatCounter snippet (`GOATCOUNTER_URL`, host-prefixed page
 paths, `sculptures/<event>` events wired from the page HTML, not the bundle;
 `--no-analytics` omits it); its service worker handles same-origin GETs only.
-`docs/` is served at https://sculptures.jmcc.nz from `main`. GLBs come from `--glb` on a generation
+`docs/` is served at https://sculptures.jmcc.nz from `main`. The orphan
+`pages-redirect` branch is the old GitHub Pages address: a redirect stub (keeps
+path/query/hash, no analytics) plus a self-unregistering `sw.js`; never put the
+viewer back on it. GLBs come from `--glb` on a generation
 script (`sculpture/gltf.py` — stdlib GLB writer; panel caps get the face-veneer
 material, walls the ply edge-grain, with metric UVs; Y-up, origin at floor centre).
 Materials live in **`textures/<name>/material.json`** (+`basecolor.jpg`, regenerable

@@ -10,9 +10,9 @@ tube. With my awe for mathematics and a technical skillset, I thought the next
 logical step would be to design in software, then use a CNC router to cut each
 plywood piece.
 
-[**Walk through the showroom →**](https://sean-mcconnachie.github.io/sculptures/)
+[**Walk through the showroom →**](https://sculptures.jmcc.nz/)
 
-[![Three golden-spiral studies placed in a scanned room](docs/screenshots/showroom-01.jpg)](https://sean-mcconnachie.github.io/sculptures/)
+[![Three golden-spiral studies placed in a scanned room](docs/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/)
 
 Using this approach, it is also possible to optimize the arrangement of parts
 to minimize waste (although this particular example, at this scale, has some
@@ -137,7 +137,7 @@ An interactive 3-D viewer that places the sculpture GLBs inside a gaussian-splat
 scan of a real room, so a client can walk the space and rearrange the pieces
 (move / rotate / scale gizmos, absolute transform fields, layout export).
 
-**Live viewer (installable PWA):** <https://sean-mcconnachie.github.io/sculptures/>
+**Live viewer (installable PWA):** <https://sculptures.jmcc.nz/>
 
 | | |
 |---|---|
@@ -152,7 +152,7 @@ Build it yourself (room scans in SOG format, e.g. from
 # one self-contained HTML file (works from file://, email, anywhere):
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --glb b.glb -o showroom.html
 
-# or a multi-file installable PWA site (this repo's docs/ = the GitHub Page):
+# or a multi-file installable PWA site (this repo's docs/ = https://sculptures.jmcc.nz):
 uv run python -m sculpture.showroom --splat scan/ --glb a.glb --site docs \
     --layout placements.json --title "Golden spiral studies"
 ```
