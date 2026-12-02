@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16140f">
+<meta name="description" content="An AI proposes art made purely by computer; another AI judges the proposals head to head. Elo ratings decide, and the winners are built.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="preload" href="../fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  window.goatcounter = { path: function (p) { return location.host + p } }
+</script>
+<script data-goatcounter="https://stats.jmcc.nz/count" async src="https://stats.jmcc.nz/count.js"></script>
+<title>Art arena · sculptures.jmcc.nz</title>
+<style>
+/* Shared by every page of sculptures.jmcc.nz. Tokens come from the showroom's own
+   palette (sculpture/viewer/template.html): warm ink, paper, amber, plywood. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../fonts/space-grotesk-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --ink: #16140f;
+  --ink-2: #1d1a14;
+  --ink-3: #26221a;
+  --paper: #ece5d6;
+  --muted: #99917f;
+  --accent: #d9a441;
+  --accent-soft: rgba(217, 164, 65, 0.16);
+  --line: rgba(236, 229, 214, 0.14);
+  --ply-face: #e3cfa6;
+  --ply-edge: #a5793f;
+  --silver: #c9c6bd;
+  --bronze: #c08552;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@view-transition { navigation: auto; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper);
+  font: 16px/1.55 var(--body);
+}
+a { color: inherit; }
+::selection { background: var(--accent); color: var(--ink); }
+
+/* Film grain + a soft amber light that follows the pointer (set --mx/--my from JS). */
+.atmos { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.atmos::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 20%), rgba(217, 164, 65, 0.09), transparent 60%),
+              radial-gradient(900px circle at 10% 110%, rgba(165, 121, 63, 0.10), transparent 60%);
+}
+.atmos::after {
+  content: ""; position: absolute; inset: -50%; opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+/* Top bar */
+.top {
+  position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; padding-block: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.mark {
+  font: 500 14px/1 var(--mono); letter-spacing: 0.02em; color: var(--paper); text-decoration: none;
+}
+.mark span { color: var(--muted); }
+
+/* Project tabs */
+.jm-nav {
+  display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(24, 22, 17, 0.78); border: 1px solid var(--line);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font: 500 13px/1 var(--display); letter-spacing: 0.01em;
+}
+.jm-tab {
+  display: inline-flex; align-items: center; gap: 7px; color: #cfc6b4; text-decoration: none;
+  padding: 9px 15px; border-radius: 999px; transition: background 0.2s, color 0.2s; white-space: nowrap;
+}
+.jm-tab svg { width: 13px; height: 13px; flex: none; }
+.jm-tab:hover { color: var(--paper); background: rgba(236, 229, 214, 0.08); }
+.jm-tab[aria-current="page"] { color: var(--ink); background: var(--accent); }
+.jm-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .atmos::after { animation: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Layout: a walk-through exhibition of the finished pieces at the top, then the story of
+   how they won, one storyboard per iteration (tab), then the full record. */
+.arena { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; padding-block: 0 72px; }
+.arena > * { min-width: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; width: 100%;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.eyebrow { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: clamp(38px, 5.6vw, 68px); line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; }
+h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; }
+
+/* ---------------- exhibition ---------------- */
+.ex-head { display: flex; justify-content: space-between; align-items: end; gap: 12px 24px; flex-wrap: wrap; padding-block: 4px 18px; }
+.ex-head p { color: var(--muted); font-size: 14px; max-width: 52ch; }
+.g-stage {
+  position: relative; height: clamp(440px, 72vh, 760px); overflow: hidden; outline: none;
+  perspective: 1000px; perspective-origin: 50% 38%; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(110% 70% at 50% 0%, #2d261c 0%, #1a1611 55%, #0f0d0a 100%);
+  border-block: 1px solid var(--line);
+}
+.g-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.g-wall {
+  position: absolute; inset: 0 0 30% 0; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 50% 30%, rgba(255, 232, 190, 0.07), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 220px);
+}
+.g-floor {
+  position: absolute; left: -80%; right: -80%; bottom: -2%; height: 64%; pointer-events: none;
+  transform-origin: 50% 100%; transform: rotateX(78deg);
+  background:
+    linear-gradient(180deg, rgba(15, 13, 10, 1) 0%, rgba(15, 13, 10, 0.2) 45%, rgba(15, 13, 10, 0) 100%),
+    repeating-linear-gradient(90deg, #3a2e21 0 138px, #241c14 138px 141px, #45372a 141px 279px, #2a2017 279px 282px);
+  transition: background-position 1s cubic-bezier(.45, 0, .25, 1);
+}
+.g-world { position: absolute; inset: 0; transform-style: preserve-3d; }
+.g-art {
+  position: absolute; left: 50%; top: 9%; margin: 0; cursor: pointer; transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(.6, .04, .25, 1), opacity .8s, filter .8s;
+  filter: brightness(0.5) saturate(0.75);
+}
+.g-art.is-current { filter: none; cursor: zoom-in; }
+.g-art::before {    /* the spotlight on the wall */
+  content: ""; position: absolute; left: 50%; top: -38%; width: 190%; height: 175%; transform: translate(-50%, 0) translateZ(-2px);
+  background: radial-gradient(48% 50% at 50% 34%, rgba(255, 230, 185, 0.20), rgba(255, 230, 185, 0.05) 55%, transparent 72%);
+  pointer-events: none; opacity: 0.35; transition: opacity .8s;
+}
+.g-art.is-current::before { opacity: 1; }
+.g-frame {
+  position: relative; display: block; width: 100%; height: 100%; padding: 4.2%; border-radius: 3px;
+  background: linear-gradient(135deg, #ecdcb9, #d7bf8f 45%, #e8d6b0 70%, #cdb07c);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 0 0 1px rgba(60, 40, 15, 0.6), 0 34px 60px -18px rgba(0, 0, 0, 0.8);
+  -webkit-box-reflect: below 22px linear-gradient(transparent 76%, rgba(255, 255, 255, 0.09));
+}
+.g-frame::after {   /* the plywood edge: thin laminations on the frame's inner lip */
+  content: ""; position: absolute; inset: 3.4%; pointer-events: none; border-radius: 1px;
+  box-shadow: 0 0 0 2px #9c7440, 0 0 0 3px #e9d7b0, 0 0 0 4px #9c7440;
+}
+.g-frame img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111; }
+.g-pending {
+  display: grid; place-items: center; width: 100%; height: 100%; text-align: center; padding: 10%;
+  background: linear-gradient(110deg, #1d1914 30%, #2a241b 50%, #1d1914 70%); background-size: 220% 100%;
+  animation: shimmer 2.4s linear infinite; color: var(--muted); font: 500 13px/1.4 var(--mono);
+}
+.g-pending b { display: block; color: var(--paper); font: 600 17px/1.25 var(--display); margin-bottom: 8px; }
+@keyframes shimmer { to { background-position: -120% 0; } }
+.g-plaque {
+  position: absolute; left: 50%; bottom: -15%; transform: translate(-50%, 0); white-space: nowrap;
+  font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: rgba(236, 229, 214, 0.55);
+}
+.g-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid rgba(236, 229, 214, 0.25); background: rgba(22, 20, 15, 0.6); color: var(--paper);
+  display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.g-nav svg { width: 22px; height: 22px; }
+.g-nav:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.g-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.g-nav[disabled] { opacity: 0.3; cursor: default; }
+.g-prev { left: max(16px, env(safe-area-inset-left, 0px)); }
+.g-next { right: max(16px, env(safe-area-inset-right, 0px)); }
+.g-hud {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; gap: 14px; align-items: center;
+  font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap;
+}
+.g-hud b { color: var(--paper); font-weight: 500; }
+.g-dots { display: flex; gap: 6px; }
+.g-dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: rgba(236, 229, 214, 0.25); cursor: pointer; }
+.g-dots button.on { background: var(--accent); }
+.g-dots button.gap { margin-left: 8px; }
+.g-label { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 48px; padding-block: 26px 0; }
+.g-label .g-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; }
+.chip { font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chip.medal { color: var(--ink); background: var(--medal, var(--accent)); border-color: transparent; }
+.g-title h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; }
+.g-title .from { margin-top: 10px; color: var(--muted); font-size: 14px; }
+.g-statement { color: #d9d0bd; font: 400 16px/1.65 var(--body); display: grid; gap: 12px; max-width: 62ch; }
+.g-statement .sig { color: var(--muted); font: 12px/1.4 var(--mono); }
+.g-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; align-content: start; }
+.g-facts dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.g-facts dd { margin: 6px 0 0; font: 600 18px/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.g-facts dd small { display: block; font: 13px/1.4 var(--body); color: #cfc6b4; font-weight: 400; }
+.g-more { grid-column: 1 / -1; justify-self: start; font: 600 14px/1 var(--display); color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(217, 164, 65, 0.4); padding-bottom: 4px; }
+.g-more:hover { border-color: var(--accent); }
+.g-label-in { display: contents; }
+.g-label.fade > * { animation: lab .6s cubic-bezier(.2, .8, .2, 1); }
+@keyframes lab { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+dialog.lightbox { padding: 0; border: 0; background: transparent; max-width: min(96vw, 96vh); max-height: 96vh; }
+dialog.lightbox::backdrop { background: rgba(10, 9, 7, 0.92); }
+dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; cursor: zoom-out; }
+
+/* ---------------- intro + tabs ---------------- */
+.intro { display: grid; gap: 18px; }
+.lede { max-width: 66ch; color: #cfc6b4; font-size: clamp(15px, 1.5vw, 18px); }
+.loop { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.loop li { counter-increment: s; display: flex; align-items: center; gap: 8px; padding: 9px 13px 9px 10px; border-radius: 999px;
+  background: rgba(236, 229, 214, 0.05); border: 1px solid var(--line); font: 500 13px/1.2 var(--display); }
+.loop li::before { content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font: 600 11px/1 var(--mono); }
+.loop li small { color: var(--muted); font: 11px/1 var(--mono); }
+.tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: rgba(22, 20, 15, 0.86);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-top: 10px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; white-space: nowrap; appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer;
+  padding: 12px 4px 14px; margin-right: 22px; font: 600 15px/1.2 var(--display); text-align: left; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab span { display: block; font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--muted); margin-bottom: 6px; }
+.tab[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--accent); }
+.tab[aria-selected="true"] span { color: var(--accent); }
+.tab:hover { color: var(--paper); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+#panel { display: grid; gap: 28px; min-height: 50vh; }
+#panel[aria-busy="true"] { opacity: 0.4; transition: opacity .2s; }
+
+/* ---------------- storyboard ---------------- */
+.sb-intro { display: grid; gap: 12px; padding-top: 28px; }
+.sb-intro blockquote { margin: 0; font: 400 clamp(17px, 1.8vw, 20px)/1.5 var(--display); border-left: 2px solid var(--accent); padding-left: 18px; max-width: 70ch; }
+.sb-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 12px/1.4 var(--mono); color: var(--muted); }
+.sb-stats b { color: var(--paper); font-weight: 600; }
+.frame {
+  position: relative; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 18px 36px;
+  padding: 26px; border-radius: 18px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(236, 229, 214, 0.035), rgba(236, 229, 214, 0.01));
+}
+.frame::after {  /* storyboard connector to the next frame */
+  content: ""; position: absolute; left: 50%; bottom: -29px; width: 1px; height: 28px; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px);
+}
+.frame:last-of-type::after { display: none; }
+.frame-text { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.frame-no { font: 500 11px/1 var(--mono); letter-spacing: 0.16em; color: var(--accent); }
+.frame-text p { color: #cfc6b4; font-size: 14.5px; }
+.frame-fig { min-width: 0; display: grid; gap: 14px; }
+.frame-fig .scroll { overflow-x: auto; }
+.sb-svg { display: block; width: 100%; height: auto; }
+.sb-svg text { font-family: var(--body); fill: var(--paper); }
+.sb-svg .mono { font-family: var(--mono); }
+.sb-svg .disp { font-family: var(--display); }
+.sb-svg .muted { fill: var(--muted); }
+.quotes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.quotes li { padding: 12px 14px; border-radius: 10px; background: rgba(22, 20, 15, 0.6); border: 1px solid var(--line); font-size: 13.5px; color: #d3cab8; }
+.quotes li b { display: block; font: 500 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.lists h3 { font-size: 15px; }
+.lists ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 7px; color: #d3cab8; font-size: 13.5px; }
+.advice { font: 400 14.5px/1.6 var(--body); color: #d9d0bd; border-left: 2px solid var(--accent); padding-left: 16px; }
+.path-card { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 22px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(22, 20, 15, 0.5); }
+.path-card + .path-card { margin-top: 14px; }
+.path-art { position: relative; }
+.path-art img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 30px -16px rgba(0, 0, 0, 0.8); }
+.path-art .g-pending { aspect-ratio: 1; border-radius: 4px; }
+.path-body { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.path-body > *, .frame-fig > *, .frame-text > * { min-width: 0; }
+.path-body > p { font-size: 14px; color: #cfc6b4; }
+.frame, .path-card { scroll-margin-top: 96px; }
+.path-body h3 { font-size: 21px; }
+.path-body .from { color: var(--muted); font-size: 13px; }
+.steps { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.steps figure { margin: 0; flex: none; width: 128px; display: grid; gap: 6px; align-content: start; }
+.steps img { width: 128px; height: 128px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+.steps figcaption { font: 11px/1.35 var(--mono); color: var(--muted); }
+.excerpt { color: #d9d0bd; font-size: 14px; font-style: italic; }
+
+/* ---------------- appendix ---------------- */
+details.appx { border-top: 1px solid var(--line); padding: 16px 0; }
+details.appx > summary { cursor: pointer; font: 600 18px/1.3 var(--display); }
+details.appx > summary small { color: var(--muted); font: 12px var(--mono); margin-left: 8px; }
+.board-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; margin-top: 14px; }
+.board { width: 100%; border-collapse: collapse; font-size: 14px; }
+.board th { text-align: left; font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.board td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.board tr:last-child td { border-bottom: 0; }
+.board .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.board .t b { font-family: var(--display); font-weight: 600; }
+.board .t small { display: block; color: var(--muted); font: 11.5px/1.4 var(--mono); margin-top: 3px; }
+.match { display: grid; gap: 5px; padding: 12px 0 12px 14px; border-left: 2px solid var(--line); margin: 12px 0 0 4px; font-size: 13.5px; }
+.match .v { font-family: var(--display); font-weight: 600; }
+.match .v .m { font: 11px var(--mono); color: var(--accent); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.08em; }
+.match .c { color: var(--muted); }
+.match .d { color: #cfc6b4; font-style: italic; }
+.empty { padding: 48px 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; color: var(--muted); }
+.empty b { display: block; color: var(--paper); font: 600 20px/1.3 var(--display); margin-bottom: 6px; }
+
+@media (max-width: 900px) {
+  .frame { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .g-label { grid-template-columns: minmax(0, 1fr); }
+  .path-card { grid-template-columns: minmax(0, 1fr); }
+  .path-art { max-width: 320px; }
+}
+@media (max-width: 560px) {
+  .g-nav { width: 44px; height: 44px; }
+  .g-hud .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-art, .g-floor { transition: none; }
+  .g-pending { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="atmos" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="../">sculptures<span>.jmcc.nz</span></a>
+  <nav class="jm-nav" aria-label="Projects"><a class="jm-tab" data-key="projects" href="../"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Projects</a><a class="jm-tab" data-key="showroom" href="../showroom/">Showroom</a><a class="jm-tab" data-key="arena" href="../arena/" aria-current="page">Art arena</a></nav>
+</header>
+<main class="arena">
+  <section aria-labelledby="ex-title">
+    <div class="wrap ex-head">
+      <div><p class="eyebrow">02 · Experiment · the exhibition</p><h1 id="ex-title">Art arena</h1></div>
+      <p>The winners of two AI tournaments, built and hung. Walk the room with ← →, swipe, or the arrows; click a piece to see it full size.</p>
+    </div>
+    <div class="g-stage" id="g-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Exhibition of the winning pieces">
+      <div class="g-wall"></div>
+      <div class="g-floor" id="g-floor"></div>
+      <div class="g-world" id="g-world"></div>
+      <button class="g-nav g-prev" id="g-prev" aria-label="Previous piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="g-nav g-next" id="g-next" aria-label="Next piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="g-hud"><span><b id="g-count">01</b> / <span id="g-total">06</span></span><span class="g-dots" id="g-dots"></span><span class="hint">← → to walk</span></div>
+    </div>
+    <div class="wrap"><div class="g-label" id="g-label" aria-live="polite"></div></div>
+    <dialog class="lightbox" id="lightbox" aria-label="Full-size view"><img alt="" id="lightbox-img"></dialog>
+  </section>
+
+  <section class="wrap intro" aria-labelledby="how">
+    <p class="eyebrow">How the pieces got here</p>
+    <h2 id="how">One AI proposes. Another judges. Elo decides.</h2>
+    <p class="lede">Each iteration is a tournament over written proposals for a static image, computed from nothing
+      on one fixed 1024 × 1024 canvas. The judge compares two proposals at a time, blind, against that iteration's
+      rubric, and every verdict moves Elo ratings, as in Google's AI co-scientist. The leaders breed new ideas
+      that have to fight their way up; the finalists debate in both orders. Then the top three were handed to AI
+      artists, one each, to build as well as they could, and each wrote its own artist's statement.</p>
+    <ol class="loop" aria-label="How a tournament runs">
+      <li>Brainstorm <small>20 ideas</small></li><li>Review <small>revise once</small></li>
+      <li>Swiss rounds <small>Elo from 1200</small></li><li>Meta-review</li><li>Evolve <small>leaders breed</small></li>
+      <li>More rounds</li><li>Finals <small>debates, both orders</small></li><li>Built <small>one AI artist per winner</small></li>
+    </ol>
+  </section>
+
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Iterations" id="tabs"></div>
+    <section id="panel" role="tabpanel" tabindex="-1"></section>
+  </div>
+</main>
+
+<script>window.ARENA = {"configs": [{"config": "vanilla", "label": "Vanilla", "iteration": 1, "summary": "An open brief: any subject, any technique.", "available": true}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "summary": "Pieces built on a philosophical idea, real mathematical structure and a natural phenomenon.", "available": true}], "gallery": [{"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 1, "id": "p26", "title": "One Day, Burned Seven Times", "proposal_title": "One Day, Burned Seven Times", "statement": "Nothing in this picture was photographed or drawn. It is a sun-print computed minute by minute for a day that never happened: 21 June at latitude 51.5\u00b0 north, from half past four in the morning to half past seven at night, with eight glass marbles resting on a sheet of cyanotype paper.\n\nWherever a marble's shadow lingered the paper stayed pale, so each one left a ghost that opens towards the north. Seven of the marbles were clear, and each worked as a burning glass, gathering the sun into a point that crept across the paper as the day turned. Where that point was hot enough the paper toasted, then charred, and in the sharpest hours it burned through.\n\nA sphere resting on paper focuses light the same way at any size, so the seven burns are one curve at seven scales: the path a sundial's shadow tip takes in midsummer. Every one of them breaks in the same three places, because three clouds crossed the sun, two before noon and one after. The milk-glass marble in the middle burned nothing. The marble at the upper left was moved at 13:35, and its afternoon burn steps sideways onto a second, fainter ghost.\n\nA single ball lens was traced once for every minute of the day, and its shadow and its focus were left to pile up as exposure and heat. Read backwards, the sheet gives up one day of weather and one interruption.", "has_statement": true, "image": "media/vanilla/p26/art.webp", "elo": 1304.238176623306, "record": "7\u20130\u20131", "lineage": "Bred from \u201cEvent 4471\u201d (combine, with \u201cCyanotype: Marbles, Thread and Key\u201d)", "summary": "A unit ball lens (n = 1.52) is ray-traced at every minute of a midsummer day, and its shadow and focus maps are rescaled onto eight marbles, so seven burned sundial arches at seven scales share three cloud gaps, a milk-glass marble burns nothing and one marble jumps at 13:35. To answer the judge's worries I enlarged the six smaller marbles by 20% so the matched gaps read on every arch, took the burn threshold from the traced table at 31\u00b0 so the strokes stay slender, and rendered the char on a log-dose scale with fibre-ragged edges and burn-through only along the hottest focus line. The paper, coating, dry-brush edges and granulation are all written out in code, with no borrowed recipe.", "iterations": 8, "render_seconds": 9.3}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 2, "id": "p15", "title": "Cyanotype: Marbles, Thread and Key", "proposal_title": "Cyanotype: Marbles, Thread and Key", "statement": "Lay a glass marble on cyanotype paper in the sun and ask what its shadow looks like. You expect a white disc. The paper records a white disc with a burnt heart. The marble is a lens: it gathers the light that should have fallen across its shadow and pours it into one place, where the iron salts are exposed dozens of times over until they darken and bronze. A transparent thing does not cast a shadow so much as move the light it stands in.\n\nThe milk-glass marble at the bottom of the group is the control. It is almost as large as the biggest clear one and leaves only an ordinary white shadow. The comparison between the two makes the whole argument, without a caption.\n\nNone of this is painted on as an effect. A calibration pass chose the sun's elevation so that each marble's circle of least confusion falls on the paper. About three and a half million rays are traced through the six clear spheres, refracted in and out, weighted for reflection losses and deposited where they land. The same small sun disc softens everything else, so you can read height from the print. The thread is sharp where it lies flat and slides away into a soft band where it arches. The key's bit touches the paper and stays crisp, while its bow drifts and blurs where it rests on the tangled end of the thread.\n\nThe blue is Prussian blue. The white is paper the light never reached.", "has_statement": true, "image": "media/vanilla/p15/art.webp", "elo": 1300.362388684756, "record": "9\u20132\u20131", "lineage": "Proposed in the first brainstorm", "summary": "A ray-traced cyanotype photogram: six clear marbles act as ball lenses and burn bronzed, over-exposed cores into their own pale shadows, while a milk-glass control leaves a plain one. A thread lifts into soft displaced arches and ends in a tangle under a key, all on brushed Prussian blue over cold-press paper. To answer the judge, the marbles are 25% larger and set higher, so the largest core is about 40 px across and the clear-versus-milk contrast still reads at 256 px. The thread now crosses the formerly empty upper left and joins all three groups. The key geometry is fixed (bow at u=232, 278 px overall) and given thickness, and one sun disc softens every object according to its height.", "iterations": 18, "render_seconds": 23.2}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 3, "id": "p17", "title": "Miura-ori, Half-Folded, Under a Window", "proposal_title": "Miura-ori, Half-Folded, Under a Window", "statement": "One square of paper, one crease pattern, and every stage of folding at once. Along the top and left margins the Miura-ori is only remembered: faint scored lines, and a pencil tick wherever a crease meets the edge. Toward the far corner the same pattern closes to 63 degrees, and the sheet draws itself in, as real Miura-ori does. Every vertex is placed by the fold kinematics at its own angle, so the paper shrinks in plan exactly where it folds.\n\nThen the window. A transom is horizontal, so the sheet of sunlight it cuts is tilted, and its shadow slides toward the sun wherever the paper rises. On the flat margin it is ruler-straight. Across the folds it breaks into a zigzag whose teeth grow from a few pixels to about thirty as the folding deepens: a light-section scanner reading the relief. The mullion is vertical. Its sheet of light contains the line of sight, so seen from above its shadow cannot bend, and it crosses the deepest folds as straight as it crosses the flat paper. One shadow measures the sheet and the other does not, and the difference between the two is the measurement.\n\nEverything is computed per pixel in one frame: a height field of creased paper, a low sun with a real disc, violet skylight, light bounced between facing facets, the cast shadow of the folded corner on the walnut, and a table grown from rings and pores. Apart from the pencil and a faint tint along the creases, nothing is painted.", "has_statement": true, "image": "media/vanilla/p17/art.webp", "elo": 1272.464945810707, "record": "7\u20132\u20133", "lineage": "Proposed in the first brainstorm", "summary": "A pre-creased square of cream paper on walnut, flat on its top and left margins and folded to 63 degrees at the far corner, rendered per pixel at 2x. To answer 'only a corrugation, fudged contraction', every vertex is placed with true Miura-ori (Schenk-Guest) cell kinematics, so the corner contracts physically. To answer 'CG still life', I added crease micro-relief with correct mountain and valley assignment, hand-folding error, paper cockle and lifted corners, contact-hardening sun shadows, interreflection between facing facets, and a fuller walnut model. The window is physically a wall window: the oblique transom's shadow zigzags by up to about 30 px over the folds, while the vertical mullion's shadow stays straight.", "iterations": 11, "render_seconds": 17.8}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 1, "id": "p11", "title": "Only You Wear the Halo", "proposal_title": "Only You Wear the Halo", "statement": "You stand on a ridge with the low sun at your back, and the fog below has taken your shadow. Small coloured rings hang around its head: the glory. Far out runs a pale white ring, the fogbow. Both are centred on the one point that lies exactly opposite the sun from your eye, which is the shadow of your eye.\n\nYour companion stands on the rock to the left, waving at their own spectre. You can see their shadow too, a pale ghost leaning in towards yours, but it has no rings. Their glory is centred on their eye, and it is not in this picture. They cannot see yours either. Even the darkness depends on where you stand. You look straight down the length of your own shadow, so it is the darkest thing in the fog. Theirs you see only from the side, and it is thin. From where they stand, it is the other way round.\n\nNothing here is painted on. The rings come from an exact Mie calculation for water droplets about four and a half microns across, summed over 320 sizes and 32 wavelengths of a 4600 K sun. The shadows are volumes cast along the sunlight, and they lose their dark cores exactly where the sun's own disc says they must. The ridge you both stand on throws its shadow into the fog as well, and your giant stands on it.\n\nThe halo is exact, physical and computable, and yet it belongs to exactly one point of view.", "has_statement": true, "image": "media/philosophy-maths-nature/p11/art.webp", "elo": 1313.8339874386775, "record": "10\u20132", "lineage": "Proposed in the first brainstorm", "summary": "An exact polydisperse Mie table (water, a = 4.5 um, v = 0.02, 320 radii x 32 wavelengths, solar disc, 4600 K) lights a ray-marched fog bank, giving a four-ring glory and a 36 degree fogbow. Bodies, ridge and promontory cast volumetric shadows along the sunlight, with the penumbra of the limb-darkened solar disc. Answering the critiques: droplet size was the stated knob, and 4.5 um gives a glory about 260 px across with a fogbow 1.8 times as bright as its surroundings. I measured that the companion's column was invisible at the proposal's 5 m offset, so they stand 2.4 m from the sun line and their shadow reads as an honest, unpainted ghost. The companion is a sphere-traced figure with cloth, sheen and occlusion, not Pillow capsules.", "iterations": 30, "render_seconds": 37.0}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 2, "id": "p24", "title": "Double Exposure: The Future of a Mote", "proposal_title": "Double Exposure: The Future of a Mote", "statement": "A lamp shines down through glass whose thickness wanders at random. The light gathers into branching filaments. This is branched flow, the same effect seen in electrons crossing a semiconductor, in laser light in soap films and in tsunamis over the seabed. Down the page is time.\n\nThe picture is two exposures on one plate, one printed amber and one azure. Both use the same lamp and the same glass, except that in one a single mote, the vermilion speck, has been added near the lamp. Every ray that never touches the mote is identical in both worlds to the last bit, so it prints white. Colour can appear only inside the mote's future.\n\nWhen I built it, I found what one judge had suspected. A smooth beam barely notices the mote. Twin rays fly apart exponentially, but each one slides along the same folded sheet of light, so the branches stay where the glass puts them. The pattern stays predictable even where no single path is. So the lamp here also throws a comb of hair-fine pencils, light that keeps its own identity. Those threads run white for hundreds of pixels, then fringe, double and finally part into two different tangles.\n\nThe idea that came out is, I think, more honest than the one I started with. Chaos does not scramble the shape of the world. It scrambles which light goes where. Laplace's demon could still draw every branch. It could not tell you which thread you are following.", "has_statement": true, "image": "media/philosophy-maths-nature/p24/art.webp", "elo": 1280.3146883636682, "record": "5\u20130\u20133", "lineage": "Bred from \u201cThe Cone of Ignorance (Misregistration)\u201d (diverge)", "summary": "A paraxial ray-optics simulation of branched flow (symplectic Euler, Lyapunov length measured at 161 rows and set through the eps^(2/3) law) run as an exact twin experiment. Rays that never enter the mote's disc are asserted bit-identical in both worlds, the mote's strength is calibrated in float64 from the linear twin separation, and the two worlds are exposed amber and azure so that agreement prints white. Testing the judge's objection showed it was right: in a smooth beam the twins slide along the same caustic network and the colour almost vanishes. The lamp therefore also emits a comb of 400 fine pencils, whose threads visibly fringe, double and part (median twin separation 1.1 px at row 550, 3 px at 700, 12 px at 850 and 30 px at the bottom; 48% of lit pixels in the plume band are coloured, and thumbnail chroma is 0.088).", "iterations": 19, "render_seconds": 33.8}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 3, "id": "p16", "title": "Castles in the Air", "proposal_title": "Castles in the Air", "statement": "Nothing in this picture is drawn as a mirage. There is a ridge of layered rock with a lighthouse at its end, 22 km away, and a small coaster 34 km away, below the horizon. Between them and an eye 6 m above a 2 \u00b0C sea lies a layer of air nine kelvin warmer, forty metres up. Every pixel is a ray traced through that air over the curved earth, and the image is whatever the rays bring back.\n\nWhat they bring back is a castle. Where the map from viewing angle to height folds back on itself, one stratum becomes three: upright, upside down, upright. Follow the pale chalk bed and its dark shale cap. Low on the wall the cap sits above the chalk, higher up it sits below, and at the top it is above again. The lamp is three beads in one vertical line. Where a notch in the ridge dips below the lower fold, the two upper copies shrink to a point and vanish together, and that column is seen only once. Folds make images in pairs, so a height is seen an odd number of times; in a few columns it is five.\n\nThe ship cannot be seen at all, except upside down, hanging from a mirage of the sea.\n\nNone of this is false. The towers are an exact account of the air's temperature, not of the island. Perception here is a mapping, not a copy: the thing itself never appears, and yet its appearance obeys a law you can check by counting.", "has_statement": true, "image": "media/philosophy-maths-nature/p16/art.webp", "elo": 1264.536221358355, "record": "8\u20134", "lineage": "Proposed in the first brainstorm", "summary": "A ray-traced Fata Morgana: 192 azimuth bins by 2048 rows of leapfrog rays through a sigmoid inversion over a curved earth, auto-framed by a pilot trace that bisects \u0394T (it settles at 9.05 K) until the lower fold sits at 24 m, then composited by range with Jacobian band-limited strata and a footprint-filtered, self-occluding wave field for the sea. To answer the judge, the frame is 1:1 in angle (no anamorphic stretch), the island's crest is built around the two computed fold heights so towers, pinching spires and once-seen columns are guaranteed rather than hoped for, and the lamp sits between the folds so all three beads show. The ship is placed beyond the horizon, where the physics really does invert it, and sea/no-sea edges use a signed clearance so nothing is smeared or staircased by the bin interpolation.", "iterations": 28, "render_seconds": 25}]};</script>
+<script>
+(function () {
+  "use strict";
+  var IDX = window.ARENA || { configs: [], gallery: [] };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var MEDALS = ["#d9a441", "#c9c6bd", "#c08552"];
+  var cache = {};
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function ev(name, title) { var gc = window.goatcounter; if (gc && gc.count) gc.count({ path: "sculptures/" + name, title: title, event: true }); }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function paras(t) { return String(t || "").split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p.trim()) + "</p>"; }).join(""); }
+
+  // ======================= the exhibition =======================
+  var G = IDX.gallery || [];
+  var stage = document.getElementById("g-stage"), world = document.getElementById("g-world");
+  var floor = document.getElementById("g-floor"), label = document.getElementById("g-label");
+  var cur = 0, floorX = 0, frames = [], dims = { S: 300, step: 340 };
+  document.getElementById("g-total").textContent = pad2(G.length);
+  var dots = document.getElementById("g-dots");
+
+  G.forEach(function (p, i) {
+    var f = document.createElement("figure");
+    f.className = "g-art"; f.dataset.i = i;
+    f.innerHTML = '<span class="g-frame">' + (p.image ?
+      '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" width="1024" height="1024" decoding="async"' + (i > 2 ? ' loading="lazy"' : "") + ">" :
+      '<span class="g-pending"><span><b>' + esc(p.title) + "</b>being made by its artist…</span></span>") +
+      '</span><figcaption class="g-plaque">' + pad2(p.iteration) + " · NO. " + p.rank + "</figcaption>";
+    f.addEventListener("click", function () { if (+f.dataset.i === cur) zoom(); else go(+f.dataset.i); });
+    world.appendChild(f); frames.push(f);
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "Go to " + p.title);
+    if (i > 0 && G[i - 1].config !== p.config) b.className = "gap";
+    b.addEventListener("click", function () { go(i); });
+    dots.appendChild(b);
+  });
+
+  function measure() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    var S = Math.min(h * 0.6, w * (w < 640 ? 0.62 : 0.36), 560);
+    dims = { S: S, step: S * (w < 640 ? 1.12 : 1.22) };
+  }
+  function layout() {
+    frames.forEach(function (f, i) {
+      var o = i - cur, a = Math.abs(o);
+      var x = o * dims.step, z = -a * dims.S * 0.62, r = Math.max(-58, Math.min(58, -o * 42));
+      f.style.width = dims.S + "px"; f.style.height = dims.S + "px";
+      f.style.transform = "translate(-50%, 0) translate3d(" + x.toFixed(1) + "px, 0, " + z.toFixed(1) + "px) rotateY(" + r + "deg)";
+      f.style.opacity = a > 2.6 ? 0 : 1;
+      f.classList.toggle("is-current", o === 0);
+      f.setAttribute("aria-hidden", o === 0 ? "false" : "true");
+    });
+    Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle("on", i === cur); d.setAttribute("aria-current", i === cur ? "true" : "false"); });
+    document.getElementById("g-count").textContent = pad2(cur + 1);
+    document.getElementById("g-prev").disabled = cur === 0;
+    document.getElementById("g-next").disabled = cur === G.length - 1;
+  }
+  function renderLabel() {
+    var p = G[cur]; if (!p) { label.innerHTML = ""; return; }
+    var built = p.iterations ? p.iterations + " iterations" + (p.render_seconds ? " · renders in " + Math.round(p.render_seconds) + " s" : "") : "not built yet";
+    label.innerHTML =
+      '<div class="g-meta"><span class="chip">Iteration ' + pad2(p.iteration) + " · " + esc(p.label) + '</span><span class="chip medal" style="--medal:' + MEDALS[p.rank - 1] + '">No. ' + p.rank + "</span></div>" +
+      '<div class="g-title"><h2>' + esc(p.title) + "</h2>" + (p.proposal_title && p.proposal_title !== p.title ? '<p class="from">Proposed as “' + esc(p.proposal_title) + "”</p>" : "") +
+      '<div class="g-statement" style="margin-top:18px">' + paras(p.statement) + '<p class="sig">' + (p.has_statement ? "— the artist’s statement" : "— from the winning proposal; the artist’s statement arrives with the piece") + "</p></div></div>" +
+      '<dl class="g-facts"><div><dt>Elo</dt><dd>' + Math.round(p.elo) + "</dd></div><div><dt>Record</dt><dd>" + esc(p.record) + "</dd></div>" +
+      "<div><dt>Built in</dt><dd>" + esc(built) + "</dd></div><div><dt>Lineage</dt><dd><small>" + esc(p.lineage) + "</small></dd></div>" +
+      '<div style="grid-column:1/-1"><dt>Medium</dt><dd><small>Python, numpy, Pillow · computed from nothing · 1024 × 1024 px</small></dd></div></dl>' +
+      '<a class="g-more" href="#' + esc(p.config) + '" data-config="' + esc(p.config) + '" data-id="' + esc(p.id) + '">How it won ↓</a>';
+    if (!reduce) { label.classList.remove("fade"); void label.offsetWidth; label.classList.add("fade"); }
+    label.querySelector(".g-more").addEventListener("click", function (e) {
+      e.preventDefault(); select(this.dataset.config, true, "path-" + this.dataset.id);
+    });
+  }
+  function go(i) {
+    i = Math.max(0, Math.min(G.length - 1, i));
+    if (i === cur) return;
+    var dir = i > cur ? 1 : -1;
+    cur = i;
+    if (!reduce && world.animate) {
+      world.animate([
+        { transform: "translateZ(0) rotateY(0deg) translateY(0)" },
+        { transform: "translateZ(" + (-dims.S * 0.32) + "px) rotateY(" + (dir * 5) + "deg) translateY(-5px)", offset: 0.42 },
+        { transform: "translateZ(0) rotateY(0deg) translateY(0)" }
+      ], { duration: 1000, easing: "cubic-bezier(.45,0,.25,1)" });
+    }
+    floorX -= dir * dims.step * 0.7;
+    floor.style.backgroundPosition = "0 0, " + floorX.toFixed(0) + "px 0";
+    layout(); renderLabel();
+  }
+  function zoom() {
+    var p = G[cur]; if (!p || !p.image) return;
+    var dlg = document.getElementById("lightbox"), img = document.getElementById("lightbox-img");
+    img.src = p.image; img.alt = p.title;
+    if (dlg.showModal) dlg.showModal(); else window.open(p.image, "_blank");
+  }
+  document.getElementById("lightbox").addEventListener("click", function () { this.close(); });
+  document.getElementById("g-prev").addEventListener("click", function () { go(cur - 1); });
+  document.getElementById("g-next").addEventListener("click", function () { go(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    var a = document.activeElement;
+    if (a && a.closest && (a.closest("[role=tablist]") || a.closest("tr.row") || /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+    var r = stage.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;   // only while the room is on screen
+    if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); }
+    else if (e.key === "Enter" && a === stage) zoom();
+  });
+  var sx = null;
+  stage.addEventListener("pointerdown", function (e) { sx = e.clientX; });
+  stage.addEventListener("pointerup", function (e) {
+    if (sx === null) return; var dx = e.clientX - sx; sx = null;
+    if (Math.abs(dx) > 45) go(cur + (dx < 0 ? 1 : -1));
+  });
+  if (G.length) { measure(); layout(); renderLabel(); }
+  else { stage.innerHTML = '<div class="empty" style="margin:15vh auto;max-width:520px"><b>The exhibition opens when the tournaments finish.</b>The winning proposals are being built.</div>'; }
+  window.addEventListener("resize", function () { measure(); layout(); });
+
+  // ======================= tabs + storyboard =======================
+  var tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
+  IDX.configs.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "tab"; b.setAttribute("role", "tab"); b.id = "tab-" + c.config;
+    b.setAttribute("aria-controls", "panel"); b.dataset.config = c.config;
+    b.innerHTML = "<span>ITERATION " + pad2(c.iteration) + "</span>" + esc(c.label);
+    b.addEventListener("click", function () { select(c.config, true); });
+    tabs.appendChild(b);
+  });
+  tabs.addEventListener("keydown", function (e) {
+    var all = Array.prototype.slice.call(tabs.children), i = all.indexOf(document.activeElement);
+    if (i < 0) return;
+    var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : null;
+    if (j === null) return;
+    e.preventDefault(); j = (j + all.length) % all.length; all[j].focus(); select(all[j].dataset.config, true);
+  });
+
+  function select(name, user, scrollTo) {
+    var c = IDX.configs.filter(function (x) { return x.config === name; })[0] || IDX.configs[0];
+    if (!c) return;
+    Array.prototype.forEach.call(tabs.children, function (b) {
+      var on = b.dataset.config === c.config; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
+    });
+    panel.setAttribute("aria-labelledby", "tab-" + c.config);
+    if (user) { history.replaceState(null, "", "#" + c.config); ev("arena-config-" + c.config, "Arena: " + c.label); }
+    if (!c.available) { panel.innerHTML = '<div class="empty" style="margin-top:28px"><b>Iteration ' + pad2(c.iteration) + " has not run yet.</b>" + esc(c.summary) + "</div>"; return; }
+    panel.setAttribute("aria-busy", "true");
+    (cache[c.config] ? Promise.resolve(cache[c.config]) : fetch("data/" + c.config + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
+      .then(function (d) {
+        cache[c.config] = d; panel.innerHTML = story(d); wire(d); panel.removeAttribute("aria-busy");
+        if (scrollTo) { var el = document.getElementById(scrollTo); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+      })
+      .catch(function () { panel.innerHTML = '<div class="empty"><b>Could not load this iteration.</b>Check your connection and reload.</div>'; panel.removeAttribute("aria-busy"); });
+  }
+
+  // ---------- helpers over one run ----------
+  function T(d, id) { var e = d.entries[id]; return e ? (e.built && e.built.title) || e.proposal.title : id; }
+  function PT(d, id) { return d.entries[id] ? d.entries[id].proposal.title : id; }
+  function rec(e) { return e.wins + "–" + e.losses + (e.draws ? "–" + e.draws : ""); }
+  function lineage(d, e) {
+    if (!e.parent) return "Proposed in the first brainstorm";
+    return "Bred from “" + PT(d, e.parent) + "” (" + e.strategy + (e.rival ? ", with “" + PT(d, e.rival) + "”" : "") + ")";
+  }
+  function wrap(s, n) {   // greedy word wrap into lines of at most n characters
+    var words = String(s || "").split(/\s+/), lines = [], line = "";
+    words.forEach(function (w) { if ((line + " " + w).trim().length > n && line) { lines.push(line); line = w; } else line = (line + " " + w).trim(); });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function textLines(x, y, lines, lh, cls, extra) {
+    return '<text x="' + x + '" y="' + y + '" class="' + (cls || "") + '" ' + (extra || "") + ">" +
+      lines.map(function (l, i) { return '<tspan x="' + x + '" dy="' + (i ? lh : 0) + '">' + esc(l) + "</tspan>"; }).join("") + "</text>";
+  }
+  function clip(lines, k) { if (lines.length <= k) return lines; var out = lines.slice(0, k); out[k - 1] = out[k - 1].replace(/\s*\S*$/, "") + "…"; return out; }
+  function topSet(d) {   // the winners and everything they came from
+    var fam = {};
+    d.top.forEach(function (id, i) {
+      fam[id] = { color: MEDALS[i], self: true };
+      var e = d.entries[id];
+      [e.parent, e.rival].forEach(function (a) { if (a && !fam[a]) fam[a] = { color: MEDALS[i], self: false }; });
+    });
+    return fam;
+  }
+  function snapshots(d) {   // Elo of everyone after each phase
+    var E = d.entries, elo = {}, out = [], last = null, kids = false;
+    Object.keys(E).forEach(function (id) { if (E[id].generation === 0 && E[id].status === "ok") elo[id] = 1200; });
+    function snap(ph) { out.push({ phase: ph, elo: JSON.parse(JSON.stringify(elo)) }); }
+    snap("start");
+    d.matches.forEach(function (m) {
+      if (m.phase !== last) {
+        if (last) snap(last);
+        last = m.phase;
+        if (!kids && /^evo/.test(m.phase)) {
+          kids = true; Object.keys(E).forEach(function (id) { if (E[id].generation > 0 && E[id].status === "ok" && elo[id] == null) elo[id] = 1200; });
+          snap("evolve");
+        }
+      }
+      elo[m.a] = m.elo_after[m.a]; elo[m.b] = m.elo_after[m.b];
+    });
+    if (last) snap(last);
+    return out;
+  }
+  function ranks(s) { return Object.keys(s.elo).sort(function (a, b) { return s.elo[b] - s.elo[a] || (a < b ? -1 : 1); }); }
+  function colName(ph) {
+    return { start: "Start", evolve: "Bred", finals: "Finals" }[ph] || ph.replace("evo-round-", "E").replace("round-", "R");
+  }
+
+  // ---------- frames ----------
+  function frame(n, title, text, fig, id) {
+    return '<article class="frame"' + (id ? ' id="' + id + '"' : "") + '><div class="frame-text"><span class="frame-no">FRAME ' + pad2(n) + "</span><h3>" +
+      esc(title) + "</h3>" + text + '</div><div class="frame-fig">' + fig + "</div></article>";
+  }
+  function svg(w, h, inner, alt) { return '<svg class="sb-svg" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(alt) + '">' + inner + "</svg>"; }
+
+  function ideasFig(d, fam) {
+    var ids = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation === 0; });
+    var cols = 4, W = 760, gap = 10, cw = (W - gap * (cols - 1)) / cols, ch = 66, rows = Math.ceil(ids.length / cols);
+    var fin = {}; d.matches.forEach(function (m) { if (m.phase === "finals") { fin[m.a] = 1; fin[m.b] = 1; } });
+    var s = "";
+    ids.forEach(function (id, i) {
+      var x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), f = fam[id];
+      var stroke = f ? f.color : fin[id] ? "rgba(217,164,65,.45)" : "rgba(236,229,214,.12)";
+      var fill = f && f.self ? "rgba(217,164,65,.10)" : "rgba(236,229,214,.035)";
+      s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (f ? 2 : 1) + '"' + (f && !f.self ? ' stroke-dasharray="5 4"' : "") + "/>";
+      s += '<text x="' + (x + 12) + '" y="' + (y + 19) + '" class="mono muted" font-size="10.5">' + esc(id) + (fin[id] ? " · finalist" : "") + "</text>";
+      s += textLines(x + 12, y + 37, clip(wrap(PT(d, id), 25), 2), 15, "disp", 'font-size="12.5" font-weight="600"' + (f || fin[id] ? "" : ' fill-opacity=".72"'));
+    });
+    return svg(W, rows * (ch + gap), s, "The " + ids.length + " first proposals");
+  }
+
+  function reviewFig(d) {
+    var rev = Object.keys(d.entries).filter(function (id) { return d.entries[id].history && d.entries[id].history.length; });
+    var W = 760, rh = 48, s = "", show = rev.slice(0, 10), bx = 470, bw = 210;
+    function avg(r) { return r ? (r.novelty + r.aesthetic_potential + r.feasibility + r.specificity + r.fit) / 5 : 0; }
+    s += '<text x="' + bx + '" y="10" class="mono muted" font-size="10.5">average review score, before → after</text>';
+    show.forEach(function (id, i) {
+      var e = d.entries[id], h = e.history[0], y = 26 + i * rh;
+      var before = avg(h.review), after = avg(e.review), renamed = h.proposal.title !== e.proposal.title;
+      s += textLines(0, y + 14, clip(wrap(e.proposal.title, 52), 1), 14, "disp", 'font-size="13" font-weight="600"');
+      s += '<text x="0" y="' + (y + 32) + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(renamed ? "renamed from “" + h.proposal.title + "”" : id + " · same title, sharper spec", 66), 1)[0]) + "</text>";
+      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
+      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + (before / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="rgba(236,229,214,.32)"/>';
+      s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
+      if (e.review) s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + (after / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="#d9a441"/>';
+      s += '<text x="' + W + '" y="' + (y + 20) + '" text-anchor="end" class="mono" font-size="11"><tspan fill-opacity=".55">' + before.toFixed(1) + " → </tspan>" + (e.review ? after.toFixed(1) : "–") + "</text>";
+    });
+    return svg(W, 26 + Math.max(1, show.length) * rh, s, rev.length + " proposals revised after review");
+  }
+
+  function bumpFig(d, snaps, fam, focusKids) {
+    if (snaps.length < 2) return "";
+    var ids = {}; snaps.forEach(function (s) { Object.keys(s.elo).forEach(function (id) { ids[id] = 1; }); });
+    var n = Object.keys(ids).length, rh = Math.max(15, Math.min(22, 440 / n));
+    var L = 28, R = 250, W = 760, top = 34, H = top + n * rh + 10, cw = (W - L - R) / (snaps.length - 1);
+    var rk = snaps.map(ranks), s = "";
+    snaps.forEach(function (sn, c) {
+      var x = L + c * cw;
+      s += '<line x1="' + x + '" x2="' + x + '" y1="' + (top - 8) + '" y2="' + (H - 6) + '" stroke="rgba(236,229,214,.07)"/>';
+      s += '<text x="' + x + '" y="14" text-anchor="middle" class="mono muted" font-size="11">' + esc(colName(sn.phase)) + "</text>";
+    });
+    function y(r) { return top + r * rh + rh / 2; }
+    var order = Object.keys(ids).sort(function (a, b) { return (fam[a] ? 1 : 0) - (fam[b] ? 1 : 0); });
+    order.forEach(function (id) {
+      var pts = [];
+      rk.forEach(function (r, c) { var k = r.indexOf(id); if (k >= 0) pts.push([L + c * cw, y(k)]); });
+      if (!pts.length) return;
+      var p = "M" + pts[0][0] + " " + pts[0][1];
+      for (var i = 1; i < pts.length; i++) { var mx = (pts[i - 1][0] + pts[i][0]) / 2; p += " C" + mx + " " + pts[i - 1][1] + " " + mx + " " + pts[i][1] + " " + pts[i][0] + " " + pts[i][1]; }
+      var f = fam[id], kid = d.entries[id].generation > 0;
+      var col = f ? f.color : (focusKids && kid ? "rgba(236,229,214,.55)" : "rgba(236,229,214,.16)");
+      s += '<path d="' + p + '" fill="none" stroke="' + col + '" stroke-width="' + (f ? (f.self ? 3 : 2) : 1.3) + '"' + (kid || (f && !f.self) ? ' stroke-dasharray="6 4"' : "") + "><title>" + esc(T(d, id)) + "</title></path>";
+      var lp = pts[pts.length - 1];
+      s += '<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="' + (f ? 4 : 2.5) + '" fill="' + col + '"/>';
+    });
+    var last = rk[rk.length - 1], lastS = snaps[snaps.length - 1];
+    last.forEach(function (id, k) {
+      var f = fam[id];
+      s += '<text x="' + (W - R + 12) + '" y="' + (y(k) + 4) + '" font-size="11.5" ' + (f ? 'font-weight="600" fill="' + f.color + '"' : 'fill-opacity=".55"') + ">" +
+        esc(clip(wrap(T(d, id), 30), 1)[0]) + '<tspan class="mono" fill-opacity=".6" font-size="10"> ' + Math.round(lastS.elo[id]) + "</tspan></text>";
+    });
+    return '<div class="scroll">' + svg(W, H, s, "Ranks after each round") + "</div>";
+  }
+
+  function upsets(d, phases) {
+    return phases.map(function (ph) {
+      var best = null;
+      d.matches.forEach(function (m) {
+        if (m.phase !== ph || !m.winner) return;
+        var w = m.winner, l = w === m.a ? m.b : m.a, gain = m.elo_after[w] - m.elo_before[w];
+        var upset = m.elo_before[w] < m.elo_before[l];
+        var score = gain + (upset ? 100 : 0);
+        if (!best || score > best.score) best = { score: score, w: w, l: l, upset: upset, m: m };
+      });
+      if (!best) return "";
+      var v = best.m.verdicts.filter(function (v) { return v.winner === best.w; })[0] || best.m.verdicts[0];
+      return "<li><b>" + esc(colName(ph)) + (best.upset ? " · upset" : " · biggest win") + "</b>“" + esc(PT(d, best.w)) + "” beat “" + esc(PT(d, best.l)) + "” (" + esc(v.margin) + "). " + esc(v.reason) + "</li>";
+    }).join("");
+  }
+
+  function breedFig(d, fam) {
+    var kids = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation > 0; });
+    if (!kids.length) return "";
+    var parents = []; kids.forEach(function (k) { var p = d.entries[k].parent; if (parents.indexOf(p) < 0) parents.push(p); });
+    var W = 760, bw = 280, bh = 58, gap = 14, H = Math.max(parents.length, kids.length) * (bh + gap);
+    var rank = {}; d.ranking.forEach(function (id, i) { rank[id] = i + 1; });
+    var py = {}, s = "";
+    function box(x, y, id, sub, f) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="10" fill="rgba(236,229,214,.04)" stroke="' + (f ? f.color : "rgba(236,229,214,.14)") + '" stroke-width="' + (f ? 2 : 1) + '"/>' +
+        textLines(x + 12, y + 22, clip(wrap(T(d, id), 34), 1), 14, "disp", 'font-size="12.5" font-weight="600"') +
+        '<text x="' + (x + 12) + '" y="' + (y + 42) + '" class="mono muted" font-size="10.5">' + esc(sub) + "</text>";
+    }
+    parents.forEach(function (p, i) { var y = i * (bh + gap); py[p] = y + bh / 2; s += box(0, y, p, p + " · parent · final #" + rank[p], fam[p]); });
+    kids.forEach(function (k, i) {
+      var e = d.entries[k], y = i * (bh + gap), cy = y + bh / 2, x1 = bw, x2 = W - bw;
+      s += '<path d="M' + x1 + " " + py[e.parent] + " C" + (x1 + 90) + " " + py[e.parent] + " " + (x2 - 90) + " " + cy + " " + x2 + " " + cy + '" fill="none" stroke="' + (fam[k] ? fam[k].color : "rgba(236,229,214,.3)") + '" stroke-width="1.6"/>';
+      if (e.rival && py[e.rival] != null) s += '<path d="M' + x1 + " " + py[e.rival] + " C" + (x1 + 90) + " " + py[e.rival] + " " + (x2 - 90) + " " + cy + " " + x2 + " " + cy + '" fill="none" stroke="rgba(236,229,214,.25)" stroke-width="1.2" stroke-dasharray="4 4"/>';
+      s += '<text x="' + (W / 2) + '" y="' + (cy - 6) + '" text-anchor="middle" class="mono" font-size="10.5" fill="#d9a441">' + esc(e.strategy) + "</text>";
+      s += box(x2, y, k, k + " · child · final #" + (rank[k] || "–"), fam[k]);
+    });
+    return '<div class="scroll">' + svg(W, H, s, "Leaders and the children they bred") + "</div>";
+  }
+
+  function finalsFig(d, fam) {
+    var F = d.matches.filter(function (m) { return m.phase === "finals"; });
+    if (!F.length) return "";
+    var ids = []; F.forEach(function (m) { [m.a, m.b].forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); }); });
+    var score = {}; ids.forEach(function (x) { score[x] = 0; });
+    F.forEach(function (m) { score[m.a] += m.score_a; score[m.b] += 1 - m.score_a; });
+    ids.sort(function (a, b) { return d.ranking.indexOf(a) - d.ranking.indexOf(b); });
+    var n = ids.length, lw = 270, c = 62, W = lw + n * c + 80, top = 30, H = top + n * c + 6, s = "";
+    ids.forEach(function (id, i) {
+      s += '<text x="' + (lw + i * c + c / 2) + '" y="16" text-anchor="middle" class="mono muted" font-size="11">' + (i + 1) + "</text>";
+      var y = top + i * c, f = fam[id];
+      s += '<text x="0" y="' + (y + c / 2 - 4) + '" class="mono" font-size="11" fill="' + (f ? f.color : "#99917f") + '">' + (i + 1) + "</text>";
+      s += textLines(22, y + c / 2 - 4, clip(wrap(T(d, id), 34), 2), 14, "disp", 'font-size="12.5" font-weight="600"');
+      s += '<text x="' + (lw + n * c + 16) + '" y="' + (y + c / 2 + 4) + '" class="mono" font-size="13" fill="' + (f ? f.color : "#ece5d6") + '">' + score[id].toFixed(1) + "</text>";
+      ids.forEach(function (jd, j) {
+        var x = lw + j * c, cx = x + c / 2, cy = y + c / 2;
+        s += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (c - 6) + '" height="' + (c - 6) + '" rx="8" fill="' + (i === j ? "transparent" : "rgba(236,229,214,.035)") + '"/>';
+        if (i === j) return;
+        var m = F.filter(function (mm) { return (mm.a === id && mm.b === jd) || (mm.a === jd && mm.b === id); })[0];
+        if (!m) return;
+        m.verdicts.forEach(function (v, k) {
+          var won = v.winner === id;
+          s += '<circle cx="' + (cx - 9 + k * 18) + '" cy="' + cy + '" r="7" fill="' + (won ? "#d9a441" : "rgba(236,229,214,.14)") + '"><title>' +
+            esc(PT(d, v.first) + " shown first: " + PT(d, v.winner) + " won (" + v.margin + ")") + "</title></circle>";
+        });
+      });
+    });
+    s += '<text x="' + (lw + n * c + 16) + '" y="16" class="mono muted" font-size="11">pts</text>';
+    return '<div class="scroll">' + svg(W, H, s, "Finals round robin, each pair judged twice") + "</div>";
+  }
+
+  function spark(h, color) {
+    var w = 300, hh = 46, lo = Math.min.apply(null, h) - 8, hi = Math.max.apply(null, h) + 8;
+    var pts = h.map(function (v, i) { return [(i / Math.max(1, h.length - 1)) * (w - 6) + 3, hh - 4 - (v - lo) / (hi - lo) * (hh - 8)]; });
+    var p = pts.map(function (q, i) { return (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("");
+    var e = pts[pts.length - 1];
+    return '<svg class="sb-svg" viewBox="0 0 ' + w + " " + hh + '" preserveAspectRatio="none" style="height:46px" aria-hidden="true"><path d="' + p + " L" + e[0].toFixed(1) + " " + hh + " L3 " + hh + 'Z" fill="' + color + '" fill-opacity=".12"/><path d="' + p + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="3.2" fill="' + color + '"/></svg>';
+  }
+  function pathFig(d, id, i) {
+    var e = d.entries[id], b = e.built || {}, color = MEDALS[i];
+    var h = [1200]; d.matches.forEach(function (m) { if (m.a === id || m.b === id) h.push(m.elo_after[id]); });
+    var q = null;
+    d.matches.forEach(function (m) { m.verdicts.forEach(function (v) { if ((v.first === id || v.second === id) && v.winner === id && (!q || m.phase === "finals")) q = { v: v, m: m }; }); });
+    var stagesN = ["Proposed", "Reviewed", "Swiss rounds", "Finals", "Built"];
+    if (e.parent) stagesN[0] = "Bred (" + e.strategy + ")";
+    var W = 760, s = '<line x1="20" x2="' + (W - 20) + '" y1="22" y2="22" stroke="rgba(236,229,214,.18)"/>';
+    var r = e.review, inF = d.matches.some(function (m) { return m.phase === "finals" && (m.a === id || m.b === id); });
+    var subs = [e.parent ? "from " + PT(d, e.parent) : "brainstorm", r ? "novelty " + r.novelty + " · feasibility " + r.feasibility : "–",
+      rec(e) + " overall", inF ? "debated, both orders" : "–", b.iterations ? b.iterations + " iterations" : "not yet"];
+    stagesN.forEach(function (st, k) {
+      var x = 20 + k * (W - 40) / (stagesN.length - 1), done = k < 4 || b.image;
+      s += '<circle cx="' + x + '" cy="22" r="8" fill="' + (done ? color : "#1d1a14") + '" stroke="' + color + '" stroke-width="2"/>';
+      s += '<text x="' + x + '" y="52" text-anchor="' + (k === 0 ? "start" : k === stagesN.length - 1 ? "end" : "middle") + '" class="disp" font-size="12.5" font-weight="600">' + esc(st) + "</text>";
+      s += '<text x="' + x + '" y="70" text-anchor="' + (k === 0 ? "start" : k === stagesN.length - 1 ? "end" : "middle") + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(subs[k], 26), 1)[0]) + "</text>";
+    });
+    var steps = (b.steps || []).map(function (st) { return '<figure><img src="' + esc(st.image) + '" alt="' + esc(st.caption) + '" loading="lazy"><figcaption>' + esc(st.caption) + "</figcaption></figure>"; }).join("");
+    var stmt = b.statement ? wrap(b.statement, 9999)[0] : "";
+    var words = stmt.split(/\s+/);
+    return '<div class="path-card" id="path-' + esc(id) + '"><div class="path-art">' +
+      (b.image ? '<img src="' + esc(b.image) + '" alt="' + esc(T(d, id)) + '" loading="lazy" width="1024" height="1024">' : '<div class="g-pending"><span><b>' + esc(T(d, id)) + "</b>being made…</span></div>") +
+      '</div><div class="path-body"><span class="chip medal" style="--medal:' + color + ';justify-self:start">No. ' + (i + 1) + " · Elo " + Math.round(e.elo) + "</span><h3>" + esc(T(d, id)) + "</h3>" +
+      (b.title && b.title !== e.proposal.title ? '<p class="from">Proposed as “' + esc(e.proposal.title) + "”</p>" : "") +
+      '<div class="scroll">' + svg(W, 80, s, "The path of " + T(d, id)) + "</div>" + spark(h, color) +
+      (q ? '<ul class="quotes"><li><b>The judge, ' + esc(q.m.phase) + "</b>" + esc(q.v.critique[id]) + "</li></ul>" : "") +
+      (steps ? '<div><p class="frame-no" style="margin-bottom:8px">THE ARTIST AT WORK</p><div class="steps">' + steps + "</div></div>" : "") +
+      (b.summary ? "<p>" + esc(b.summary) + "</p>" : "") +
+      (stmt ? '<p class="excerpt">“' + esc(words.slice(0, 55).join(" ")) + (words.length > 55 ? "…" : "") + "” — the artist</p>" : "") +
+      "</div></div>";
+  }
+
+  function story(d) {
+    var fam = topSet(d), snaps = snapshots(d), out = [], n = 0;
+    var gen0 = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation === 0; }).length;
+    var kids = Object.keys(d.entries).length - gen0;
+    var verdicts = d.matches.reduce(function (s, m) { return s + m.verdicts.length; }, 0);
+    var revised = Object.keys(d.entries).filter(function (id) { return (d.entries[id].history || []).length; }).length;
+    var total = d.rubric.reduce(function (s, c) { return s + c.weight; }, 0) || 1;
+    out.push('<div class="sb-intro"><p class="eyebrow">The story of iteration ' + pad2(d.iteration) + "</p><h2>" + esc(d.label) + "</h2><blockquote>" + esc(d.focus) + "</blockquote>" +
+      '<div class="sb-stats"><span><b>' + gen0 + "</b> ideas</span><span><b>" + kids + "</b> bred</span><span><b>" + verdicts + "</b> verdicts</span><span><b>" +
+      (d.cost && d.cost.sessions || "–") + "</b> AI sessions</span><span><b>$" + (d.cost && d.cost.total_usd != null ? d.cost.total_usd.toFixed(2) : "–") + "</b> tournament cost (OpenTelemetry)</span>" +
+      "<span>Rubric: " + d.rubric.map(function (c) { return esc(c.name) + " " + Math.round(100 * c.weight / total) + "%"; }).join(" · ") + "</span></div></div>");
+
+    out.push(frame(++n, gen0 + " ideas on paper",
+      "<p>The artist AI wrote " + gen0 + " proposals in one go: a concept, the finished image described in words, and how to compute it. Outlined in gold, silver and bronze: the eventual winners and the ideas they were bred from (dashed).</p>",
+      ideasFig(d, fam)));
+    if (revised) out.push(frame(++n, "The reviewer’s red pen",
+      "<p>A reviewer scored every proposal for novelty, aesthetic potential, feasibility, specificity and fit, and sent " + revised + " of them back for one revision. Bars: average review score before and after.</p>",
+      reviewFig(d)));
+    var swiss = snaps.filter(function (s) { return s.phase === "start" || /^round-/.test(s.phase); });
+    var rounds = swiss.slice(1).map(function (s) { return s.phase; });
+    out.push(frame(++n, "Swiss rounds: the field sorts itself",
+      "<p>Each round, every proposal met the nearest-rated opponent it had not met yet, and the blind judge picked a winner. Lines show each proposal’s rank after each round.</p>",
+      bumpFig(d, swiss, fam, false) + '<ul class="quotes">' + upsets(d, rounds) + "</ul>"));
+    if (d.meta_review) {
+      var mr = d.meta_review;
+      out.push(frame(++n, "What the judge was rewarding",
+        "<p>A meta-reviewer read every verdict so far and turned the judge’s habits into advice for the next generation.</p>",
+        '<div class="lists"><div><h3>Rewarded</h3><ul>' + mr.rewards.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+        "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div></div><p class="advice">' + esc(mr.advice) + "</p>"));
+    }
+    var bf = breedFig(d, fam);
+    if (bf) out.push(frame(++n, "The leaders breed",
+      "<p>Each leader bred one child with a strategy: refine its weaknesses, combine with a rival (dashed), simplify, or diverge somewhere unexpected. The children entered at 1200 and had to fight their way up.</p>", bf));
+    var evo = snaps.filter(function (s) { return s.phase === "evolve" || /^evo-round-/.test(s.phase) || s.phase === "finals"; });
+    if (evo.length > 1) out.push(frame(++n, "Children against parents",
+      "<p>Three more rounds, children paired first. Dashed lines are the bred entries.</p>",
+      bumpFig(d, evo, fam, true) + '<ul class="quotes">' + upsets(d, evo.slice(1).map(function (s) { return s.phase; }).filter(function (p) { return p !== "finals"; })) + "</ul>"));
+    var ff = finalsFig(d, fam);
+    if (ff) {
+      var deb = null;
+      d.matches.forEach(function (m) { if (m.phase === "finals" && (m.a === d.top[0] || m.b === d.top[0])) m.verdicts.forEach(function (v) { if (v.debate && (!deb || v.winner === d.top[0])) deb = v; }); });
+      out.push(frame(++n, "Finals: debate, then decide",
+        "<p>The top six played everyone, each pair judged twice with the order swapped, after a simulated debate between advocates. Gold dot: the row’s piece won that verdict; a split pair is a draw.</p>",
+        ff + (deb ? '<ul class="quotes"><li><b>The decisive debate</b>' + esc(deb.debate) + "</li></ul>" : "")));
+    }
+    out.push(frame(++n, "From proposal to picture",
+      "<p>The top three were each handed to an AI artist with no budget limit, to build as well as it could: write the code, render it in the sandbox, look, and revise. Each wrote its own statement.</p>",
+      d.top.map(function (id, i) { return pathFig(d, id, i); }).join("")));
+
+    out.push('<details class="appx"><summary>Full leaderboard<small>' + d.ranking.length + ' entries</small></summary><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th></tr></thead><tbody>' +
+      d.ranking.map(function (id, i) { var e = d.entries[id]; return '<tr><td class="num">' + (i + 1) + '</td><td class="t"><b>' + esc(e.proposal.title) + "</b><small>" + esc(id + " · " + lineage(d, e)) + '</small></td><td class="num">' + Math.round(e.elo) + '</td><td class="num">' + rec(e) + "</td></tr>"; }).join("") +
+      "</tbody></table></div></details>");
+    var phases = []; d.matches.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
+    out.push('<details class="appx"><summary>Every verdict<small>' + verdicts + " judgements</small></summary>" + phases.map(function (ph) {
+      return "<h3 style=\"margin-top:16px\">" + esc(ph) + "</h3>" + d.matches.filter(function (m) { return m.phase === ph; }).map(function (m) {
+        var head = m.winner ? "“" + esc(PT(d, m.winner)) + "” beat “" + esc(PT(d, m.winner === m.a ? m.b : m.a)) + "”" : "“" + esc(PT(d, m.a)) + "” and “" + esc(PT(d, m.b)) + "” split the verdicts";
+        return '<div class="match"><div class="v">' + head + '<span class="m">' + m.verdicts.map(function (v) { return esc(v.margin); }).join(" / ") + "</span></div>" +
+          m.verdicts.map(function (v) { return "<div>" + esc(v.reason) + "</div>" + (v.debate ? '<div class="d">' + esc(v.debate) + "</div>" : "") +
+            '<div class="c"><b>' + esc(PT(d, v.first)) + ":</b> " + esc(v.critique[v.first]) + '</div><div class="c"><b>' + esc(PT(d, v.second)) + ":</b> " + esc(v.critique[v.second]) + "</div>"; }).join("") + "</div>";
+      }).join("");
+    }).join("") + "</details>");
+    return out.join("");
+  }
+  function wire() {}
+
+  var initial = (location.hash || "").slice(1);
+  var firstAvailable = IDX.configs.filter(function (c) { return c.available; })[0];
+  select(IDX.configs.some(function (c) { return c.config === initial; }) ? initial : (firstAvailable || IDX.configs[0] || {}).config, false);
+  window.addEventListener("hashchange", function () { select(location.hash.slice(1), false); });
+})();
+</script>
+</body>
+</html>

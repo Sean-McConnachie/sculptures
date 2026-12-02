@@ -1,0 +1,25 @@
+{
+  "title": "Double Exposure: The Future of a Mote",
+  "statement": "A lamp shines down through glass whose thickness wanders at random. The light gathers into branching filaments. This is branched flow, the same effect seen in electrons crossing a semiconductor, in laser light in soap films and in tsunamis over the seabed. Down the page is time.\n\nThe picture is two exposures on one plate, one printed amber and one azure. Both use the same lamp and the same glass, except that in one a single mote, the vermilion speck, has been added near the lamp. Every ray that never touches the mote is identical in both worlds to the last bit, so it prints white. Colour can appear only inside the mote's future.\n\nWhen I built it, I found what one judge had suspected. A smooth beam barely notices the mote. Twin rays fly apart exponentially, but each one slides along the same folded sheet of light, so the branches stay where the glass puts them. The pattern stays predictable even where no single path is. So the lamp here also throws a comb of hair-fine pencils, light that keeps its own identity. Those threads run white for hundreds of pixels, then fringe, double and finally part into two different tangles.\n\nThe idea that came out is, I think, more honest than the one I started with. Chaos does not scramble the shape of the world. It scrambles which light goes where. Laplace's demon could still draw every branch. It could not tell you which thread you are following.",
+  "summary": "A paraxial ray-optics simulation of branched flow (symplectic Euler, Lyapunov length measured at 161 rows and set through the eps^(2/3) law) run as an exact twin experiment. Rays that never enter the mote's disc are asserted bit-identical in both worlds, the mote's strength is calibrated in float64 from the linear twin separation, and the two worlds are exposed amber and azure so that agreement prints white. Testing the judge's objection showed it was right: in a smooth beam the twins slide along the same caustic network and the colour almost vanishes. The lamp therefore also emits a comb of 400 fine pencils, whose threads visibly fringe, double and part (median twin separation 1.1 px at row 550, 3 px at 700, 12 px at 850 and 30 px at the bottom; 48% of lit pixels in the plume band are coloured, and thumbnail chroma is 0.088).",
+  "iterations": 19,
+  "render_seconds": 33.8,
+  "steps": [
+    {
+      "file": "steps/step-1.webp",
+      "caption": "First render of the module: the twin is exact and the branches are real, but the parting plume is a faint sliver at the fan's left edge."
+    },
+    {
+      "file": "steps/step-2.webp",
+      "caption": "The proposal's amber and azure, with each thread of the comb rebuilt from a bundle of 32 rays: the parting shows clearly now, but the glass is too fine-grained and the threads part too early."
+    },
+    {
+      "file": "steps/step-3.webp",
+      "caption": "Control: the same twin with the smooth beam alone. The mote's future is almost invisible, because the branches belong to the glass, not to the light."
+    },
+    {
+      "file": "steps/step-4.webp",
+      "caption": "Final: coarser glass, the lamp auto-aimed, the mote moved into the fan, and veil and comb balanced so the white fan carries one late, warm-and-cool plume."
+    }
+  ]
+}

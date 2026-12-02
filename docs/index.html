@@ -2,356 +2,554 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16140f">
+<meta name="description" content="Equation-defined plywood sculptures in a walkable 3-D room, and an AI art tournament ranked by Elo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   window.goatcounter = { path: function (p) { return location.host + p } }
 </script>
 <script data-goatcounter="https://stats.jmcc.nz/count" async src="https://stats.jmcc.nz/count.js"></script>
-<title>Golden spiral studies</title>
+<title>Projects · sculptures.jmcc.nz</title>
+<style>
+/* Shared by every page of sculptures.jmcc.nz. Tokens come from the showroom's own
+   palette (sculpture/viewer/template.html): warm ink, paper, amber, plywood. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("fonts/space-grotesk-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  --ink: #16140f;
+  --ink-2: #1d1a14;
+  --ink-3: #26221a;
+  --paper: #ece5d6;
+  --muted: #99917f;
+  --accent: #d9a441;
+  --accent-soft: rgba(217, 164, 65, 0.16);
+  --line: rgba(236, 229, 214, 0.14);
+  --ply-face: #e3cfa6;
+  --ply-edge: #a5793f;
+  --silver: #c9c6bd;
+  --bronze: #c08552;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@view-transition { navigation: auto; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper);
+  font: 16px/1.55 var(--body);
+}
+a { color: inherit; }
+::selection { background: var(--accent); color: var(--ink); }
+
+/* Film grain + a soft amber light that follows the pointer (set --mx/--my from JS). */
+.atmos { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.atmos::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(600px circle at var(--mx, 70%) var(--my, 20%), rgba(217, 164, 65, 0.09), transparent 60%),
+              radial-gradient(900px circle at 10% 110%, rgba(165, 121, 63, 0.10), transparent 60%);
+}
+.atmos::after {
+  content: ""; position: absolute; inset: -50%; opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+/* Top bar */
+.top {
+  position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; padding-block: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.mark {
+  font: 500 14px/1 var(--mono); letter-spacing: 0.02em; color: var(--paper); text-decoration: none;
+}
+.mark span { color: var(--muted); }
+
+/* Project tabs */
+.jm-nav {
+  display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(24, 22, 17, 0.78); border: 1px solid var(--line);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font: 500 13px/1 var(--display); letter-spacing: 0.01em;
+}
+.jm-tab {
+  display: inline-flex; align-items: center; gap: 7px; color: #cfc6b4; text-decoration: none;
+  padding: 9px 15px; border-radius: 999px; transition: background 0.2s, color 0.2s; white-space: nowrap;
+}
+.jm-tab svg { width: 13px; height: 13px; flex: none; }
+.jm-tab:hover { color: var(--paper); background: rgba(236, 229, 214, 0.08); }
+.jm-tab[aria-current="page"] { color: var(--ink); background: var(--accent); }
+.jm-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .atmos::after { animation: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Layout: an intro over two big project cards (stacked on phones); each card is a live
+   preview with its label laid over the bottom. */
+.picker {
+  position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; display: grid; gap: clamp(24px, 3.2vw, 40px);
+  padding-block: clamp(4px, 2vh, 24px) 56px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.intro { display: grid; gap: 12px; max-width: 980px; }
+.eyebrow {
+  margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+}
+.headline {
+  margin: 0; font: 600 clamp(36px, 5.4vw, 68px)/0.98 var(--display); letter-spacing: -0.035em; text-wrap: balance;
+}
+.headline .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.06em; }
+.headline .w > span {
+  display: inline-block; transform: translateY(105%); animation: rise 0.9s cubic-bezier(.2, .8, .2, 1) forwards;
+  animation-delay: calc(var(--i) * 80ms + 120ms);
+}
+.headline em { font-style: normal; color: var(--accent); }
+@keyframes rise { to { transform: none; } }
+.lede { margin: 0; max-width: 60ch; color: #c9c0ad; font-size: clamp(15px, 1.6vw, 18px); opacity: 0; animation: fade 0.8s 0.55s forwards; }
+@keyframes fade { to { opacity: 1; } }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); perspective: 1400px; }
+.card {
+  --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%;
+  position: relative; display: block; min-width: 0; border-radius: 22px; overflow: hidden;
+  text-decoration: none; color: var(--paper); background: var(--ink-2); border: 1px solid var(--line);
+  height: clamp(420px, calc(100vh - 400px), 580px);
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0); transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(.2, .8, .2, 1), opacity 0.4s, border-color 0.3s, box-shadow 0.5s;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  opacity: 0; animation: card-in 0.9s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(0.35s + var(--n) * 0.12s);
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(28px) scale(0.98); } to { opacity: 1; transform: none; } }
+.card.tilting { transition: transform 0.08s linear, opacity 0.4s, border-color 0.3s, box-shadow 0.5s; }
+.card:hover, .card:focus-visible { border-color: rgba(217, 164, 65, 0.55); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(217, 164, 65, 0.25); }
+.card:focus-visible { outline: none; }
+.cards:has(.card:hover) .card:not(:hover), .cards:has(.card:focus-visible) .card:not(:focus-visible) { opacity: 0.55; }
+.card-media { position: absolute; inset: 0; }
+.card-backdrop {
+  position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; opacity: 0.22; filter: saturate(0.7) blur(1px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-2%, -1%); } }
+.card-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.card-backdrop.art-a, .card-backdrop.art-b { opacity: 0; filter: saturate(0.85); transition: opacity 1.6s ease; animation-duration: 40s; }
+.card-backdrop.art-a.on, .card-backdrop.art-b.on { opacity: 0.3; }
+.card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 20, 15, 0) 38%, rgba(22, 20, 15, 0.82) 72%, rgba(22, 20, 15, 0.97)); }
+.card-glare {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(500px circle at var(--gx) var(--gy), rgba(255, 236, 200, 0.13), transparent 45%);
+  mix-blend-mode: screen;
+}
+.card:hover .card-glare { opacity: 1; }
+.card-body {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 12px; padding: clamp(20px, 3vw, 32px);
+  transform: translateZ(40px);
+}
+.card-num { font: 500 12px/1 var(--mono); letter-spacing: 0.14em; color: var(--accent); }
+.card-title { margin: 0; font: 600 clamp(32px, 4vw, 48px)/1 var(--display); letter-spacing: -0.03em; }
+.card-desc { margin: 0; max-width: 46ch; color: #d3cab8; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+.chips li {
+  font: 500 11.5px/1 var(--mono); color: var(--paper); padding: 7px 10px; border-radius: 999px;
+  background: rgba(236, 229, 214, 0.07); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.card-cta {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; width: max-content;
+  font: 600 14px/1 var(--display); color: var(--ink); background: var(--paper); padding: 12px 16px 12px 18px; border-radius: 999px;
+  transition: background 0.25s, gap 0.25s;
+}
+.card-cta svg { width: 16px; height: 16px; transition: transform 0.3s cubic-bezier(.2, .8, .2, 1); }
+.card:hover .card-cta, .card:focus-visible .card-cta { background: var(--accent); gap: 14px; }
+.card:hover .card-cta svg, .card:focus-visible .card-cta svg { transform: translateX(3px); }
+.hint { margin: -12px 0 0; font: 12px/1.4 var(--mono); color: var(--muted); }
+.hint kbd {
+  font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; color: var(--paper);
+}
+.foot {
+  position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 20px;
+  justify-content: space-between; color: var(--muted); font: 12px/1.5 var(--mono); padding-block: 0 32px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.foot a { color: var(--paper); text-decoration-color: var(--line); text-underline-offset: 3px; }
+
+/* The selected card grows to fill the screen before the next page loads. */
+.expander { position: fixed; z-index: 50; background: var(--ink); border-radius: 22px; pointer-events: none; }
+
+@media (max-width: 820px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .card { height: clamp(400px, 72vh, 540px); }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .headline .w > span { transform: none; }
+  .lede, .card { opacity: 1; }
+  .card-backdrop { animation: none; }
+}
+</style>
 </head>
 <body>
-<title>Golden spiral studies</title>
-<style>
-  :root {
-    --ink: #16140f;
-    --panel: rgba(24, 22, 17, 0.86);
-    --paper: #ece5d6;
-    --muted: #99917f;
-    --accent: #d9a441;
-    --line: rgba(236, 229, 214, 0.14);
-    color-scheme: dark;
-  }
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--ink); }
-  #showroom-canvas {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    display: block; touch-action: none; outline: none;
-  }
-  #ui, #loading {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: var(--paper);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* ---- floating control panel ---- */
-  #ui {
-    position: fixed; top: 16px; left: 16px; z-index: 10;
-    width: 232px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 14px 14px 12px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  }
-  #ui .eyebrow {
-    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--accent); margin: 0 0 2px;
-  }
-  #ui h1 {
-    font-size: 15px; font-weight: 600; margin: 0; line-height: 1.3;
-    text-wrap: balance;
-  }
-
-  /* ---- panel head + collapse toggle ---- */
-  #panel-head {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 8px; cursor: pointer;
-  }
-  #ui #btn-collapse {
-    flex: none; width: 22px; height: 22px; margin-top: 2px; padding: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: none; border: none; border-radius: 6px; cursor: pointer;
-  }
-  #ui #btn-collapse::before {
-    content: ""; width: 0; height: 0;
-    border-top: 5px solid var(--muted);
-    border-left: 4px solid transparent; border-right: 4px solid transparent;
-    transition: transform 0.15s;
-  }
-  #ui #btn-collapse:hover::before { border-top-color: var(--paper); }
-  #ui.collapsed #btn-collapse::before { transform: rotate(-90deg); }
-  #panel-body { margin-top: 12px; }
-  #ui.collapsed #panel-body { display: none; }
-  #ui.collapsed { width: auto; max-width: 232px; }
-  @media (prefers-reduced-motion: reduce) {
-    #ui #btn-collapse::before { transition: none; }
-  }
-  #ui .group { border-top: 1px solid var(--line); padding: 10px 0; }
-  #ui .group-label {
-    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--muted); margin: 0 0 7px;
-  }
-  #ui details.group { padding: 0; }
-  #ui details.group > summary {
-    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--muted); padding: 10px 0; cursor: pointer; list-style: none;
-    display: flex; align-items: center; gap: 6px;
-  }
-  #ui details.group > summary::-webkit-details-marker { display: none; }
-  #ui details.group > summary::before {
-    content: ""; width: 0; height: 0;
-    border-left: 4px solid var(--muted); border-top: 3px solid transparent;
-    border-bottom: 3px solid transparent; transition: transform 0.15s;
-  }
-  #ui details.group[open] > summary::before { transform: rotate(90deg); }
-  #ui details.group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  #ui details.group > .body { padding: 0 0 10px; display: flex; flex-direction: column; gap: 7px; }
-  @media (prefers-reduced-motion: reduce) {
-    #ui details.group > summary::before { transition: none; }
-  }
-
-  /* transform fields */
-  .t-row { display: grid; grid-template-columns: 52px 1fr 1fr 1fr; gap: 4px; align-items: center; }
-  .t-row.single { grid-template-columns: 52px 1fr 2fr; }
-  .t-row .t-label { font-size: 11px; color: var(--muted); }
-  #ui input[type="number"] {
-    font: inherit; font-size: 12px; width: 100%; box-sizing: border-box;
-    color: var(--paper); background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px;
-    font-variant-numeric: tabular-nums;
-  }
-  #ui input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  #ui input[type="number"]:disabled { opacity: 0.35; }
-  .t-hint { font-size: 10.5px; color: var(--muted); margin: 0; }
-
-  /* settings rows */
-  .set-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 12px; color: var(--paper);
-  }
-  #ui select {
-    font: inherit; font-size: 12px; color: var(--paper);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px;
-    max-width: 116px;
-  }
-  #ui select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .gpu-line {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 10px; color: var(--muted); margin: 2px 0 0;
-    overflow-wrap: anywhere; line-height: 1.4;
-  }
-  .gpu-line .warn { color: #e0a875; }
-  #ui button {
-    font: inherit; font-size: 12.5px;
-    color: var(--paper);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 5px 9px;
-    cursor: pointer;
-  }
-  #ui button:hover { border-color: rgba(217, 164, 65, 0.55); }
-  #ui button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  #ui button.active {
-    background: rgba(217, 164, 65, 0.16);
-    border-color: var(--accent);
-    color: #f4d9a0;
-  }
-  #object-list { display: flex; flex-wrap: wrap; gap: 6px; }
-  #object-list .room-btn { color: var(--muted); }
-  #object-list .room-btn.active { color: #f4d9a0; }
-  #mode-bar { display: flex; gap: 6px; }
-  #mode-bar button { flex: 1; }
-  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  label.snap {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12px; color: var(--muted); cursor: pointer; margin-top: 8px;
-  }
-  label.snap input { accent-color: var(--accent); }
-
-  /* ---- on-screen arrow pad (touch devices only) ---- */
-  #dpad {
-    position: fixed; right: 14px; bottom: 60px; z-index: 10;
-    display: none;
-    grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px);
-    gap: 6px;
-  }
-  @media (pointer: coarse) { #dpad { display: grid; } }
-  #dpad button {
-    font: inherit; font-size: 15px; padding: 0;
-    color: var(--paper); background: var(--panel);
-    border: 1px solid var(--line); border-radius: 10px;
-    touch-action: none; cursor: pointer;
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  }
-  #dpad button:active {
-    background: rgba(217, 164, 65, 0.22); border-color: var(--accent); color: #f4d9a0;
-  }
-  #dpad .d-up { grid-area: 1 / 2; }
-  #dpad .d-left { grid-area: 2 / 1; }
-  #dpad .d-down { grid-area: 2 / 2; }
-  #dpad .d-right { grid-area: 2 / 3; }
-
-  /* ---- hint line ---- */
-  #hint {
-    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
-    z-index: 10; max-width: min(92vw, 720px);
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 11.5px; color: var(--muted);
-    background: var(--panel);
-    border: 1px solid var(--line); border-radius: 999px;
-    padding: 6px 14px; text-align: center; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis;
-  }
-
-  /* ---- loading / error ---- */
-  #loading {
-    position: fixed; inset: 0; z-index: 20;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px; background: var(--ink); text-align: center; padding: 24px;
-  }
-  #loading .mark {
-    width: 34px; height: 34px; border-radius: 50%;
-    border: 2px solid var(--line); border-top-color: var(--accent);
-    animation: spin 0.9s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #loading .mark { animation: none; border-top-color: var(--accent); }
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  #loading .eyebrow {
-    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
-  }
-  #loading-status {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 12.5px; color: var(--muted);
-  }
-  #loading.error { color: #e8b0a0; font-size: 14px; line-height: 1.5; }
-</style>
-
-<canvas id="showroom-canvas" tabindex="0"></canvas>
-
-<div id="loading">
-  <div class="mark" aria-hidden="true"></div>
-  <div class="eyebrow">Sculpture showroom</div>
-  <div id="loading-status">Preparing…</div>
-</div>
-
-<div id="ui" style="display:none">
-  <div id="panel-head">
-    <div>
-      <p class="eyebrow">Sculpture showroom</p>
-      <h1>Golden spiral studies</h1>
-    </div>
-    <button id="btn-collapse" aria-expanded="true" title="Collapse panel" aria-label="Collapse panel"></button>
+<div class="atmos" aria-hidden="true"></div>
+<header class="top">
+  <a class="mark" href="./">sculptures<span>.jmcc.nz</span></a>
+  <nav class="jm-nav" aria-label="Projects"><a class="jm-tab" data-key="projects" href="./" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Projects</a><a class="jm-tab" data-key="showroom" href="showroom/">Showroom</a><a class="jm-tab" data-key="arena" href="arena/">Art arena</a></nav>
+</header>
+<main class="picker">
+  <div class="intro">
+    <p class="eyebrow">Select a project</p>
+    <h1 class="headline" aria-label="Things made with maths and machines.">
+      <span class="w"><span style="--i:0">Things</span></span> <span class="w"><span style="--i:1">made</span></span>
+      <span class="w"><span style="--i:2">with</span></span> <span class="w"><span style="--i:3"><em>maths</em></span></span>
+      <span class="w"><span style="--i:4">and</span></span> <span class="w"><span style="--i:5">machines.</span></span>
+    </h1>
+    <p class="lede">Sculptures defined by equations and cut from plywood, shown in a room you can walk around.
+      Next to them, an experiment: AI proposes art made purely by computer, AI judges it, and Elo decides.</p>
   </div>
-  <div id="panel-body">
-  <div class="group">
-    <p class="group-label">Pieces</p>
-    <div id="object-list"></div>
-  </div>
-  <div class="group">
-    <p class="group-label">Adjust</p>
-    <div id="mode-bar">
-      <button data-mode="move" title="shortcut: 1">Move</button>
-      <button data-mode="rotate" title="shortcut: 2">Rotate</button>
-      <button data-mode="scale" title="shortcut: 3">Scale</button>
-    </div>
-    <label class="snap"><input type="checkbox" id="chk-snap"> Snap (10&nbsp;cm / 15&deg;)</label>
-  </div>
-  <details class="group" id="transform-details">
-    <summary>Transform</summary>
-    <div class="body">
-      <div class="t-row">
-        <span class="t-label">Position</span>
-        <input type="number" id="t-px" step="0.05" title="x (m)">
-        <input type="number" id="t-py" step="0.05" title="y (m)">
-        <input type="number" id="t-pz" step="0.05" title="z (m)">
+
+  <div class="cards">
+    <a class="card" href="showroom/" data-project="showroom" style="--n:0" aria-describedby="d-showroom">
+      <div class="card-media">
+        <img class="card-backdrop" src="media/showroom-backdrop.webp" alt="" decoding="async">
+        <canvas class="card-canvas" data-preview="showroom" aria-hidden="true"></canvas>
+        <div class="card-shade"></div>
       </div>
-      <div class="t-row">
-        <span class="t-label">Rotation</span>
-        <input type="number" id="t-rx" step="5" title="pitch (&deg;)">
-        <input type="number" id="t-ry" step="5" title="yaw (&deg;)">
-        <input type="number" id="t-rz" step="5" title="roll (&deg;)">
+      <div class="card-glare"></div>
+      <div class="card-body">
+        <span class="card-num">01 · SCULPTURE</span>
+        <h2 class="card-title">Showroom</h2>
+        <p class="card-desc" id="d-showroom">Golden-spiral studies, each a stack of plywood panels cut from an
+          equation, placed in a 3-D scan of a real room. Walk around them and rearrange the room.</p>
+        <ul class="chips"><li>3 sculptures</li><li>50 panels each</li><li>walk · rearrange</li></ul>
+        <span class="card-cta">Enter the room <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
       </div>
-      <div class="t-row single">
-        <span class="t-label">Scale</span>
-        <input type="number" id="t-s" step="0.05" min="0.01" title="uniform scale">
-        <span class="t-hint" id="t-hint">metres / degrees</span>
+    </a>
+    <a class="card" href="arena/" data-project="arena" style="--n:1" aria-describedby="d-arena">
+      <div class="card-media">
+        <img class="card-backdrop art-a" alt="" decoding="async" hidden>
+        <img class="card-backdrop art-b" alt="" decoding="async" hidden>
+        <canvas class="card-canvas" data-preview="arena" aria-hidden="true"></canvas>
+        <div class="card-shade"></div>
       </div>
-    </div>
-  </details>
-  <details class="group" id="settings-details">
-    <summary>Settings</summary>
-    <div class="body">
-      <label class="set-row">Move speed
-        <select id="set-move">
-          <option value="0.8">Slow</option>
-          <option value="1.5">Normal</option>
-          <option value="4">Fast</option>
-        </select>
-      </label>
-      <label class="set-row">Render scale
-        <select id="set-scale">
-          <option value="0.5">50%</option>
-          <option value="0.75">75%</option>
-          <option value="1">100%</option>
-          <option value="1.5">150%</option>
-          <option value="2">200%</option>
-        </select>
-      </label>
-      <label class="set-row">Shadows
-        <select id="set-shadows">
-          <option value="0">Off</option>
-          <option value="1024">Soft</option>
-          <option value="2048">Crisp</option>
-        </select>
-      </label>
-      <label class="set-row">Antialias
-        <select id="set-aa">
-          <option value="off">Off</option>
-          <option value="on">On</option>
-        </select>
-      </label>
-      <p class="gpu-line" id="gpu-line"></p>
-    </div>
-  </details>
-  <div class="group">
-    <p class="group-label">Layout</p>
-    <div class="row">
-      <button id="btn-copy">Copy layout</button>
-      <button id="btn-download">Download</button>
-      <button id="btn-reset">Reset</button>
-    </div>
+      <div class="card-glare"></div>
+      <div class="card-body">
+        <span class="card-num">02 · EXPERIMENT</span>
+        <h2 class="card-title">Art arena</h2>
+        <p class="card-desc" id="d-arena">One AI proposes art made purely by computer on a fixed canvas; another
+          judges the ideas head to head, blind. Elo ratings decide, and the leaders breed new ideas.</p>
+        <ul class="chips"><li>20 ideas per run</li><li>214 verdicts</li><li>2 iterations</li></ul>
+        <span class="card-cta">See the tournament <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
+      </div>
+    </a>
   </div>
-  </div>
-</div>
+  <p class="hint"><kbd>←</kbd> <kbd>→</kbd> to choose · <kbd>Enter</kbd> to open · or press <kbd>1</kbd> / <kbd>2</kbd></p>
+</main>
+<footer class="foot">
+  <span>Built in Python and plain JavaScript · no cookies</span>
+  <a href="https://github.com/Sean-McConnachie/sculptures">Source on GitHub</a>
+</footer>
 
-<div id="dpad" aria-label="Walk controls">
-  <button class="d-up" data-code="ArrowUp" aria-label="Walk forward">&#9650;</button>
-  <button class="d-left" data-code="ArrowLeft" aria-label="Walk left">&#9664;</button>
-  <button class="d-down" data-code="ArrowDown" aria-label="Walk back">&#9660;</button>
-  <button class="d-right" data-code="ArrowRight" aria-label="Walk right">&#9654;</button>
-</div>
-
-<div id="hint">Loading…</div>
-
-<script>window.SHOWROOM_DATA = {"title":"Golden spiral studies","splat_url":"assets/room.sog","models":[{"name":"rotate180_reflect","url":"assets/rotate180_reflect.glb"},{"name":"reflect_reflect","url":"assets/reflect_reflect.glb"},{"name":"perp_same","url":"assets/perp_same.glb"}],"layout":{"room":{"position":[0.30650599547548874,-0.035889452906038954,-0.13015465796673897],"rotation":[180,0,0],"scale":[1,1,1]},"models":{"rotate180_reflect":{"position":[-1.15,1.86,-1.6],"rotation":[105,40.00000000000001,180],"scale":[1,1,1]},"reflect_reflect":{"position":[2.819999933242798,2.132407615746238,-1.1399999856948853],"rotation":[14.999999999999996,2,0],"scale":[1,1,1]},"perp_same":{"position":[-0.5517194271087646,0.8547015870411523,2.25],"rotation":[-165,0,-89.99999999999999],"scale":[1,1,1]}},"camera":{"position":[-0.0014221802099061481,0.24254870771455125,-2.1953829682960695],"target":[5.332323531872213,2.9430701439861067,-1.3911443706972917]}}};</script>
-<script src="bundle.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
-
+<script>window.SITE = {"showroom":{"layers":[{"x":9,"p":[[21,233],[47,172],[84,117],[130,71],[186,35],[248,13],[313,6],[378,16],[437,45],[485,90],[515,148],[521,213],[498,275],[449,317],[385,325],[332,288],[332,225],[389,212],[371,244],[370,238],[366,238],[379,257],[381,201],[321,234],[335,301],[396,333],[463,317],[510,267],[528,202],[517,135],[482,76],[430,33],[368,7],[301,0],[234,10],[172,36],[117,74],[71,123],[36,180],[0,281],[-25,342],[-61,397],[-106,444],[-161,481],[-223,505],[-288,513],[-353,504],[-413,478],[-462,434],[-494,377],[-502,312],[-482,250],[-435,204],[-371,193],[-316,226],[-310,289],[-365,310],[-356,270],[-351,280],[-347,281],[-352,266],[-368,316],[-305,291],[-312,223],[-371,187],[-438,199],[-488,246],[-508,311],[-500,379],[-467,438],[-416,483],[-355,510],[-288,519],[-221,511],[-158,486],[-103,449],[-56,401],[-20,344],[6,282]]},{"x":45,"p":[[22,244],[47,183],[83,128],[129,80],[183,43],[244,17],[309,7],[374,12],[436,35],[489,74],[527,128],[543,191],[533,256],[496,309],[436,335],[374,318],[347,261],[389,219],[399,259],[393,257],[391,261],[414,260],[375,214],[340,274],[380,331],[449,340],[509,306],[543,247],[548,178],[527,114],[485,61],[428,23],[364,4],[296,1],[230,15],[169,43],[115,83],[71,133],[36,191],[0,291],[-25,352],[-60,408],[-105,457],[-158,495],[-218,521],[-283,533],[-349,530],[-411,509],[-465,471],[-504,418],[-523,355],[-516,290],[-480,235],[-422,206],[-359,219],[-327,273],[-363,322],[-385,282],[-374,283],[-371,280],[-387,276],[-362,328],[-320,273],[-355,213],[-423,200],[-485,230],[-522,288],[-529,356],[-510,421],[-469,476],[-414,514],[-350,536],[-283,540],[-216,528],[-155,501],[-100,461],[-54,412],[-19,355],[6,293]]},{"x":81,"p":[[22,255],[47,194],[83,139],[127,90],[180,51],[240,23],[304,9],[370,9],[434,26],[490,59],[535,107],[562,168],[565,233],[540,294],[490,335],[425,340],[377,299],[391,240],[429,265],[425,269],[427,273],[441,254],[377,243],[376,313],[436,350],[504,336],[553,287],[573,222],[565,154],[534,93],[485,46],[425,15],[359,1],[291,3],[226,21],[166,51],[114,93],[70,144],[36,202],[0,303],[-24,364],[-59,420],[-103,470],[-155,510],[-214,539],[-278,555],[-344,555],[-408,540],[-465,508],[-511,462],[-540,402],[-545,337],[-523,275],[-475,231],[-411,222],[-359,260],[-366,321],[-412,304],[-405,296],[-406,291],[-419,302],[-362,326],[-353,256],[-410,216],[-478,225],[-529,271],[-552,336],[-547,404],[-517,466],[-470,514],[-410,547],[-345,562],[-277,562],[-212,545],[-151,516],[-98,475],[-53,425],[-18,367],[7,305]]},{"x":117,"p":[[23,268],[48,207],[82,151],[126,102],[177,61],[236,30],[299,12],[365,8],[430,19],[490,46],[541,88],[576,143],[592,206],[582,271],[544,325],[485,350],[423,332],[406,272],[455,266],[456,272],[461,273],[455,250],[396,283],[429,345],[498,356],[558,322],[593,262],[598,194],[578,128],[538,73],[483,33],[420,8],[353,0],[286,7],[222,28],[163,61],[112,105],[69,157],[35,215],[0,316],[-24,377],[-58,434],[-101,484],[-152,526],[-210,557],[-272,577],[-338,582],[-403,573],[-464,547],[-516,507],[-553,453],[-570,389],[-563,324],[-528,269],[-470,240],[-407,254],[-384,312],[-433,330],[-435,318],[-440,317],[-439,333],[-376,314],[-403,248],[-471,233],[-533,264],[-570,322],[-578,390],[-560,456],[-521,512],[-468,554],[-405,580],[-338,590],[-271,584],[-207,564],[-147,532],[-95,489],[-52,438],[-17,380],[7,318]]},{"x":153,"p":[[23,283],[48,222],[82,165],[124,115],[174,72],[232,39],[294,17],[359,8],[425,13],[487,33],[543,69],[587,118],[614,177],[618,243],[596,304],[547,348],[483,353],[439,308],[476,271],[481,274],[485,271],[464,260],[435,323],[493,364],[562,349],[609,298],[627,231],[618,163],[587,103],[539,55],[479,21],[414,3],[346,1],[280,12],[217,37],[160,73],[110,118],[68,170],[35,229],[0,330],[-24,391],[-57,448],[-99,500],[-148,543],[-205,577],[-267,600],[-332,610],[-397,606],[-461,587],[-517,554],[-562,506],[-591,447],[-597,381],[-578,319],[-531,273],[-467,263],[-419,304],[-449,350],[-459,344],[-464,347],[-451,358],[-412,302],[-466,255],[-535,266],[-585,315],[-606,381],[-599,449],[-569,510],[-522,560],[-464,595],[-399,614],[-331,618],[-265,608],[-201,584],[-144,549],[-93,505],[-50,453],[-17,395],[8,332]]},{"x":189,"p":[[24,299],[48,237],[81,180],[123,129],[172,85],[227,49],[288,24],[352,11],[418,10],[483,23],[543,51],[593,93],[630,147],[649,210],[643,276],[609,332],[551,361],[491,340],[498,285],[504,284],[504,278],[482,285],[495,355],[565,367],[624,328],[654,266],[655,197],[633,132],[591,78],[536,37],[474,12],[407,1],[339,4],[274,20],[212,48],[157,86],[108,132],[67,186],[35,245],[0,346],[-24,407],[-56,465],[-97,517],[-145,562],[-200,598],[-261,624],[-325,639],[-391,641],[-455,629],[-516,602],[-567,562],[-606,508],[-626,446],[-622,380],[-591,323],[-535,291],[-473,306],[-471,363],[-482,366],[-483,372],[-467,370],[-467,300],[-537,282],[-598,317],[-631,378],[-635,447],[-614,512],[-574,568],[-520,610],[-458,637],[-391,649],[-324,647],[-258,632],[-196,606],[-140,568],[-90,523],[-49,470],[-16,411],[8,348]]},{"x":225,"p":[[24,317],[48,255],[81,198],[121,146],[168,100],[222,62],[282,33],[345,15],[411,9],[476,16],[539,36],[596,70],[642,117],[672,175],[682,240],[666,303],[622,351],[558,358],[532,307],[535,302],[530,298],[519,318],[568,370],[637,352],[680,296],[691,228],[677,160],[641,102],[591,55],[532,23],[466,5],[399,0],[332,9],[267,29],[207,60],[153,101],[106,149],[66,203],[35,262],[0,364],[-23,425],[-55,483],[-95,536],[-142,582],[-195,621],[-254,650],[-317,669],[-383,677],[-448,671],[-511,652],[-569,620],[-616,574],[-648,516],[-660,452],[-647,388],[-605,338],[-542,326],[-507,373],[-512,383],[-508,388],[-498,376],[-539,317],[-610,330],[-655,384],[-669,452],[-657,520],[-623,579],[-574,627],[-515,661],[-450,680],[-382,686],[-315,678],[-251,659],[-190,629],[-136,589],[-88,542],[-47,488],[-15,429],[9,366]]},{"x":261,"p":[[25,337],[49,275],[80,218],[119,164],[165,117],[218,77],[276,45],[338,23],[402,11],[468,11],[533,24],[594,49],[647,88],[689,139],[714,200],[716,265],[690,325],[635,358],[583,329],[581,323],[574,323],[579,345],[649,365],[705,321],[727,254],[720,185],[690,123],[644,72],[588,35],[524,11],[457,1],[389,3],[323,17],[260,42],[202,76],[150,118],[104,168],[66,223],[35,282],[0,384],[-23,445],[-54,504],[-93,557],[-138,605],[-190,646],[-247,678],[-309,702],[-374,714],[-440,715],[-505,704],[-566,680],[-620,642],[-663,592],[-689,532],[-694,467],[-671,406],[-618,369],[-561,391],[-559,403],[-552,404],[-552,388],[-620,359],[-678,400],[-704,466],[-699,535],[-671,598],[-626,650],[-570,688],[-507,714],[-440,725],[-373,724],[-306,711],[-243,687],[-185,654],[-132,612],[-85,563],[-46,509],[-14,449],[9,386]]},{"x":297,"p":[[25,360],[49,298],[80,240],[118,186],[162,138],[213,95],[269,60],[329,34],[393,17],[459,10],[524,15],[588,32],[647,61],[698,104],[735,157],[755,220],[749,285],[711,338],[650,339],[646,336],[640,340],[656,355],[728,338],[763,276],[763,206],[739,142],[696,88],[642,46],[580,18],[514,3],[446,0],[379,9],[314,28],[253,57],[197,94],[146,139],[102,189],[65,245],[35,305],[0,407],[-23,468],[-53,527],[-91,581],[-135,630],[-185,673],[-240,709],[-300,736],[-364,754],[-429,762],[-495,758],[-559,742],[-619,714],[-670,673],[-709,620],[-731,558],[-728,493],[-693,438],[-632,429],[-623,436],[-616,432],[-626,420],[-699,430],[-738,490],[-741,560],[-718,625],[-677,680],[-624,723],[-563,752],[-497,768],[-429,772],[-362,764],[-297,746],[-235,718],[-179,682],[-128,638],[-83,588],[-45,532],[-14,473],[10,410]]},{"x":333,"p":[[26,386],[49,325],[79,266],[116,211],[159,161],[208,117],[262,79],[321,49],[383,27],[447,14],[513,11],[579,19],[641,39],[699,71],[748,116],[782,171],[797,235],[781,299],[727,330],[721,330],[719,338],[741,341],[796,292],[807,222],[787,156],[747,99],[695,55],[634,25],[569,6],[501,0],[434,5],[368,20],[305,44],[246,77],[192,116],[143,163],[100,215],[64,271],[34,332],[0,433],[-23,495],[-52,554],[-89,609],[-131,659],[-180,704],[-233,743],[-291,774],[-353,797],[-418,810],[-483,814],[-549,807],[-612,788],[-670,757],[-720,714],[-756,659],[-773,596],[-760,532],[-710,494],[-698,495],[-695,487],[-710,484],[-770,527],[-784,596],[-766,664],[-728,721],[-676,766],[-616,798],[-551,818],[-484,825],[-416,821],[-350,807],[-287,784],[-227,752],[-173,713],[-123,667],[-80,615],[-43,559],[-13,499],[10,436]]},{"x":369,"p":[[26,417],[49,355],[79,296],[114,241],[156,190],[203,143],[255,103],[311,69],[372,42],[435,23],[500,13],[566,12],[631,23],[693,44],[750,77],[797,123],[830,180],[837,245],[803,299],[798,302],[801,310],[821,301],[849,234],[836,165],[798,106],[747,61],[687,29],[622,9],[554,0],[487,3],[420,15],[356,36],[295,64],[239,101],[186,143],[139,191],[98,244],[63,302],[34,362],[0,464],[-23,526],[-52,585],[-87,641],[-128,692],[-174,739],[-226,780],[-282,815],[-342,843],[-405,862],[-470,873],[-536,875],[-601,865],[-664,845],[-721,813],[-769,768],[-803,712],[-813,647],[-784,590],[-774,585],[-776,576],[-790,581],[-825,646],[-814,716],[-778,775],[-728,822],[-668,855],[-603,876],[-536,886],[-469,885],[-402,873],[-338,853],[-276,825],[-219,790],[-167,748],[-119,700],[-77,647],[-42,590],[-12,530],[11,467]]},{"x":405,"p":[[27,454],[49,392],[78,332],[113,276],[153,224],[198,175],[248,132],[302,95],[360,63],[421,38],[485,21],[550,13],[616,13],[681,24],[743,46],[800,79],[846,126],[875,185],[867,248],[865,254],[872,260],[884,242],[883,169],[848,109],[797,62],[737,30],[672,10],[605,1],[537,2],[470,12],[406,31],[344,58],[285,91],[231,130],[181,175],[136,225],[96,280],[62,337],[34,398],[0,500],[-22,562],[-51,621],[-85,678],[-124,731],[-169,779],[-218,823],[-272,861],[-330,893],[-390,919],[-454,936],[-519,946],[-585,946],[-650,937],[-713,916],[-770,883],[-818,838],[-849,780],[-846,716],[-840,706],[-847,699],[-856,710],[-860,783],[-827,845],[-777,893],[-718,927],[-653,948],[-586,958],[-518,958],[-452,948],[-387,930],[-324,904],[-266,871],[-211,832],[-160,788],[-115,738],[-75,685],[-40,627],[-11,566],[11,503]]},{"x":441,"p":[[27,497],[50,435],[78,375],[111,318],[150,265],[193,215],[240,169],[292,128],[347,92],[406,62],[468,39],[532,22],[597,14],[663,13],[728,23],[791,44],[848,77],[893,124],[912,186],[912,192],[922,194],[924,173],[896,107],[845,60],[784,28],[719,8],[652,0],[584,2],[517,13],[452,31],[390,56],[331,88],[275,125],[223,168],[175,215],[132,267],[94,322],[61,380],[34,441],[0,543],[-22,605],[-50,665],[-83,722],[-121,776],[-163,827],[-210,873],[-262,914],[-317,950],[-375,981],[-437,1005],[-500,1022],[-566,1032],[-632,1032],[-697,1024],[-760,1004],[-818,972],[-864,926],[-887,865],[-887,854],[-896,852],[-899,865],[-874,933],[-825,982],[-765,1016],[-700,1036],[-632,1045],[-565,1044],[-498,1034],[-433,1017],[-370,992],[-311,961],[-254,924],[-202,882],[-154,835],[-111,784],[-72,729],[-39,671],[-11,610],[12,547]]},{"x":477,"p":[[28,549],[50,487],[77,427],[109,369],[146,314],[187,263],[233,215],[282,171],[334,131],[390,96],[449,67],[511,43],[575,25],[640,15],[706,13],[771,21],[834,39],[892,72],[932,123],[935,128],[945,125],[939,106],[889,54],[828,23],[761,6],[694,0],[626,4],[560,16],[495,35],[433,60],[374,91],[317,127],[264,169],[215,214],[170,264],[129,317],[92,373],[60,432],[33,493],[0,595],[-22,657],[-49,717],[-81,775],[-117,830],[-158,882],[-203,931],[-251,975],[-304,1015],[-359,1050],[-418,1081],[-479,1105],[-543,1123],[-608,1134],[-674,1137],[-739,1130],[-803,1113],[-861,1082],[-904,1033],[-909,1022],[-919,1025],[-916,1038],[-869,1092],[-808,1125],[-742,1143],[-674,1150],[-607,1147],[-540,1135],[-475,1117],[-413,1092],[-353,1062],[-296,1026],[-243,985],[-193,940],[-148,891],[-106,838],[-70,782],[-37,723],[-10,662],[12,599]]},{"x":513,"p":[[28,612],[50,550],[77,490],[108,431],[143,375],[182,322],[225,272],[271,225],[321,182],[374,143],[430,107],[488,77],[549,52],[612,32],[677,19],[743,13],[809,17],[872,33],[928,68],[933,71],[941,64],[928,50],[865,17],[798,3],[730,0],[663,7],[597,22],[533,43],[472,70],[413,102],[356,138],[303,179],[253,224],[207,272],[164,324],[125,378],[90,435],[60,495],[33,556],[0,658],[-22,720],[-48,781],[-79,839],[-113,895],[-152,949],[-195,999],[-241,1046],[-290,1090],[-343,1130],[-398,1165],[-457,1196],[-517,1222],[-580,1242],[-645,1256],[-710,1262],[-776,1259],[-840,1244],[-897,1212],[-906,1204],[-915,1211],[-907,1222],[-845,1257],[-778,1272],[-710,1276],[-643,1269],[-577,1255],[-513,1235],[-451,1208],[-392,1177],[-335,1141],[-282,1100],[-231,1056],[-185,1008],[-141,957],[-102,903],[-67,846],[-36,787],[-9,725],[13,662]]},{"x":549,"p":[[29,688],[50,626],[76,565],[106,506],[140,449],[177,395],[217,342],[261,293],[308,246],[357,203],[409,163],[464,126],[522,94],[582,65],[643,42],[707,25],[772,15],[838,15],[902,31],[908,32],[913,22],[896,13],[827,1],[759,3],[692,14],[627,33],[565,57],[505,87],[447,121],[391,158],[339,200],[289,245],[242,292],[199,343],[158,396],[121,452],[88,510],[59,570],[33,632],[0,733],[-21,796],[-47,857],[-76,916],[-110,973],[-146,1028],[-187,1080],[-230,1130],[-276,1177],[-326,1220],[-378,1261],[-432,1298],[-490,1331],[-549,1359],[-611,1383],[-674,1401],[-739,1411],[-805,1412],[-870,1398],[-880,1395],[-886,1405],[-875,1411],[-806,1426],[-738,1425],[-671,1414],[-606,1396],[-544,1372],[-483,1343],[-425,1310],[-370,1272],[-317,1231],[-267,1187],[-220,1139],[-176,1089],[-135,1036],[-98,980],[-64,922],[-34,863],[-8,801],[13,738]]},{"x":585,"p":[[29,775],[51,713],[76,652],[105,592],[136,534],[171,478],[209,424],[250,373],[294,323],[340,276],[388,231],[439,189],[493,150],[548,115],[606,83],[666,55],[728,33],[792,18],[858,16],[864,15],[865,3],[847,0],[778,6],[712,23],[649,47],[589,75],[530,108],[475,145],[421,185],[370,228],[321,274],[275,322],[231,373],[191,426],[153,481],[118,537],[86,596],[58,657],[33,719],[0,820],[-21,883],[-46,944],[-74,1004],[-106,1061],[-141,1118],[-179,1172],[-219,1224],[-262,1274],[-308,1321],[-357,1366],[-407,1408],[-460,1447],[-516,1483],[-573,1516],[-633,1543],[-695,1566],[-759,1582],[-825,1586],[-836,1586],[-838,1598],[-826,1600],[-757,1596],[-691,1580],[-628,1557],[-567,1528],[-508,1496],[-452,1459],[-398,1420],[-347,1377],[-298,1331],[-252,1283],[-208,1233],[-167,1180],[-129,1126],[-94,1069],[-62,1010],[-33,950],[-8,888],[14,825]]},{"x":621,"p":[[30,864],[51,801],[75,740],[103,680],[133,622],[166,564],[202,509],[240,455],[280,402],[322,352],[367,303],[414,257],[463,212],[513,170],[566,131],[621,94],[679,62],[739,34],[802,15],[807,13],[805,0],[786,3],[722,25],[661,54],[603,88],[548,126],[495,166],[444,209],[395,254],[348,302],[303,351],[261,403],[220,456],[182,510],[147,567],[114,625],[84,684],[57,745],[33,808],[0,909],[-21,972],[-45,1033],[-72,1093],[-102,1152],[-135,1209],[-171,1265],[-208,1319],[-248,1372],[-291,1422],[-335,1471],[-382,1518],[-430,1563],[-481,1605],[-534,1645],[-588,1681],[-646,1714],[-705,1742],[-768,1763],[-779,1766],[-777,1778],[-765,1777],[-700,1756],[-639,1727],[-580,1694],[-525,1657],[-472,1617],[-420,1574],[-371,1529],[-324,1481],[-279,1432],[-237,1381],[-196,1328],[-158,1273],[-122,1217],[-89,1159],[-59,1100],[-31,1039],[-7,977],[14,914]]},{"x":657,"p":[[30,940],[51,877],[75,815],[101,755],[130,695],[161,637],[194,580],[229,524],[266,470],[305,416],[346,364],[388,314],[432,264],[478,217],[525,171],[575,127],[626,86],[680,48],[737,15],[742,12],[736,0],[720,7],[661,42],[607,81],[555,123],[506,168],[458,215],[412,263],[368,313],[326,364],[285,416],[246,470],[209,526],[174,582],[141,640],[111,699],[82,759],[56,821],[32,883],[0,985],[-21,1047],[-44,1109],[-70,1170],[-99,1229],[-130,1288],[-163,1345],[-197,1401],[-234,1456],[-273,1509],[-313,1561],[-356,1612],[-400,1661],[-445,1709],[-493,1755],[-542,1799],[-593,1840],[-647,1879],[-704,1912],[-713,1918],[-708,1930],[-697,1926],[-638,1892],[-584,1853],[-532,1810],[-482,1766],[-434,1720],[-388,1672],[-344,1622],[-301,1571],[-260,1518],[-221,1464],[-184,1409],[-149,1353],[-116,1295],[-85,1236],[-56,1176],[-30,1115],[-6,1053],[15,989]]},{"x":693,"p":[[31,1000],[51,938],[74,876],[100,815],[127,755],[156,696],[186,637],[219,579],[252,523],[288,467],[324,412],[362,358],[401,305],[442,253],[484,202],[528,153],[573,104],[620,58],[670,15],[673,10],[665,0],[650,10],[600,55],[553,102],[508,151],[464,201],[422,252],[381,305],[342,358],[304,413],[268,468],[232,525],[199,582],[166,640],[136,699],[107,759],[80,820],[55,881],[32,944],[0,1046],[-21,1108],[-43,1170],[-68,1231],[-95,1291],[-124,1351],[-155,1409],[-187,1467],[-220,1524],[-255,1580],[-292,1635],[-330,1689],[-369,1742],[-410,1794],[-451,1845],[-495,1895],[-540,1943],[-587,1989],[-636,2033],[-644,2041],[-636,2052],[-626,2046],[-576,2001],[-528,1954],[-483,1905],[-439,1855],[-397,1804],[-356,1752],[-317,1698],[-279,1644],[-242,1588],[-207,1532],[-173,1475],[-140,1417],[-110,1358],[-81,1298],[-54,1238],[-28,1176],[-5,1114],[15,1050]]},{"x":729,"p":[[31,1048],[52,985],[74,923],[98,862],[124,801],[150,741],[179,681],[208,622],[239,564],[271,506],[303,448],[337,392],[372,335],[407,280],[444,225],[482,171],[520,117],[560,65],[603,14],[605,9],[594,0],[582,12],[540,64],[500,117],[461,171],[423,226],[387,281],[351,337],[317,393],[283,450],[250,508],[219,566],[188,625],[159,685],[130,745],[103,805],[78,867],[54,929],[32,991],[0,1093],[-20,1156],[-42,1218],[-66,1279],[-92,1340],[-119,1401],[-147,1460],[-176,1519],[-207,1578],[-238,1636],[-271,1693],[-305,1750],[-339,1806],[-375,1862],[-411,1917],[-449,1971],[-487,2025],[-527,2077],[-569,2128],[-576,2137],[-565,2147],[-557,2139],[-514,2087],[-474,2035],[-435,1981],[-397,1926],[-361,1871],[-325,1815],[-290,1759],[-257,1702],[-224,1644],[-192,1586],[-161,1527],[-132,1468],[-104,1408],[-77,1347],[-51,1286],[-27,1224],[-5,1161],[16,1098]]},{"x":765,"p":[[32,1084],[52,1021],[73,959],[96,897],[120,836],[145,775],[171,714],[198,654],[226,594],[254,534],[283,475],[313,416],[343,357],[374,299],[406,241],[438,183],[470,126],[504,69],[539,13],[541,8],[528,0],[518,14],[483,71],[450,128],[417,185],[385,243],[353,301],[322,360],[292,419],[263,478],[234,538],[205,597],[178,658],[151,718],[125,779],[100,841],[76,902],[53,965],[32,1027],[0,1129],[-20,1192],[-42,1254],[-64,1316],[-88,1378],[-113,1439],[-139,1499],[-166,1560],[-193,1620],[-222,1679],[-251,1739],[-280,1798],[-311,1856],[-341,1915],[-373,1973],[-405,2030],[-438,2088],[-471,2145],[-506,2201],[-511,2211],[-499,2219],[-491,2210],[-456,2153],[-423,2096],[-390,2039],[-358,1981],[-326,1923],[-295,1864],[-265,1806],[-235,1746],[-206,1687],[-178,1627],[-150,1567],[-123,1506],[-97,1445],[-72,1384],[-48,1322],[-25,1260],[-4,1197],[16,1134]]},{"x":801,"p":[[32,1111],[52,1048],[73,985],[95,923],[117,861],[141,799],[164,738],[189,676],[213,615],[239,554],[264,493],[290,433],[316,372],[343,312],[370,252],[397,191],[425,131],[453,72],[481,12],[482,6],[469,0],[460,15],[432,75],[404,135],[376,195],[349,255],[322,316],[295,376],[269,437],[243,498],[218,559],[193,620],[168,681],[144,743],[120,804],[97,866],[74,929],[52,991],[32,1054],[0,1155],[-20,1218],[-41,1281],[-62,1343],[-85,1405],[-108,1467],[-132,1529],[-156,1590],[-181,1651],[-206,1712],[-232,1773],[-257,1834],[-284,1894],[-310,1955],[-337,2015],[-364,2075],[-392,2135],[-420,2195],[-448,2255],[-452,2265],[-439,2272],[-432,2262],[-404,2203],[-376,2143],[-348,2083],[-321,2022],[-294,1962],[-268,1902],[-241,1841],[-215,1780],[-190,1719],[-164,1658],[-140,1597],[-115,1535],[-92,1473],[-68,1412],[-46,1349],[-24,1287],[-3,1224],[17,1161]]},{"x":837,"p":[[33,1130],[52,1067],[73,1004],[93,941],[114,879],[136,817],[158,754],[180,692],[202,630],[224,568],[247,506],[270,444],[292,382],[315,320],[338,258],[362,196],[385,135],[408,73],[432,11],[432,5],[418,0],[411,16],[387,78],[364,139],[340,201],[317,263],[294,325],[271,387],[248,449],[226,511],[203,573],[181,635],[159,697],[137,760],[115,822],[93,884],[72,947],[52,1010],[31,1073],[0,1174],[-20,1237],[-40,1300],[-61,1363],[-82,1425],[-103,1488],[-125,1550],[-147,1612],[-169,1674],[-191,1737],[-214,1799],[-237,1861],[-259,1923],[-282,1984],[-305,2046],[-329,2108],[-352,2170],[-375,2232],[-399,2293],[-402,2304],[-387,2310],[-382,2300],[-358,2238],[-335,2176],[-312,2114],[-288,2053],[-265,1991],[-242,1929],[-220,1867],[-197,1805],[-174,1743],[-152,1681],[-130,1618],[-108,1556],[-86,1494],[-64,1431],[-43,1369],[-23,1306],[-2,1243],[17,1180]]},{"x":873,"p":[[33,1143],[53,1080],[72,1017],[92,954],[112,891],[132,828],[152,765],[172,702],[192,639],[212,576],[232,513],[252,450],[272,388],[293,325],[313,262],[333,199],[353,136],[373,73],[394,11],[394,5],[378,0],[372,16],[352,79],[332,142],[312,205],[291,268],[271,331],[251,393],[231,456],[211,519],[190,582],[170,645],[150,708],[130,771],[110,833],[90,896],[71,959],[51,1022],[31,1085],[0,1187],[-19,1250],[-39,1313],[-59,1376],[-79,1439],[-99,1502],[-119,1565],[-139,1628],[-159,1690],[-179,1753],[-199,1816],[-219,1879],[-239,1942],[-259,2005],[-280,2068],[-300,2130],[-320,2193],[-340,2256],[-360,2319],[-363,2330],[-347,2335],[-343,2325],[-322,2262],[-302,2199],[-282,2136],[-262,2073],[-242,2010],[-221,1948],[-201,1885],[-181,1822],[-161,1759],[-141,1696],[-121,1633],[-101,1570],[-81,1507],[-61,1445],[-41,1382],[-21,1319],[-2,1255],[18,1192]]},{"x":909,"p":[[13,1150],[-18,1252],[-37,1315],[-56,1378],[-74,1442],[-93,1505],[-112,1568],[-130,1632],[-149,1695],[-168,1758],[-186,1822],[-205,1885],[-223,1948],[-242,2012],[-260,2075],[-279,2138],[-297,2202],[-315,2265],[-334,2329],[-338,2345],[-322,2350],[-319,2345],[-301,2282],[-282,2219],[-264,2155],[-245,2092],[-227,2028],[-208,1965],[-190,1902],[-171,1838],[-153,1775],[-134,1712],[-116,1648],[-97,1585],[-79,1522],[-60,1458],[-41,1395],[-22,1332],[-3,1269],[16,1206],[47,1104],[66,1041],[85,978],[104,914],[123,851],[141,788],[160,725],[179,661],[197,598],[216,534],[234,471],[253,408],[271,344],[290,281],[308,218],[327,154],[345,91],[364,28],[369,6],[354,0],[351,4],[334,63],[315,126],[297,189],[278,253],[260,316],[242,379],[223,443],[205,506],[186,570],[167,633],[149,696],[130,760],[112,823],[93,886],[74,949],[55,1013],[36,1076],[17,1139]]},{"x":945,"p":[[13,1161],[-17,1263],[-36,1326],[-54,1390],[-72,1454],[-89,1518],[-106,1581],[-122,1645],[-139,1709],[-155,1773],[-171,1837],[-187,1902],[-203,1966],[-219,2030],[-234,2094],[-250,2158],[-265,2222],[-280,2287],[-295,2351],[-298,2368],[-283,2372],[-280,2367],[-265,2303],[-250,2238],[-235,2174],[-219,2110],[-204,2046],[-188,1982],[-172,1918],[-156,1853],[-140,1789],[-124,1726],[-108,1662],[-91,1598],[-74,1534],[-57,1470],[-40,1407],[-22,1343],[-3,1280],[16,1216],[47,1115],[65,1051],[83,988],[101,924],[118,860],[135,796],[152,732],[168,668],[185,604],[201,540],[217,476],[232,412],[248,348],[264,284],[279,220],[294,155],[310,91],[325,27],[329,5],[314,0],[311,4],[297,64],[282,128],[267,192],[252,256],[236,320],[220,385],[205,449],[189,513],[173,577],[157,641],[140,705],[124,769],[107,832],[90,896],[72,960],[54,1023],[36,1087],[17,1150]]},{"x":981,"p":[[13,1173],[-17,1275],[-35,1339],[-52,1403],[-68,1467],[-84,1531],[-99,1596],[-113,1660],[-127,1725],[-141,1790],[-153,1854],[-166,1919],[-178,1984],[-190,2049],[-202,2114],[-213,2180],[-224,2245],[-234,2310],[-244,2375],[-245,2393],[-231,2395],[-228,2390],[-219,2325],[-208,2259],[-197,2194],[-186,2129],[-175,2064],[-163,1999],[-151,1934],[-138,1870],[-126,1805],[-112,1740],[-99,1676],[-84,1611],[-70,1547],[-54,1483],[-38,1419],[-21,1355],[-4,1291],[15,1228],[46,1126],[64,1063],[81,999],[97,934],[113,870],[128,806],[142,741],[156,676],[170,612],[183,547],[195,482],[208,417],[219,352],[231,287],[242,222],[253,157],[264,91],[274,26],[276,3],[261,0],[259,5],[250,65],[240,130],[229,195],[218,260],[206,325],[195,390],[182,455],[170,520],[157,585],[144,649],[130,714],[116,778],[101,843],[86,907],[70,971],[53,1035],[36,1098],[17,1162]]},{"x":1017,"p":[[13,1183],[-17,1285],[-34,1349],[-50,1413],[-65,1478],[-79,1543],[-92,1608],[-103,1673],[-114,1739],[-124,1804],[-134,1869],[-142,1935],[-150,2001],[-157,2067],[-164,2132],[-170,2198],[-175,2264],[-179,2331],[-182,2397],[-181,2414],[-167,2415],[-165,2409],[-163,2343],[-159,2278],[-154,2212],[-148,2146],[-142,2080],[-135,2015],[-127,1949],[-118,1884],[-109,1818],[-99,1753],[-89,1688],[-77,1623],[-64,1558],[-51,1494],[-37,1429],[-21,1365],[-4,1301],[15,1238],[45,1136],[63,1072],[79,1008],[94,943],[108,878],[120,813],[132,748],[143,683],[153,617],[163,552],[171,486],[179,421],[187,355],[193,289],[199,223],[204,157],[209,91],[212,24],[211,2],[197,0],[195,5],[193,66],[189,132],[184,198],[178,263],[172,329],[165,395],[157,460],[149,526],[140,591],[130,656],[119,721],[108,786],[96,851],[82,916],[68,980],[52,1044],[35,1108],[17,1172]]},{"x":1053,"p":[[13,1190],[-17,1292],[-34,1357],[-49,1421],[-62,1486],[-74,1552],[-84,1617],[-93,1683],[-100,1749],[-107,1815],[-112,1881],[-116,1947],[-119,2013],[-121,2080],[-122,2146],[-121,2212],[-119,2279],[-116,2345],[-110,2411],[-106,2429],[-92,2427],[-92,2421],[-98,2356],[-102,2290],[-104,2224],[-105,2158],[-104,2092],[-103,2026],[-100,1960],[-96,1894],[-91,1828],[-85,1763],[-78,1697],[-69,1632],[-59,1566],[-48,1501],[-35,1437],[-20,1372],[-4,1308],[14,1245],[45,1143],[62,1079],[77,1014],[90,949],[102,884],[112,818],[121,752],[129,686],[136,620],[141,554],[145,488],[148,422],[150,356],[151,289],[150,223],[149,157],[145,90],[140,24],[136,1],[122,2],[121,7],[127,68],[131,133],[133,199],[134,265],[134,331],[132,397],[130,463],[126,529],[121,595],[115,661],[108,726],[99,792],[89,857],[78,922],[65,987],[51,1051],[35,1115],[17,1179]]},{"x":1089,"p":[[13,1190],[-17,1292],[-33,1357],[-47,1422],[-58,1488],[-68,1553],[-76,1619],[-82,1686],[-86,1752],[-88,1818],[-89,1885],[-88,1951],[-85,2017],[-81,2084],[-75,2150],[-67,2216],[-57,2282],[-44,2347],[-28,2412],[-21,2429],[-9,2425],[-9,2419],[-26,2355],[-39,2291],[-50,2225],[-58,2160],[-64,2094],[-69,2028],[-72,1963],[-73,1897],[-72,1831],[-70,1765],[-67,1699],[-61,1633],[-54,1567],[-44,1502],[-33,1437],[-20,1372],[-4,1308],[14,1245],[44,1143],[60,1078],[74,1013],[86,948],[96,882],[104,816],[110,750],[114,683],[117,617],[118,551],[117,484],[115,418],[110,352],[105,285],[97,219],[87,154],[75,88],[58,23],[51,1],[38,4],[37,9],[54,68],[67,133],[78,198],[86,263],[92,329],[97,395],[100,461],[102,527],[101,593],[99,659],[96,724],[90,790],[83,856],[74,921],[63,986],[50,1051],[35,1115],[17,1179]]},{"x":1125,"p":[[13,1180],[-17,1282],[-32,1347],[-45,1412],[-55,1478],[-62,1544],[-67,1611],[-70,1677],[-70,1744],[-69,1810],[-64,1877],[-58,1943],[-49,2009],[-38,2074],[-25,2140],[-9,2204],[10,2268],[33,2331],[62,2393],[72,2408],[83,2401],[81,2396],[52,2337],[29,2275],[9,2212],[-7,2148],[-21,2083],[-32,2018],[-41,1953],[-48,1887],[-52,1821],[-55,1755],[-55,1689],[-53,1623],[-48,1558],[-41,1492],[-31,1427],[-19,1362],[-4,1298],[13,1234],[43,1132],[59,1067],[72,1002],[82,936],[90,870],[95,803],[98,737],[99,670],[97,604],[93,537],[87,471],[79,405],[68,339],[55,274],[39,209],[20,145],[-3,82],[-31,21],[-43,0],[-54,6],[-53,12],[-26,66],[-3,127],[17,190],[34,254],[48,319],[60,384],[69,449],[76,515],[80,580],[83,646],[83,712],[81,778],[77,844],[70,910],[61,975],[49,1040],[34,1104],[17,1168]]},{"x":1161,"p":[[13,1155],[-16,1258],[-31,1323],[-43,1388],[-51,1455],[-56,1521],[-59,1588],[-58,1654],[-54,1721],[-48,1787],[-39,1853],[-26,1919],[-11,1984],[7,2048],[28,2111],[53,2173],[82,2234],[116,2292],[157,2346],[171,2359],[180,2350],[177,2345],[135,2294],[101,2237],[72,2178],[47,2117],[25,2055],[6,1992],[-9,1927],[-22,1863],[-32,1797],[-39,1732],[-43,1666],[-44,1600],[-42,1534],[-37,1468],[-30,1402],[-19,1337],[-5,1273],[13,1209],[43,1107],[58,1042],[70,976],[78,910],[84,844],[86,777],[86,710],[83,644],[77,577],[67,511],[56,446],[41,381],[23,317],[2,253],[-23,191],[-51,130],[-85,72],[-125,17],[-143,0],[-152,8],[-149,13],[-111,60],[-76,116],[-47,175],[-21,236],[1,298],[20,361],[36,425],[49,490],[59,555],[66,621],[70,687],[72,753],[70,819],[66,885],[58,950],[48,1015],[34,1080],[17,1144]]},{"x":1197,"p":[[13,1114],[-16,1216],[-30,1281],[-41,1347],[-47,1414],[-50,1481],[-50,1547],[-46,1614],[-38,1680],[-27,1746],[-12,1811],[6,1876],[28,1939],[54,2000],[84,2060],[118,2118],[157,2173],[202,2224],[256,2267],[272,2275],[278,2265],[274,2261],[221,2222],[176,2174],[137,2120],[102,2064],[72,2005],[46,1945],[24,1883],[5,1819],[-10,1755],[-22,1690],[-30,1625],[-35,1559],[-36,1493],[-34,1427],[-28,1361],[-18,1296],[-5,1231],[12,1168],[42,1065],[57,1000],[67,934],[74,867],[78,801],[77,734],[73,667],[66,601],[55,535],[41,470],[23,406],[1,342],[-24,280],[-54,220],[-87,162],[-126,107],[-170,56],[-223,11],[-245,0],[-251,10],[-247,14],[-198,49],[-152,97],[-113,150],[-78,206],[-48,265],[-21,325],[2,387],[21,450],[36,514],[48,579],[57,645],[62,710],[63,776],[61,842],[56,908],[47,974],[34,1038],[17,1102]]},{"x":1233,"p":[[13,1053],[-16,1156],[-30,1221],[-39,1287],[-44,1354],[-44,1421],[-41,1488],[-33,1554],[-21,1620],[-5,1685],[16,1749],[40,1811],[69,1871],[103,1929],[141,1985],[184,2036],[233,2083],[288,2123],[352,2151],[371,2153],[373,2142],[367,2140],[306,2117],[251,2080],[203,2036],[159,1986],[121,1932],[87,1875],[58,1816],[33,1755],[12,1693],[-5,1629],[-17,1564],[-26,1499],[-30,1433],[-30,1367],[-26,1301],[-18,1235],[-5,1171],[12,1107],[41,1004],[55,939],[65,873],[70,806],[71,739],[68,672],[61,606],[49,540],[33,475],[13,411],[-11,349],[-40,288],[-73,230],[-110,174],[-153,122],[-201,75],[-256,34],[-319,4],[-344,0],[-346,11],[-341,14],[-284,34],[-229,70],[-180,114],[-136,163],[-97,217],[-63,273],[-34,332],[-8,393],[13,456],[30,519],[43,584],[52,649],[56,715],[57,781],[53,847],[45,913],[33,978],[17,1041]]},{"x":1269,"p":[[13,976],[-16,1079],[-29,1145],[-37,1212],[-40,1278],[-38,1345],[-31,1412],[-20,1478],[-3,1543],[18,1606],[44,1668],[75,1728],[111,1784],[152,1838],[198,1887],[250,1930],[308,1966],[371,1992],[441,2000],[460,1995],[458,1985],[452,1985],[386,1982],[324,1960],[268,1926],[216,1885],[170,1838],[129,1787],[93,1731],[61,1673],[35,1613],[13,1551],[-4,1487],[-16,1422],[-24,1356],[-26,1291],[-24,1225],[-17,1159],[-5,1094],[11,1030],[41,928],[54,862],[62,795],[66,729],[65,662],[58,595],[47,529],[31,464],[11,400],[-15,338],[-46,278],[-81,221],[-122,168],[-168,119],[-219,74],[-276,37],[-339,10],[-408,0],[-434,5],[-432,16],[-426,16],[-366,17],[-304,38],[-246,71],[-194,112],[-148,158],[-106,210],[-69,264],[-38,322],[-11,382],[12,445],[29,508],[42,573],[49,638],[53,704],[51,770],[44,836],[33,901],[17,965]]},{"x":1305,"p":[[13,899],[-16,1002],[-28,1067],[-34,1134],[-36,1201],[-31,1268],[-22,1334],[-6,1400],[14,1464],[41,1525],[73,1584],[110,1640],[153,1692],[201,1739],[255,1780],[314,1813],[379,1836],[447,1845],[517,1830],[533,1818],[526,1810],[521,1812],[459,1832],[393,1827],[331,1806],[272,1776],[219,1737],[170,1692],[127,1642],[90,1588],[58,1530],[31,1470],[9,1408],[-7,1344],[-17,1279],[-22,1213],[-22,1147],[-17,1081],[-6,1016],[11,952],[40,849],[53,784],[60,717],[62,650],[58,583],[49,517],[34,451],[14,387],[-12,325],[-44,266],[-80,210],[-123,157],[-171,110],[-224,68],[-283,34],[-347,10],[-415,0],[-485,12],[-507,27],[-501,35],[-496,34],[-439,14],[-373,17],[-310,36],[-252,66],[-198,104],[-149,148],[-105,198],[-67,252],[-34,309],[-7,369],[15,431],[31,495],[42,560],[48,626],[48,692],[43,758],[33,823],[17,887]]},{"x":1341,"p":[[13,826],[-15,929],[-27,995],[-32,1062],[-32,1129],[-25,1196],[-12,1262],[7,1326],[32,1388],[64,1448],[101,1504],[145,1555],[194,1601],[249,1640],[310,1672],[374,1692],[443,1700],[511,1689],[572,1650],[581,1632],[573,1628],[569,1632],[519,1673],[455,1687],[389,1683],[326,1665],[266,1636],[211,1599],[162,1555],[119,1506],[81,1452],[49,1394],[23,1333],[3,1271],[-11,1206],[-19,1140],[-20,1075],[-16,1009],[-6,943],[10,879],[39,777],[51,711],[57,644],[57,577],[51,510],[39,444],[20,379],[-5,317],[-35,257],[-72,201],[-115,149],[-164,103],[-219,63],[-279,31],[-343,9],[-411,0],[-480,9],[-542,45],[-556,68],[-548,72],[-544,68],[-499,29],[-435,13],[-370,16],[-306,33],[-246,61],[-191,97],[-141,140],[-97,189],[-59,243],[-26,300],[0,361],[21,424],[35,488],[43,553],[46,619],[42,685],[32,750],[17,815]]},{"x":1377,"p":[[13,761],[-15,864],[-26,931],[-30,998],[-28,1065],[-18,1131],[-2,1197],[21,1260],[51,1320],[87,1377],[130,1429],[179,1475],[235,1513],[296,1544],[361,1563],[429,1570],[497,1560],[560,1529],[602,1470],[601,1449],[592,1450],[591,1455],[562,1512],[505,1545],[441,1558],[375,1554],[311,1537],[251,1509],[196,1473],[147,1429],[104,1379],[67,1325],[36,1266],[13,1205],[-4,1141],[-15,1076],[-18,1010],[-15,944],[-6,879],[10,814],[39,712],[50,645],[55,579],[53,511],[44,445],[29,379],[6,316],[-23,255],[-59,198],[-101,146],[-150,99],[-205,60],[-265,29],[-330,8],[-398,0],[-466,8],[-530,37],[-575,93],[-577,121],[-568,121],[-566,115],[-541,62],[-486,27],[-422,13],[-356,15],[-292,31],[-232,58],[-176,94],[-126,137],[-83,186],[-45,240],[-14,298],[10,360],[28,423],[39,488],[43,554],[41,620],[32,686],[17,750]]},{"x":1413,"p":[[13,704],[-15,808],[-25,874],[-28,941],[-24,1008],[-12,1074],[8,1139],[35,1201],[69,1259],[110,1312],[158,1359],[213,1399],[274,1429],[339,1449],[407,1456],[475,1447],[538,1420],[588,1371],[602,1299],[591,1280],[584,1285],[587,1291],[585,1354],[542,1404],[483,1433],[418,1445],[353,1440],[289,1423],[229,1395],[175,1358],[127,1313],[85,1262],[50,1206],[23,1146],[2,1083],[-11,1019],[-16,953],[-15,887],[-6,822],[9,757],[38,655],[49,588],[52,521],[49,454],[37,388],[19,323],[-7,261],[-41,203],[-82,149],[-130,101],[-184,61],[-244,29],[-308,8],[-376,0],[-444,7],[-509,33],[-561,80],[-580,150],[-567,176],[-560,171],[-562,166],[-563,108],[-522,56],[-465,25],[-400,12],[-334,15],[-270,31],[-210,58],[-155,94],[-107,139],[-64,189],[-29,245],[0,304],[20,367],[34,432],[40,497],[40,563],[32,629],[17,693]]},{"x":1449,"p":[[13,655],[-15,758],[-24,825],[-26,892],[-19,959],[-5,1024],[18,1088],[48,1148],[87,1203],[133,1253],[186,1294],[246,1327],[310,1348],[378,1357],[446,1350],[510,1325],[564,1281],[595,1217],[576,1146],[556,1136],[554,1144],[559,1147],[585,1204],[563,1265],[515,1310],[455,1336],[390,1346],[324,1340],[261,1322],[202,1292],[149,1253],[103,1206],[64,1153],[32,1095],[9,1033],[-7,969],[-14,903],[-14,837],[-7,772],[9,708],[37,605],[47,538],[50,471],[44,404],[30,338],[9,275],[-21,214],[-59,158],[-105,109],[-157,66],[-216,33],[-280,10],[-348,0],[-416,6],[-481,28],[-536,71],[-569,133],[-557,205],[-533,221],[-530,213],[-534,210],[-561,159],[-542,97],[-496,50],[-437,22],[-372,11],[-306,15],[-243,33],[-184,62],[-130,100],[-83,147],[-43,199],[-11,257],[13,318],[29,382],[38,447],[38,513],[31,579],[17,643]]},{"x":1485,"p":[[13,612],[-15,715],[-23,781],[-24,849],[-15,915],[2,981],[28,1043],[62,1101],[105,1153],[156,1198],[213,1233],[276,1258],[343,1270],[412,1266],[477,1245],[533,1205],[572,1147],[578,1076],[528,1022],[506,1025],[509,1032],[515,1032],[564,1067],[566,1132],[534,1189],[483,1230],[422,1253],[356,1260],[291,1251],[229,1230],[171,1197],[121,1154],[78,1105],[42,1049],[16,989],[-3,925],[-12,860],[-14,794],[-7,729],[8,664],[37,561],[46,495],[47,427],[40,361],[23,295],[-2,233],[-35,174],[-77,122],[-127,76],[-184,39],[-247,14],[-314,1],[-382,3],[-448,23],[-506,61],[-546,117],[-556,188],[-512,246],[-483,246],[-485,238],[-491,238],[-539,209],[-544,144],[-515,86],[-465,43],[-404,18],[-339,10],[-273,18],[-211,38],[-153,70],[-102,111],[-58,161],[-22,216],[6,276],[25,339],[35,404],[37,470],[31,536],[17,600]]},{"x":1521,"p":[[13,574],[-15,677],[-22,744],[-21,811],[-11,877],[9,942],[38,1003],[76,1058],[123,1107],[177,1147],[239,1176],[305,1192],[373,1192],[439,1176],[499,1141],[543,1088],[562,1021],[541,953],[471,929],[455,946],[461,949],[466,945],[525,950],[552,1008],[540,1073],[501,1126],[447,1162],[384,1181],[318,1183],[253,1170],[193,1144],[138,1107],[91,1061],[52,1008],[22,949],[1,887],[-10,822],[-13,756],[-7,690],[8,626],[36,523],[45,456],[45,389],[35,323],[16,258],[-12,197],[-49,140],[-95,91],[-149,50],[-210,20],[-276,3],[-344,1],[-411,16],[-471,49],[-517,100],[-539,167],[-522,236],[-456,267],[-433,249],[-438,245],[-442,248],[-497,248],[-528,191],[-520,127],[-483,72],[-429,34],[-367,14],[-301,10],[-236,22],[-175,47],[-120,83],[-72,128],[-33,181],[-2,239],[20,301],[33,366],[36,432],[31,498],[17,562]]},{"x":1557,"p":[[13,540],[-14,643],[-21,710],[-19,777],[-7,844],[15,907],[48,967],[89,1020],[140,1064],[199,1099],[263,1120],[331,1127],[398,1116],[460,1087],[510,1040],[539,977],[535,907],[488,853],[417,869],[416,892],[422,890],[423,885],[473,857],[522,899],[532,963],[509,1025],[465,1073],[407,1104],[342,1117],[277,1113],[213,1095],[155,1064],[105,1022],[62,971],[29,914],[5,853],[-8,788],[-13,723],[-7,657],[7,592],[35,489],[43,423],[42,355],[31,289],[9,225],[-22,165],[-63,112],[-113,66],[-171,31],[-235,8],[-302,0],[-370,9],[-433,36],[-484,82],[-515,144],[-515,214],[-472,271],[-400,265],[-393,236],[-400,236],[-400,242],[-445,271],[-496,233],[-510,170],[-490,107],[-447,58],[-390,25],[-326,10],[-260,12],[-197,29],[-138,60],[-87,101],[-43,150],[-9,207],[15,268],[30,332],[35,398],[30,464],[17,529]]},{"x":1593,"p":[[13,510],[-14,614],[-20,681],[-17,748],[-3,814],[22,876],[58,934],[103,984],[157,1024],[219,1053],[285,1066],[353,1063],[418,1041],[473,1001],[511,943],[520,874],[493,809],[428,780],[378,831],[393,849],[396,844],[392,839],[417,790],[478,807],[510,863],[506,928],[475,986],[425,1028],[363,1052],[298,1058],[233,1048],[172,1023],[118,985],[72,938],[36,883],[9,823],[-6,759],[-12,693],[-7,627],[7,563],[35,459],[42,393],[39,325],[26,259],[2,196],[-32,138],[-77,87],[-130,46],[-191,17],[-257,1],[-325,3],[-391,23],[-447,62],[-486,118],[-499,187],[-476,253],[-413,287],[-356,244],[-371,218],[-374,223],[-371,227],[-389,275],[-452,264],[-487,210],[-486,145],[-457,86],[-408,42],[-347,16],[-282,9],[-217,18],[-155,42],[-101,78],[-54,124],[-17,179],[10,239],[27,303],[34,368],[30,434],[17,499]]},{"x":1629,"p":[[13,484],[-14,587],[-20,654],[-14,721],[2,787],[29,848],[67,904],[116,951],[173,986],[238,1008],[305,1014],[372,1000],[432,968],[478,917],[500,851],[490,783],[441,732],[370,733],[359,802],[382,804],[380,799],[374,799],[365,748],[427,735],[477,776],[493,839],[477,902],[436,954],[381,989],[317,1005],[251,1002],[188,984],[131,951],[82,907],[42,855],[13,795],[-4,732],[-11,666],[-8,600],[6,536],[34,433],[41,366],[37,299],[21,233],[-5,171],[-42,115],[-90,67],[-147,30],[-210,7],[-278,0],[-345,11],[-406,42],[-453,92],[-478,156],[-471,225],[-426,279],[-355,284],[-332,218],[-360,209],[-360,214],[-354,215],[-340,262],[-400,281],[-452,243],[-471,181],[-458,117],[-420,64],[-365,28],[-302,10],[-236,11],[-172,28],[-114,59],[-64,102],[-24,154],[6,213],[24,276],[32,342],[30,408],[17,472]]},{"x":1665,"p":[[13,460],[-14,563],[-19,630],[-12,697],[6,762],[36,822],[77,876],[129,919],[189,950],[255,965],[323,962],[387,939],[441,896],[474,836],[479,768],[449,705],[385,676],[323,709],[353,769],[371,754],[367,752],[363,756],[326,724],[373,684],[434,703],[469,757],[470,823],[442,882],[394,926],[333,952],[268,958],[203,947],[143,919],[91,879],[49,828],[18,770],[-2,708],[-11,642],[-8,576],[6,512],[33,409],[39,342],[34,275],[17,210],[-12,149],[-52,95],[-103,50],[-163,18],[-228,2],[-296,3],[-361,24],[-416,65],[-452,124],[-460,192],[-432,256],[-371,290],[-306,263],[-324,197],[-350,212],[-346,214],[-342,210],[-304,236],[-346,281],[-409,267],[-447,214],[-451,149],[-425,89],[-378,43],[-318,16],[-253,8],[-188,18],[-128,44],[-75,83],[-32,133],[1,190],[22,252],[31,318],[29,384],[17,448]]},{"x":1701,"p":[[13,438],[-13,542],[-18,609],[-10,676],[10,740],[43,799],[87,850],[141,889],[204,915],[271,923],[338,911],[398,878],[443,827],[463,761],[450,693],[401,644],[331,641],[292,699],[351,726],[350,703],[346,705],[348,711],[302,710],[323,653],[387,646],[437,686],[456,749],[442,813],[403,865],[347,900],[283,915],[218,911],[155,889],[101,852],[56,804],[22,748],[0,686],[-10,621],[-8,555],[5,490],[33,387],[38,320],[31,253],[12,189],[-19,129],[-62,77],[-116,36],[-178,10],[-245,0],[-312,10],[-373,41],[-419,91],[-442,155],[-432,224],[-386,276],[-317,284],[-272,231],[-325,191],[-330,220],[-326,218],[-327,213],[-285,207],[-298,266],[-361,279],[-414,242],[-435,180],[-424,116],[-387,62],[-333,25],[-269,8],[-203,11],[-141,31],[-85,66],[-39,114],[-4,169],[19,231],[30,296],[29,362],[17,427]]},{"x":1737,"p":[[13,419],[-13,522],[-17,589],[-8,656],[15,719],[49,777],[96,825],[154,861],[218,881],[286,881],[351,861],[405,819],[439,760],[443,692],[413,630],[351,599],[286,624],[281,693],[339,677],[320,663],[320,667],[326,669],[295,697],[284,638],[338,606],[399,627],[434,681],[435,747],[407,806],[358,849],[297,873],[231,876],[167,860],[110,827],[62,782],[26,727],[2,666],[-9,601],[-8,535],[5,470],[32,367],[37,300],[29,234],[8,170],[-26,112],[-72,62],[-128,25],[-192,4],[-260,1],[-325,20],[-381,59],[-417,117],[-425,185],[-397,248],[-337,283],[-270,264],[-257,196],[-320,199],[-301,220],[-300,216],[-305,214],[-280,184],[-261,240],[-312,277],[-375,260],[-413,208],[-417,143],[-391,82],[-344,37],[-283,12],[-217,7],[-153,22],[-95,52],[-46,97],[-9,151],[16,212],[29,276],[29,342],[17,407]]},{"x":1773,"p":[[13,401],[-13,504],[-16,571],[-5,638],[19,700],[56,756],[106,802],[165,833],[231,847],[299,840],[360,812],[406,762],[428,698],[417,630],[371,580],[302,571],[253,620],[284,680],[314,633],[293,641],[296,643],[301,639],[297,676],[258,633],[293,581],[357,580],[406,622],[423,685],[407,748],[366,799],[308,831],[244,842],[179,832],[119,804],[69,761],[30,708],[4,648],[-9,583],[-9,517],[4,452],[31,349],[35,282],[26,216],[3,153],[-33,96],[-81,49],[-140,16],[-206,1],[-273,6],[-336,32],[-384,80],[-408,144],[-400,212],[-357,265],[-289,278],[-236,234],[-258,170],[-302,210],[-274,207],[-277,204],[-281,208],[-284,173],[-239,209],[-268,263],[-332,270],[-384,231],[-404,169],[-391,104],[-351,52],[-295,18],[-230,6],[-165,14],[-105,41],[-54,82],[-14,134],[14,194],[27,259],[28,324],[17,389]]}]},"arena":{"configs":[{"config":"vanilla","label":"Vanilla","iteration":1,"titles":{"p01":"What Black Ink Is Made Of","p02":"Gold Wire, Iron Thread","p03":"Event 4471","p04":"Rolling Shutter","p05":"The Sieve, Stopped at 37","p06":"Admiralty Chart of the Standard Map, K = 1.35","p07":"Rule 30, Woven in Damask","p08":"Three Fingers on a Glass Coin","p09":"Fata Morgana","p10":"Out of Focus, 11 pm","p11":"Dawn Chorus, Sonagram No. 11","p12":"Ghosts on Channel 3","p13":"Ferrofluid: One Window, Twice","p14":"Sundogs over a Frozen Lake","p15":"Cyanotype: Marbles, Thread and Key","p16":"First Drops","p17":"Miura-ori, Half-Folded, Under a Window","p18":"Quasicrystal Parquet, Four O'Clock","p19":"Phantom Jam","p20":"Dew on an Orb Web","p21":"Cyanotype: The Clear Twin and the Milk Twin","p22":"Cold Box, 40 Seconds: The Strip That Hung Low","p23":"The Sieve to 900, Put Down at 713","p24":"Ebru Combed by the Standard Map: Three Drops the Comb Never Touched","p25":"Fata Morgana, with the Sun as Ruler","p26":"One Day, Burned Seven Times"},"gen0":["p01","p02","p03","p04","p05","p06","p07","p08","p09","p10","p11","p12","p13","p14","p15","p16","p17","p18","p19","p20"],"timeline":[["p02","p16","p16",1184.0,1216.0,"round-1"],["p20","p04","p20",1216.0,1184.0,"round-1"],["p14","p10","p14",1216.0,1184.0,"round-1"],["p13","p06","p06",1184.0,1216.0,"round-1"],["p11","p12","p11",1216.0,1184.0,"round-1"],["p03","p08","p03",1216.0,1184.0,"round-1"],["p15","p09","p15",1216.0,1184.0,"round-1"],["p18","p05","p05",1184.0,1216.0,"round-1"],["p07","p17","p17",1184.0,1216.0,"round-1"],["p01","p19","p01",1216.0,1184.0,"round-1"],["p20","p15","p15",1200.0,1232.0,"round-2"],["p05","p11","p05",1232.0,1200.0,"round-2"],["p17","p03","p17",1232.0,1200.0,"round-2"],["p14","p16","p16",1200.0,1232.0,"round-2"],["p06","p01","p06",1232.0,1200.0,"round-2"],["p02","p09","p09",1168.0,1200.0,"round-2"],["p10","p04","p04",1168.0,1200.0,"round-2"],["p13","p07","p07",1168.0,1200.0,"round-2"],["p12","p19","p19",1168.0,1200.0,"round-2"],["p08","p18","p08",1200.0,1168.0,"round-2"],["p15","p16","p15",1248.0,1216.0,"round-3"],["p05","p06","p06",1216.0,1248.0,"round-3"],["p17","p08","p08",1214.5,1217.5,"round-3"],["p09","p20","p09",1216.0,1184.0,"round-3"],["p07","p01","p01",1184.0,1216.0,"round-3"],["p11","p14","p14",1184.0,1216.0,"round-3"],["p19","p04","p19",1216.0,1184.0,"round-3"],["p03","p02","p03",1214.5,1153.5,"round-3"],["p12","p13","p13",1152.0,1184.0,"round-3"],["p18","p10","p18",1184.0,1152.0,"round-3"],["p15","p06","p15",1264.0,1232.0,"round-4"],["p08","p14","p14",1201.4,1232.1,"round-4"],["p09","p19","p09",1232.0,1200.0,"round-4"],["p05","p16","p05",1232.0,1200.0,"round-4"],["p01","p03","p03",1199.9,1230.6,"round-4"],["p17","p13","p17",1229.1,1169.4,"round-4"],["p04","p11","p11",1168.0,1200.0,"round-4"],["p20","p07","p07",1168.0,1200.0,"round-4"],["p18","p02","p18",1198.6,1138.9,"round-4"],["p10","p12","p12",1136.0,1168.0,"round-4"],["p25","p21","p21",1184.0,1216.0,"evo-round-1"],["p26","p07","p26",1216.0,1184.0,"evo-round-1"],["p23","p22","p22",1184.0,1216.0,"evo-round-1"],["p24","p16","p24",1216.0,1184.0,"evo-round-1"],["p15","p14","p15",1278.5,1217.5,"evo-round-1"],["p05","p09","p09",1216.0,1248.0,"evo-round-1"],["p06","p03","p03",1215.9,1246.7,"evo-round-1"],["p17","p11","p17",1243.8,1185.3,"evo-round-1"],["p08","p19","p19",1185.3,1216.1,"evo-round-1"],["p01","p18","p01",1215.9,1182.7,"evo-round-1"],["p13","p04","p13",1185.3,1152.1,"evo-round-1"],["p12","p20","p20",1152.0,1184.0,"evo-round-1"],["p02","p10","p02",1154.7,1120.1,"evo-round-1"],["p21","p26","p26",1200.0,1232.0,"evo-round-2"],["p24","p05","p24",1232.0,1200.0,"evo-round-2"],["p22","p06","p06",1200.0,1231.9,"evo-round-2"],["p23","p25","p25",1168.0,1200.0,"evo-round-2"],["p15","p03","p15",1293.1,1232.1,"evo-round-2"],["p09","p17","p17",1231.8,1260.0,"evo-round-2"],["p14","p19","p14",1233.5,1200.1,"evo-round-2"],["p01","p11","p11",1198.5,1202.7,"evo-round-2"],["p13","p08","p08",1169.3,1201.3,"evo-round-2"],["p07","p16","p16",1168.0,1200.0,"evo-round-2"],["p20","p18","p18",1167.9,1198.7,"evo-round-2"],["p02","p04","p04",1138.6,1168.2,"evo-round-2"],["p24","p26","p26",1216.0,1248.0,"evo-round-3"],["p21","p05","p21",1216.0,1184.0,"evo-round-3"],["p25","p16","p25",1216.0,1184.0,"evo-round-3"],["p22","p19","p22",1216.0,1184.1,"evo-round-3"],["p23","p07","p07",1152.0,1184.0,"evo-round-3"],["p15","p17","p17",1275.6,1277.5,"evo-round-3"],["p14","p03","p03",1217.4,1248.2,"evo-round-3"],["p06","p09","p06",1247.9,1215.8,"evo-round-3"],["p11","p08","p11",1218.7,1185.4,"evo-round-3"],["p18","p13","p18",1213.4,1154.7,"evo-round-3"],["p01","p04","p01",1213.1,1153.6,"evo-round-3"],["p20","p02","p20",1182.6,1124.0,"evo-round-3"],["p17","p15",null,1277.4,1275.6,"finals"],["p17","p03",null,1276.1,1249.5,"finals"],["p17","p26","p26",1258.8,1265.3,"finals"],["p17","p06",null,1258.3,1248.4,"finals"],["p17","p11","p17",1272.5,1204.5,"finals"],["p15","p03","p15",1290.4,1234.7,"finals"],["p15","p26","p26",1273.3,1282.4,"finals"],["p15","p06","p15",1288.1,1233.6,"finals"],["p15","p11","p15",1300.4,1192.3,"finals"],["p03","p26","p26",1220.9,1296.3,"finals"],["p03","p06",null,1221.5,1233.0,"finals"],["p03","p11","p03",1236.2,1177.6,"finals"],["p26","p06",null,1293.4,1235.9,"finals"],["p26","p11","p26",1304.2,1166.8,"finals"],["p06","p11",null,1232.7,1169.9,"finals"]],"verdicts":107,"ideas":20},{"config":"philosophy-maths-nature","label":"Philosophy \u00b7 mathematics \u00b7 nature","iteration":2,"titles":{"p01":"Scroll Bars: The River That Stays Itself","p02":"Diary of Two Falls","p03":"Two Spoons: Gibbs's Teacup","p04":"The Gap Decides: A Shoot Apex Under the Microscope","p05":"Every Gap Is a Lens","p06":"The Cone of Ignorance (Misregistration)","p07":"Truce of Infinite Length","p08":"The Way Is Made by Walking","p09":"Fate Is a Number of Neighbours","p10":"Most of Time Is Missing","p11":"Only You Wear the Halo","p12":"The Dune Is Not Made of Sand","p13":"The Island Keeps Time","p14":"The Quiet Where It Fell","p15":"Lineages at the Front","p16":"Castles in the Air","p17":"The Shell Computes","p18":"Two Times in One Sky","p19":"What the Cup Left","p20":"Authored by Fire","p21":"Only You Wear the Halo","p22":"Only Here, Only Now","p23":"The Window Gives Way: Eclipse Light Under a Weeping Beech","p24":"Double Exposure: The Future of a Mote","p25":"Three Islands, One Clock","p26":"Sunset, Seen From Exactly Here"},"gen0":["p01","p02","p03","p04","p05","p06","p07","p08","p09","p10","p11","p12","p13","p14","p15","p16","p17","p18","p19","p20"],"timeline":[["p02","p16","p16",1184.0,1216.0,"round-1"],["p20","p04","p04",1184.0,1216.0,"round-1"],["p14","p10","p10",1184.0,1216.0,"round-1"],["p13","p06","p06",1184.0,1216.0,"round-1"],["p11","p12","p11",1216.0,1184.0,"round-1"],["p03","p08","p03",1216.0,1184.0,"round-1"],["p15","p09","p15",1216.0,1184.0,"round-1"],["p18","p05","p05",1184.0,1216.0,"round-1"],["p07","p17","p17",1184.0,1216.0,"round-1"],["p01","p19","p01",1216.0,1184.0,"round-1"],["p10","p15","p10",1232.0,1200.0,"round-2"],["p05","p06","p05",1232.0,1200.0,"round-2"],["p17","p11","p11",1200.0,1232.0,"round-2"],["p03","p16","p16",1200.0,1232.0,"round-2"],["p01","p04","p01",1232.0,1200.0,"round-2"],["p02","p09","p02",1200.0,1168.0,"round-2"],["p20","p19","p20",1200.0,1168.0,"round-2"],["p13","p07","p13",1200.0,1168.0,"round-2"],["p14","p12","p12",1168.0,1200.0,"round-2"],["p08","p18","p08",1200.0,1168.0,"round-2"],["p11","p16","p11",1248.0,1216.0,"round-3"],["p05","p01","p05",1248.0,1216.0,"round-3"],["p10","p12","p10",1246.5,1185.5,"round-3"],["p08","p02","p02",1184.0,1216.0,"round-3"],["p15","p13","p13",1184.0,1216.0,"round-3"],["p20","p06","p06",1184.0,1216.0,"round-3"],["p03","p04","p03",1216.0,1184.0,"round-3"],["p17","p18","p17",1214.5,1153.5,"round-3"],["p09","p07","p07",1152.0,1184.0,"round-3"],["p14","p19","p14",1184.0,1152.0,"round-3"],["p05","p11","p11",1232.0,1264.0,"round-4"],["p10","p03","p10",1261.1,1201.4,"round-4"],["p02","p13","p13",1200.0,1232.0,"round-4"],["p06","p01","p06",1232.0,1200.0,"round-4"],["p16","p17","p16",1231.9,1198.6,"round-4"],["p12","p08","p12",1201.4,1168.1,"round-4"],["p04","p15","p04",1200.0,1168.0,"round-4"],["p20","p14","p14",1168.0,1200.0,"round-4"],["p07","p18","p18",1166.6,1170.9,"round-4"],["p09","p19","p19",1136.0,1168.0,"round-4"],["p25","p21","p25",1216.0,1184.0,"evo-round-1"],["p26","p04","p26",1216.0,1184.0,"evo-round-1"],["p23","p22","p23",1216.0,1184.0,"evo-round-1"],["p24","p01","p24",1216.0,1184.0,"evo-round-1"],["p11","p10","p11",1279.9,1245.3,"evo-round-1"],["p05","p13","p05",1248.0,1216.0,"evo-round-1"],["p06","p16","p16",1216.0,1247.9,"evo-round-1"],["p03","p12","p12",1185.4,1217.4,"evo-round-1"],["p02","p14","p14",1184.0,1216.0,"evo-round-1"],["p17","p08","p08",1181.2,1185.5,"evo-round-1"],["p18","p20","p18",1186.7,1152.1,"evo-round-1"],["p19","p15","p15",1152.0,1184.0,"evo-round-1"],["p26","p13","p13",1200.0,1232.0,"evo-round-2"],["p23","p24","p24",1200.0,1232.0,"evo-round-2"],["p25","p14","p14",1200.0,1232.0,"evo-round-2"],["p21","p15","p21",1200.0,1168.0,"evo-round-2"],["p22","p02","p22",1200.0,1168.0,"evo-round-2"],["p11","p06","p11",1293.0,1202.9,"evo-round-2"],["p05","p16","p16",1232.0,1263.9,"evo-round-2"],["p10","p18","p10",1258.6,1173.4,"evo-round-2"],["p12","p01","p12",1231.9,1169.5,"evo-round-2"],["p08","p04","p08",1201.4,1168.1,"evo-round-2"],["p03","p17","p03",1201.2,1165.4,"evo-round-2"],["p07","p20","p07",1181.9,1136.8,"evo-round-2"],["p24","p14","p24",1248.0,1216.0,"evo-round-3"],["p23","p21","p23",1216.0,1184.0,"evo-round-3"],["p26","p25","p25",1184.0,1216.0,"evo-round-3"],["p22","p03","p03",1184.1,1217.2,"evo-round-3"],["p11","p13","p13",1274.2,1250.8,"evo-round-3"],["p16","p10","p10",1247.7,1274.8,"evo-round-3"],["p05","p12","p12",1216.0,1247.9,"evo-round-3"],["p06","p08","p06",1218.8,1185.5,"evo-round-3"],["p07","p01","p01",1165.4,1186.1,"evo-round-3"],["p18","p04","p04",1157.2,1184.3,"evo-round-3"],["p15","p02","p15",1184.0,1152.0,"evo-round-3"],["p17","p19","p17",1180.8,1136.6,"evo-round-3"],["p20","p09","p09",1120.8,1152.0,"evo-round-3"],["p10","p11","p11",1258.8,1290.2,"finals"],["p10","p13",null,1258.4,1251.1,"finals"],["p10","p24",null,1258.0,1248.5,"finals"],["p10","p12","p10",1273.5,1232.3,"finals"],["p10","p16","p16",1256.3,1264.9,"finals"],["p11","p13","p11",1304.4,1236.9,"finals"],["p11","p24","p24",1285.9,1267.0,"finals"],["p11","p12","p11",1299.4,1218.8,"finals"],["p11","p16","p11",1313.8,1250.5,"finals"],["p13","p24",null,1238.3,1265.7,"finals"],["p13","p12","p12",1221.4,1235.7,"finals"],["p13","p16","p16",1206.8,1265.1,"finals"],["p24","p12",null,1264.3,1237.1,"finals"],["p24","p16","p24",1280.3,1249.1,"finals"],["p12","p16","p16",1221.6,1264.5,"finals"]],"verdicts":107,"ideas":20}],"art":["media/arena-philosophy-maths-nature-p11.webp","media/arena-philosophy-maths-nature-p24.webp","media/arena-philosophy-maths-nature-p16.webp","media/arena-vanilla-p26.webp","media/arena-vanilla-p15.webp","media/arena-vanilla-p17.webp"]}};</script>
 <script>
 (function () {
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DPR = Math.min(window.devicePixelRatio || 1, 2);
   function ev(name, title) {
     var gc = window.goatcounter;
-    if (gc && gc.count) gc.count({ path: 'sculptures/' + name, title: title, event: true });
+    if (gc && gc.count) gc.count({ path: "sculptures/" + name, title: title, event: true });
   }
-  var list = document.getElementById('object-list');
-  if (list && window.MutationObserver) new MutationObserver(function (_, obs) {
-    if (!list.querySelector('button.active:not(.room-btn)')) return;
-    ev('select-sculpture', 'Select sculpture');
-    obs.disconnect();
-  }).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('#btn-copy, #btn-download'))
-      ev('export-layout', 'Export layout');
+
+  // ---------- pointer light ----------
+  var root = document.documentElement;
+  window.addEventListener("pointermove", function (e) {
+    root.style.setProperty("--mx", e.clientX + "px");
+    root.style.setProperty("--my", e.clientY + "px");
+  }, { passive: true });
+
+  // ---------- cards: tilt, glare, keyboard, expand-to-open ----------
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  cards.forEach(function (card, i) {
+    card.addEventListener("pointermove", function (e) {
+      var r = card.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      card.style.setProperty("--gx", (px * 100) + "%");
+      card.style.setProperty("--gy", (py * 100) + "%");
+      if (reduce || e.pointerType !== "mouse") return;
+      card.classList.add("tilting");
+      card.style.setProperty("--ry", ((px - 0.5) * 9) + "deg");
+      card.style.setProperty("--rx", ((0.5 - py) * 7) + "deg");
+    });
+    card.addEventListener("pointerleave", function () {
+      card.classList.remove("tilting");
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    });
+    card.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      open(card);
+    });
+    card.addEventListener("animationend", function (e) {
+      if (e.target !== card) return;  // ignore the preview's own animations bubbling up
+      card.style.animation = "none"; card.style.opacity = 1;
+    });
   });
-  window.addEventListener('appinstalled', function () { ev('install-app', 'Install app'); });
+
+  function open(card) {
+    var href = card.getAttribute("href");
+    ev("open-project-" + card.dataset.project, "Open " + card.querySelector(".card-title").textContent);
+    if (reduce || !card.animate) { location.href = href; return; }
+    var r = card.getBoundingClientRect();
+    var ex = document.createElement("div");
+    ex.className = "expander";
+    ex.style.left = r.left + "px"; ex.style.top = r.top + "px";
+    ex.style.width = r.width + "px"; ex.style.height = r.height + "px";
+    document.body.appendChild(ex);
+    card.animate([{ transform: getComputedStyle(card).transform }, { transform: "scale(1.04)" }], { duration: 380, fill: "forwards" });
+    var a = ex.animate([
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: "22px", opacity: 0 },
+      { opacity: 1, offset: 0.25 },
+      { left: "0px", top: "0px", width: innerWidth + "px", height: innerHeight + "px", borderRadius: "0px", opacity: 1 }
+    ], { duration: 520, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" });
+    a.onfinish = function () { location.href = href; };
+  }
+  // Coming back with the browser's back button: undo the expansion.
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll(".expander").forEach(function (x) { x.remove(); });
+    cards.forEach(function (c) { c.getAnimations().forEach(function (an) { an.cancel(); }); });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    var i = cards.indexOf(document.activeElement);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); cards[(i + 1) % cards.length].focus(); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); cards[(i - 1 + cards.length) % cards.length].focus(); }
+    else if (e.key === "1" || e.key === "2") { var c = cards[+e.key - 1]; if (c) { c.focus(); open(c); } }
+  });
+
+  // ---------- preview loop: only animate what is on screen ----------
+  var previews = [];
+  function fit(cv) {
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * DPR) || cv.height !== Math.round(h * DPR)) {
+      cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    }
+    return { w: w, h: h };
+  }
+  var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (en) { en.target._visible = en.isIntersecting; });
+  }) : null;
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!document.hidden) previews.forEach(function (p) {
+      if (p.cv._visible === false) return;
+      var s = fit(p.cv), ctx = p.cv.getContext("2d");
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      var avail = Math.max(120, p.body.offsetTop - 6);   // the part of the card above its text
+      p.draw(ctx, s.w, s.h, dt, p.card.matches(":hover, :focus-visible"), avail);
+    });
+    if (!reduce) requestAnimationFrame(loop);
+  }
+  function add(card, draw) {
+    var cv = card.querySelector(".card-canvas");
+    var p = { cv: cv, card: card, draw: draw, body: card.querySelector(".card-body") };
+    previews.push(p);
+    if (io) io.observe(cv);
+  }
+
+  // ---------- Showroom preview: the real golden-spiral panels, assembling and turning ----------
+  function showroomPreview(data) {
+    var layers = data.layers;
+    if (!layers || !layers.length) return function () {};
+    var xs = layers.map(function (l) { return l.x; });
+    var x0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    var ymin = 1e9, ymax = -1e9, zmin = 1e9, zmax = -1e9;
+    layers.forEach(function (l) { l.p.forEach(function (q) {
+      ymin = Math.min(ymin, q[0]); ymax = Math.max(ymax, q[0]); zmin = Math.min(zmin, q[1]); zmax = Math.max(zmax, q[1]);
+    }); });
+    var y0 = (ymin + ymax) / 2, z0 = (zmin + zmax) / 2;
+    var span = Math.max(ymax - ymin, zmax - zmin, xs[xs.length - 1] - xs[0]);
+    var theta = 0.9, t = reduce ? 4 : 0, CYCLE = 15, n = layers.length;
+    var order = layers.map(function (_, i) { return i; });
+    function ease(u) { return u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3); }
+    return function (ctx, w, h, dt, hot, avail) {
+      theta += dt * (hot ? 0.75 : 0.22);
+      t = (t + dt * (hot ? 1.6 : 1)) % CYCLE;
+      ctx.clearRect(0, 0, w, h);
+      // Fit the sculpture to the space above the text, letting it sink a little behind the shade.
+      var target = Math.min(h * 0.8, avail * 1.12);
+      var scale = Math.min(target / (span * 1.15), (w * 0.86) / (span * 1.3)), f = 2.6 * span;
+      var cx = w * 0.5, cy = Math.min(avail * 0.56, h * 0.45);
+      var c = Math.cos(theta), s = Math.sin(theta);
+      var face = Math.abs(s);
+      order.sort(function (a, b) { return (layers[b].x - x0) * s - (layers[a].x - x0) * s; });
+      for (var k = 0; k < n; k++) {
+        var i = order[k], L = layers[i];
+        // Assemble bottom-up over 3 s, hold, then lift away at the end of the cycle.
+        var inT = ease((t - i * (3.0 / n)) / 0.9);
+        var outT = ease((t - (CYCLE - 2.6) - (n - 1 - i) * (1.8 / n)) / 0.8);
+        var a = reduce ? 1 : inT * (1 - outT);
+        if (a <= 0.01) continue;
+        var lift = (1 - inT) * 0.45 * span + outT * 0.55 * span;
+        var lx = L.x - x0;
+        ctx.beginPath();
+        for (var j = 0; j < L.p.length; j++) {
+          var y = L.p[j][0] - y0, z = L.p[j][1] - z0 + lift;
+          var X = lx * c - y * s, D = lx * s + y * c;
+          var k2 = f / (f + D);
+          var sx = cx + X * scale * k2, sy = cy - z * scale * k2;
+          if (j === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        var depth = (lx * s) / span + 0.5;               // 0 near .. 1 far
+        var lum = 0.55 + 0.45 * face - depth * 0.25;
+        ctx.fillStyle = "rgba(" + Math.round(227 * lum) + "," + Math.round(207 * lum) + "," + Math.round(166 * lum) + "," + (0.82 * a * (0.35 + 0.65 * face)).toFixed(3) + ")";
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(165,121,63," + (0.95 * a).toFixed(3) + ")";
+        ctx.stroke();
+      }
+      // floor shadow
+      var g = ctx.createRadialGradient(cx, cy + (zmax - z0) * scale * 0.98, 4, cx, cy + (zmax - z0) * scale * 0.98, w * 0.32);
+      g.addColorStop(0, "rgba(0,0,0,0.35)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    };
+  }
+
+  // ---------- Arena preview: replay a real tournament on an Elo ladder ----------
+  function arenaPreview(arena) {
+    var runs = (arena && arena.configs || []).filter(function (r) { return r.timeline && r.timeline.length; });
+    var MEDAL = ["#d9a441", "#c9c6bd", "#c08552"];
+    if (!runs.length) {
+      var ph = 0;
+      return function (ctx, w, h, dt, hot, avail) {
+        ph += dt; ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(236,229,214,0.55)"; ctx.font = "500 13px " + getComputedStyle(document.body).getPropertyValue("--mono");
+        ctx.fillText("Tournament in progress", 28, 40);
+        var rowsN = Math.max(2, Math.min(8, Math.floor((avail - 80) / 34)));
+        for (var i = 0; i < rowsN; i++) {
+          var y = 70 + i * 34, x = 28 + (Math.sin(ph * 2 + i) * 0.5 + 0.5) * (w * 0.5);
+          ctx.fillStyle = "rgba(217,164,65," + (0.25 + 0.25 * Math.sin(ph * 3 + i)) + ")";
+          ctx.fillRect(28, y, x, 6);
+        }
+      };
+    }
+    var run = 0, step = 0, clock = 0, hold = 0, rows = {}, elo = {}, flash = null;
+    var mono = getComputedStyle(document.body).getPropertyValue("--mono") || "monospace";
+    var disp = getComputedStyle(document.body).getPropertyValue("--display") || "sans-serif";
+    function reset() { var R = runs[run]; elo = {}; rows = {}; step = 0; hold = 0; flash = null;
+      Object.keys(R.titles).forEach(function (id) { if (R.gen0.indexOf(id) >= 0) elo[id] = 1200; }); }
+    reset();
+    if (reduce) { var R0 = runs[0]; R0.timeline.forEach(function (m) { elo[m[0]] = m[3]; elo[m[1]] = m[4]; }); step = R0.timeline.length; }
+    function ellipsize(ctx, s, max) {
+      if (ctx.measureText(s).width <= max) return s;
+      while (s.length > 1 && ctx.measureText(s + "…").width > max) s = s.slice(0, -1);
+      return s + "…";
+    }
+    return function (ctx, w, h, dt, hot, avail) {
+      var R = runs[run];
+      clock += dt;
+      var every = hot ? 0.16 : 0.42;
+      if (!reduce && step < R.timeline.length && clock > every) {
+        clock = 0;
+        var m = R.timeline[step++];
+        elo[m[0]] = m[3]; elo[m[1]] = m[4];
+        flash = { a: m[0], b: m[1], w: m[2], age: 0, phase: m[5] };
+      } else if (!reduce && step >= R.timeline.length) {
+        hold += dt;
+        if (hold > 4.5) { run = (run + 1) % runs.length; reset(); }
+      }
+      if (flash) flash.age += dt;
+      ctx.clearRect(0, 0, w, h);
+      var pad = Math.max(22, w * 0.06), top = 34;
+      // header: which run, which match
+      ctx.textBaseline = "alphabetic";
+      ctx.font = "500 11px " + mono; ctx.fillStyle = "rgba(217,164,65,0.95)";
+      ctx.fillText(("ITERATION " + String(R.iteration).padStart(2, "0") + " · " + R.label).toUpperCase(), pad, top);
+      ctx.fillStyle = "rgba(236,229,214,0.55)";
+      var done = step >= R.timeline.length;
+      ctx.fillText(done ? "FINAL STANDINGS · " + R.timeline.length + " MATCHES" :
+        ("MATCH " + step + " / " + R.timeline.length + (flash ? " · " + flash.phase.toUpperCase() : "")), pad, top + 18);
+      // ladder
+      var ids = Object.keys(elo).sort(function (a, b) { return elo[b] - elo[a]; });
+      var room = Math.max(60, avail - top - 44);
+      var show = Math.max(3, Math.min(ids.length, 9, Math.floor(room / 26))), rowH = Math.min(36, room / show);
+      var lo = 1e9, hi = -1e9;
+      ids.forEach(function (id) { lo = Math.min(lo, elo[id]); hi = Math.max(hi, elo[id]); });
+      if (hi - lo < 60) { lo -= 30; hi += 30; }
+      var y0 = top + 40;
+      ids.forEach(function (id, rank) {
+        var target = rank < show ? y0 + rank * rowH : y0 + show * rowH + 40;
+        var r = rows[id] || (rows[id] = { y: target + 30, a: 0 });
+        r.y += (target - r.y) * Math.min(1, dt * 7);
+        r.a += ((rank < show ? 1 : 0) - r.a) * Math.min(1, dt * 6);
+        if (r.a < 0.02) return;
+        var y = r.y, barW = (w - pad * 2) * (0.18 + 0.82 * (elo[id] - lo) / (hi - lo));
+        var inFlash = flash && flash.age < 0.9 && (id === flash.a || id === flash.b);
+        var won = inFlash && id === flash.w;
+        var medal = done && rank < 3 ? MEDAL[rank] : null;
+        ctx.globalAlpha = r.a;
+        ctx.fillStyle = medal ? medal : won ? "rgba(217,164,65,0.55)" : inFlash ? "rgba(236,229,214,0.18)" : "rgba(236,229,214,0.07)";
+        if (medal) ctx.globalAlpha = r.a * 0.28;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(pad, y, barW, rowH - 8, 6); else ctx.rect(pad, y, barW, rowH - 8);
+        ctx.fill();
+        ctx.globalAlpha = r.a;
+        ctx.textBaseline = "middle";
+        var mid = y + (rowH - 8) / 2 + 1;
+        ctx.font = "500 11px " + mono; ctx.fillStyle = medal || "rgba(236,229,214,0.5)";
+        ctx.fillText(String(rank + 1).padStart(2, "0"), pad + 10, mid);
+        ctx.font = (rank < 3 && done ? "600 " : "500 ") + "13px " + disp; ctx.fillStyle = "rgba(236,229,214," + (won || medal ? 1 : 0.85) + ")";
+        ctx.fillText(ellipsize(ctx, R.titles[id] || id, w - pad * 2 - 110), pad + 38, mid);
+        ctx.font = "500 11.5px " + mono; ctx.fillStyle = won ? "#d9a441" : "rgba(236,229,214,0.6)";
+        var v = String(Math.round(elo[id]));
+        ctx.fillText(v, w - pad - 10 - ctx.measureText(v).width, mid);
+        ctx.textBaseline = "alphabetic";
+      });
+      ctx.globalAlpha = 1;
+    };
+  }
+
+  var S = window.SITE || {};
+
+  // ---------- Art arena card: the built winners crossfade behind the ladder ----------
+  (function () {
+    var art = (S.arena && S.arena.art) || [], card = document.querySelector('.card[data-project="arena"]');
+    if (!art.length || !card) return;
+    var layers = [card.querySelector(".art-a"), card.querySelector(".art-b")], k = 0, front = 0;
+    layers.forEach(function (im) { im.hidden = false; });
+    layers[0].src = art[0]; layers[0].classList.add("on");
+    if (reduce || art.length < 2) return;
+    setInterval(function () {
+      if (document.hidden) return;
+      k = (k + 1) % art.length;
+      var next = layers[1 - front];
+      next.onload = function () { next.classList.add("on"); layers[front].classList.remove("on"); front = 1 - front; };
+      next.src = art[k];
+    }, 6500);
+  })();
+  cards.forEach(function (card) {
+    if (card.dataset.project === "showroom") add(card, showroomPreview(S.showroom || {}));
+    if (card.dataset.project === "arena") add(card, arenaPreview(S.arena || {}));
+  });
+  if (reduce) { loop(performance.now()); window.addEventListener("resize", function () { loop(performance.now()); }); }
+  else requestAnimationFrame(loop);
 })();
 </script>
 </body>
