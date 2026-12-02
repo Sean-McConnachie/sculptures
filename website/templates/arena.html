@@ -185,6 +185,9 @@ dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; curs
 .path-art img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 30px -16px rgba(0, 0, 0, 0.8); }
 .path-art .g-pending { aspect-ratio: 1; border-radius: 4px; }
 .path-body { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.path-body > *, .frame-fig > *, .frame-text > * { min-width: 0; }
+.path-body > p { font-size: 14px; color: #cfc6b4; }
+.frame, .path-card { scroll-margin-top: 96px; }
 .path-body h3 { font-size: 21px; }
 .path-body .from { color: var(--muted); font-size: 13px; }
 .steps { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
