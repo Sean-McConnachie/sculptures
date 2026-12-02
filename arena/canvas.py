@@ -9,8 +9,8 @@ Layers of protection, outermost first (none is a security boundary on its own):
 1. a static check: imports from an allowlist only, no file/exec/introspection
    builtins, no dunder attributes;
 2. ``unshare -rn``: a user + network namespace, so no network at all;
-3. ``nice -n 10`` + CPU/memory/file-size rlimits + a wall-clock timeout
-   (this box serves live sites), run while holding the box's shared heavy-job lock;
+3. one render at a time, ``nice -n 19``, a 1.5 GB no-swap memory scope, oom_score_adj 1000,
+   CPU/address-space/file-size rlimits and a wall-clock timeout (this box serves live sites);
 4. an audit hook inside the child that refuses file writes, process spawning,
    sockets and native-library loading.
 """
@@ -20,6 +20,7 @@ import ast
 import io
 import os
 import resource
+import time
 import shutil
 import subprocess
 import sys
@@ -28,13 +29,15 @@ from dataclasses import dataclass
 WIDTH = HEIGHT = 1024
 CPU_SECONDS = 90  # rlimit; the brief asks for well under this
 WALL_SECONDS = 150
-MEMORY_BYTES = 3 * 1024**3
-# Rule 9 of /srv/dev/AGENTS.md: heavy jobs (renders included) queue on one shared lock and
-# run in a memory-capped scope:
-#   flock /srv/dev/.heavy.lock systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=1G nice -n 10 <cmd>
-HEAVY_LOCK = os.environ.get("ARENA_HEAVY_LOCK", "/srv/dev/.heavy.lock")
-LOCK_WAIT_SECONDS = 60 * 60       # a river-finder tile can hold the lock for up to ~30 min
-SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=4G", "-p", "MemorySwapMax=1G"]
+MEMORY_BYTES = 3 * 1024**3        # address space (rlimit); resident memory is capped by the scope below
+# Box etiquette (/srv/dev/AGENTS.md rule 9 and the owner's exception for light art renders,
+# 2026-12-02): renders do NOT take the shared heavy-job lock. Instead they run one at a time
+# (our own lock), capped at 1.5 GB with no swap, at nice 19, with oom_score_adj 1000 so the
+# kernel kills a render before anyone else's job.
+RENDER_LOCK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "arena", ".render.lock")
+LOCK_WAIT_SECONDS = 60 * 60
+SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=1536M", "-p", "MemorySwapMax=0"]
+MEMORY_LABEL = "1.5 GB"
 LOCK_TIMEOUT_EXIT = 75
 
 ALLOWED_MODULES = {
@@ -75,7 +78,7 @@ THE CANVAS (identical for every entry)
 - Forbidden: open/exec/eval/compile/getattr/globals and similar builtins, dunder attribute
   access (other than __init__ and the like), any file, process or network access, saving
   the image yourself. The harness saves what render() returns.
-- Budget: one CPU core, must finish in under 60 seconds and 2 GB of memory. Prefer
+- Budget: one CPU core, must finish in under 60 seconds and 1.5 GB of memory. Prefer
   vectorised numpy over per-pixel Python loops (a 1024x1024 Python loop is too slow).
 - Craft: draw at 2x-4x and downsample with Image.LANCZOS (or compute in float) for clean
   antialiased edges; use the whole canvas deliberately; no stray artifacts.
@@ -89,7 +92,7 @@ PROPOSAL_BRIEF = f"""\
 - Computed from nothing by one Python module using only numpy, Pillow and the standard
   library's maths modules: no photos, external files, downloaded data or fonts (Pillow's
   default font is the only one), no network, no machine-learning models.
-- Budget: one CPU core, under 60 seconds and 2 GB of memory, deterministic for a seed. Heavy
+- Budget: one CPU core, under 60 seconds and 1.5 GB of memory, deterministic for a seed. Heavy
   per-pixel Python loops are too slow; vectorised numpy, Pillow drawing at 2-4x supersampling,
   FFTs, cellular automata, particle systems of modest size, iterated maps and simulations on
   coarser grids are all fine."""
@@ -138,6 +141,11 @@ def check_source(source: str) -> list[str]:
 
 def _limits() -> None:
     os.setsid()
+    try:  # raising one's own OOM score needs no privileges: renders die first under pressure
+        with open("/proc/self/oom_score_adj", "w") as f:
+            f.write("1000")
+    except OSError:
+        pass
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 5))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
@@ -174,7 +182,6 @@ _SCOPE: bool | None = None
 
 def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGHT) -> RenderResult:
     """Run ``art_path`` in the sandbox and return the PNG (or the error)."""
-    import time
 
     global _NETNS, _SCOPE
     with open(art_path, encoding="utf-8") as f:
@@ -196,12 +203,14 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
     if shutil.which("timeout"):
         cmd = ["timeout", "-k", "5", str(WALL_SECONDS), *cmd]
     if shutil.which("nice"):
-        cmd = ["nice", "-n", "10", *cmd]
+        cmd = ["nice", "-n", "19", *cmd]
     if _SCOPE:
         cmd = [*SCOPE, *cmd]
-    locked = bool(HEAVY_LOCK and os.path.exists(HEAVY_LOCK) and shutil.which("flock"))
-    if locked:
-        cmd = ["flock", "-w", str(LOCK_WAIT_SECONDS), "-E", str(LOCK_TIMEOUT_EXIT), HEAVY_LOCK, *cmd]
+    locked = bool(shutil.which("flock"))
+    if locked:  # one render at a time, across all agents using this checkout
+        os.makedirs(os.path.dirname(RENDER_LOCK), exist_ok=True)
+        open(RENDER_LOCK, "a").close()
+        cmd = ["flock", "-w", str(LOCK_WAIT_SECONDS), "-E", str(LOCK_TIMEOUT_EXIT), RENDER_LOCK, *cmd]
     env = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
            "MKL_NUM_THREADS": "1", "PYTHONHASHSEED": "0", "LANG": "C.UTF-8", **_user_env()}
     t0 = time.monotonic()
@@ -215,14 +224,17 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
                             seconds=time.monotonic() - t0)
     err = proc.stderr.decode("utf-8", "replace").strip()
     secs = _sandbox_seconds(err, time.monotonic() - t0)
+    _log_render(art_path, proc.returncode, secs, time.monotonic() - t0)
     if proc.returncode == LOCK_TIMEOUT_EXIT and locked:
-        return RenderResult(False, error=f"Could not start: {HEAVY_LOCK} was busy for {LOCK_WAIT_SECONDS} s.")
+        return RenderResult(False, error=f"Could not start: other renders held {RENDER_LOCK} for {LOCK_WAIT_SECONDS} s.")
     if proc.returncode == 124:
         return RenderResult(False, error=f"Timed out after {WALL_SECONDS} s wall clock "
                             "(too slow: vectorise with numpy, lower supersampling).", seconds=secs)
     if proc.returncode != 0:
         if proc.returncode in (-9, -24, 137, 152) and not err:
-            err = f"Killed (CPU limit {CPU_SECONDS} s or memory limit {MEMORY_BYTES >> 30} GB)."
+            err = (f"Killed: over the CPU limit ({CPU_SECONDS} s) or the memory limit ({MEMORY_LABEL}), "
+                   "or the box ran short of memory and the kernel stopped this render first. "
+                   "Reduce memory (process in chunks, use float32) and render again.")
         tail = "\n".join(line for line in err.splitlines()[-25:] if not line.startswith("arena-sandbox-seconds"))
         return RenderResult(False, error=f"render failed (exit {proc.returncode}):\n{tail}", seconds=secs)
     try:
@@ -233,6 +245,22 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
         return RenderResult(False, error=f"the image is essentially blank (luminance std "
                             f"{stats['luma_std']:.2f}); check the drawing code.", seconds=secs, stats=stats)
     return RenderResult(True, png=proc.stdout, seconds=secs, stats=stats)
+
+
+def _log_render(art_path: str, code: int, secs: float, total: float) -> None:
+    """Append one line per render (peak memory, run time, time waiting for the lock) to output/arena/renders.jsonl."""
+    import json
+
+    try:
+        peak_mb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
+        log = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "arena", "renders.jsonl")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "art": os.path.relpath(art_path),
+                                "exit": code, "run_s": round(secs, 1), "waited_s": round(total - secs, 1),
+                                "peak_rss_mb": round(peak_mb)}) + "\n")
+    except OSError:
+        pass
 
 
 def _sandbox_seconds(stderr: str, fallback: float) -> float:
