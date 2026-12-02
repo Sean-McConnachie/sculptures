@@ -59,6 +59,8 @@ __SHARED_CSS__
 }
 @keyframes drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-2%, -1%); } }
 .card-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.card-backdrop.art-a, .card-backdrop.art-b { opacity: 0; filter: saturate(0.85); transition: opacity 1.6s ease; animation-duration: 40s; }
+.card-backdrop.art-a.on, .card-backdrop.art-b.on { opacity: 0.3; }
 .card-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 20, 15, 0) 38%, rgba(22, 20, 15, 0.82) 72%, rgba(22, 20, 15, 0.97)); }
 .card-glare {
   position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;
@@ -149,6 +151,8 @@ __SHARED_CSS__
     </a>
     <a class="card" href="arena/" data-project="arena" style="--n:1" aria-describedby="d-arena">
       <div class="card-media">
+        <img class="card-backdrop art-a" alt="" decoding="async" hidden>
+        <img class="card-backdrop art-b" alt="" decoding="async" hidden>
         <canvas class="card-canvas" data-preview="arena" aria-hidden="true"></canvas>
         <div class="card-shade"></div>
       </div>
@@ -435,6 +439,23 @@ __SHARED_CSS__
   }
 
   var S = window.SITE || {};
+
+  // ---------- Art arena card: the built winners crossfade behind the ladder ----------
+  (function () {
+    var art = (S.arena && S.arena.art) || [], card = document.querySelector('.card[data-project="arena"]');
+    if (!art.length || !card) return;
+    var layers = [card.querySelector(".art-a"), card.querySelector(".art-b")], k = 0, front = 0;
+    layers.forEach(function (im) { im.hidden = false; });
+    layers[0].src = art[0]; layers[0].classList.add("on");
+    if (reduce || art.length < 2) return;
+    setInterval(function () {
+      if (document.hidden) return;
+      k = (k + 1) % art.length;
+      var next = layers[1 - front];
+      next.onload = function () { next.classList.add("on"); layers[front].classList.remove("on"); front = 1 - front; };
+      next.src = art[k];
+    }, 6500);
+  })();
   cards.forEach(function (card) {
     if (card.dataset.project === "showroom") add(card, showroomPreview(S.showroom || {}));
     if (card.dataset.project === "arena") add(card, arenaPreview(S.arena || {}));

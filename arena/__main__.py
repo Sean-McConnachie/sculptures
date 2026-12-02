@@ -1,4 +1,4 @@
-"""Command line: ``uv run python -m arena {run,resume,leaderboard,publish,implement,render}``."""
+"""Command line: ``uv run python -m arena {run,resume,leaderboard,publish,brief,implement,render}``."""
 from __future__ import annotations
 
 import argparse
@@ -49,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     pub = sub.add_parser("publish", help="copy a run's results.json to arena/results/<config>/run.json (for the site)")
     pub.add_argument("run_dir")
 
+    br = sub.add_parser("brief", help="write a build brief for each top entry of a published config")
+    br.add_argument("config")
+
     imp = sub.add_parser("implement", help="build a picked proposal: code, sandboxed render, self-review")
     imp.add_argument("config", help="config whose published results hold the proposal")
     imp.add_argument("entry", help="entry id, e.g. p07")
@@ -96,6 +99,12 @@ def main(argv: list[str] | None = None) -> int:
         shutil.copyfile(src, dest)
         print(f"{os.path.relpath(dest, _REPO_ROOT)}  ({data['run']}, {len(data['entries'])} entries, "
               f"{len(data['matches'])} matches, top {', '.join(data['top'])})")
+        return 0
+    if a.cmd == "brief":
+        from .briefs import write_briefs
+
+        for path in write_briefs(a.config):
+            print(os.path.relpath(path, _REPO_ROOT))
         return 0
     if a.cmd == "implement":
         from .implement import implement

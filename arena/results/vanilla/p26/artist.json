@@ -1,0 +1,25 @@
+{
+  "title": "One Day, Burned Seven Times",
+  "statement": "Nothing in this picture was photographed or drawn. It is a sun-print computed minute by minute for a day that never happened: 21 June at latitude 51.5° north, from half past four in the morning to half past seven at night, with eight glass marbles resting on a sheet of cyanotype paper.\n\nWherever a marble's shadow lingered the paper stayed pale, so each one left a ghost that opens towards the north. Seven of the marbles were clear, and each worked as a burning glass, gathering the sun into a point that crept across the paper as the day turned. Where that point was hot enough the paper toasted, then charred, and in the sharpest hours it burned through.\n\nA sphere resting on paper focuses light the same way at any size, so the seven burns are one curve at seven scales: the path a sundial's shadow tip takes in midsummer. Every one of them breaks in the same three places, because three clouds crossed the sun, two before noon and one after. The milk-glass marble in the middle burned nothing. The marble at the upper left was moved at 13:35, and its afternoon burn steps sideways onto a second, fainter ghost.\n\nA single ball lens was traced once for every minute of the day, and its shadow and its focus were left to pile up as exposure and heat. Read backwards, the sheet gives up one day of weather and one interruption.",
+  "summary": "A unit ball lens (n = 1.52) is ray-traced at every minute of a midsummer day, and its shadow and focus maps are rescaled onto eight marbles, so seven burned sundial arches at seven scales share three cloud gaps, a milk-glass marble burns nothing and one marble jumps at 13:35. To answer the judge's worries I enlarged the six smaller marbles by 20% so the matched gaps read on every arch, took the burn threshold from the traced table at 31° so the strokes stay slender, and rendered the char on a log-dose scale with fibre-ragged edges and burn-through only along the hottest focus line. The paper, coating, dry-brush edges and granulation are all written out in code, with no borrowed recipe.",
+  "iterations": 8,
+  "render_seconds": 9.3,
+  "steps": [
+    {
+      "file": "steps/step-1.webp",
+      "caption": "First full render: traced fans and burns, but pill-shaped char, scanline streaks and cartoon flame edges"
+    },
+    {
+      "file": "steps/step-2.webp",
+      "caption": "Char edges warped along paper fibres, longer clouds for clear gaps, dry-brush bristle edges"
+    },
+    {
+      "file": "steps/step-3.webp",
+      "caption": "Smaller marbles enlarged so every arch shows the gaps; burn-through only along the focus line"
+    },
+    {
+      "file": "steps/step-4.webp",
+      "caption": "Final: granulated cyanotype, quieter brushwork, clumped dry-brush ends"
+    }
+  ]
+}

@@ -4,160 +4,228 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16140f">
-<meta name="description" content="An AI proposes art made purely by computer; another AI judges the proposals head to head. Elo ratings decide.">
+<meta name="description" content="An AI proposes art made purely by computer; another AI judges the proposals head to head. Elo ratings decide, and the winners are built.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="preload" href="../fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 __ANALYTICS_HEAD__<title>Art arena · sculptures.jmcc.nz</title>
 <style>
 __SHARED_CSS__
-/* Layout: one reading column; the podium and the race chart break wider. Each iteration
-   (config) is a tab; everything below the tabs belongs to the selected iteration. */
-.arena {
-  position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; display: grid; gap: 56px;
-  padding-block: 12px 72px;
-  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
-}
+/* Layout: a walk-through exhibition of the finished pieces at the top, then the story of
+   how they won, one storyboard per iteration (tab), then the full record. */
+.arena { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; padding-block: 0 72px; }
+.arena > * { min-width: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; width: 100%;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 .eyebrow { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
-h1 { font-size: clamp(44px, 7vw, 84px); line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; }
+h1 { font-size: clamp(38px, 5.6vw, 68px); line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; }
 h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; }
-h3 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 19px; font-weight: 600; }
 p { margin: 0; }
-.hero { display: grid; gap: 18px; }
-.lede { max-width: 64ch; color: #cfc6b4; font-size: clamp(15px, 1.5vw, 18px); }
-.loop { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; }
-.loop li {
-  counter-increment: s; display: flex; align-items: center; gap: 8px; padding: 9px 13px 9px 10px; border-radius: 999px;
-  background: rgba(236, 229, 214, 0.05); border: 1px solid var(--line); font: 500 13px/1.2 var(--display);
-}
-.loop li::before {
-  content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--accent-soft); color: var(--accent); font: 600 11px/1 var(--mono);
-}
-.loop li small { color: var(--muted); font: 11px/1 var(--mono); }
-.loop li.you { background: var(--accent); color: var(--ink); border-color: var(--accent); }
-.loop li.you::before { background: rgba(22, 20, 15, 0.15); color: var(--ink); }
-.loop li.you small { color: rgba(22, 20, 15, 0.65); }
 
-.tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
-  position: sticky; top: env(safe-area-inset-top, 0px);
-  z-index: 4; background: rgba(22, 20, 15, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  padding-top: 10px; margin-bottom: -24px; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab {
-  flex: none; white-space: nowrap;
-  appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 12px 4px 14px; margin-right: 18px;
-  font: 600 15px/1.2 var(--display); text-align: left; border-bottom: 2px solid transparent; margin-bottom: -1px;
+/* ---------------- exhibition ---------------- */
+.ex-head { display: flex; justify-content: space-between; align-items: end; gap: 12px 24px; flex-wrap: wrap; padding-block: 4px 18px; }
+.ex-head p { color: var(--muted); font-size: 14px; max-width: 52ch; }
+.g-stage {
+  position: relative; height: clamp(440px, 72vh, 760px); overflow: hidden; outline: none;
+  perspective: 1000px; perspective-origin: 50% 38%; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(110% 70% at 50% 0%, #2d261c 0%, #1a1611 55%, #0f0d0a 100%);
+  border-block: 1px solid var(--line);
 }
+.g-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.g-wall {
+  position: absolute; inset: 0 0 30% 0; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 50% 30%, rgba(255, 232, 190, 0.07), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 220px);
+}
+.g-floor {
+  position: absolute; left: -80%; right: -80%; bottom: -2%; height: 64%; pointer-events: none;
+  transform-origin: 50% 100%; transform: rotateX(78deg);
+  background:
+    linear-gradient(180deg, rgba(15, 13, 10, 1) 0%, rgba(15, 13, 10, 0.2) 45%, rgba(15, 13, 10, 0) 100%),
+    repeating-linear-gradient(90deg, #3a2e21 0 138px, #241c14 138px 141px, #45372a 141px 279px, #2a2017 279px 282px);
+  transition: background-position 1s cubic-bezier(.45, 0, .25, 1);
+}
+.g-world { position: absolute; inset: 0; transform-style: preserve-3d; }
+.g-art {
+  position: absolute; left: 50%; top: 9%; margin: 0; cursor: pointer; transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(.6, .04, .25, 1), opacity .8s, filter .8s;
+  filter: brightness(0.5) saturate(0.75);
+}
+.g-art.is-current { filter: none; cursor: zoom-in; }
+.g-art::before {    /* the spotlight on the wall */
+  content: ""; position: absolute; left: 50%; top: -38%; width: 190%; height: 175%; transform: translate(-50%, 0) translateZ(-2px);
+  background: radial-gradient(48% 50% at 50% 34%, rgba(255, 230, 185, 0.20), rgba(255, 230, 185, 0.05) 55%, transparent 72%);
+  pointer-events: none; opacity: 0.35; transition: opacity .8s;
+}
+.g-art.is-current::before { opacity: 1; }
+.g-frame {
+  position: relative; display: block; width: 100%; height: 100%; padding: 4.2%; border-radius: 3px;
+  background: linear-gradient(135deg, #ecdcb9, #d7bf8f 45%, #e8d6b0 70%, #cdb07c);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 0 0 1px rgba(60, 40, 15, 0.6), 0 34px 60px -18px rgba(0, 0, 0, 0.8);
+  -webkit-box-reflect: below 22px linear-gradient(transparent 76%, rgba(255, 255, 255, 0.09));
+}
+.g-frame::after {   /* the plywood edge: thin laminations on the frame's inner lip */
+  content: ""; position: absolute; inset: 3.4%; pointer-events: none; border-radius: 1px;
+  box-shadow: 0 0 0 2px #9c7440, 0 0 0 3px #e9d7b0, 0 0 0 4px #9c7440;
+}
+.g-frame img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111; }
+.g-pending {
+  display: grid; place-items: center; width: 100%; height: 100%; text-align: center; padding: 10%;
+  background: linear-gradient(110deg, #1d1914 30%, #2a241b 50%, #1d1914 70%); background-size: 220% 100%;
+  animation: shimmer 2.4s linear infinite; color: var(--muted); font: 500 13px/1.4 var(--mono);
+}
+.g-pending b { display: block; color: var(--paper); font: 600 17px/1.25 var(--display); margin-bottom: 8px; }
+@keyframes shimmer { to { background-position: -120% 0; } }
+.g-plaque {
+  position: absolute; left: 50%; bottom: -15%; transform: translate(-50%, 0); white-space: nowrap;
+  font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: rgba(236, 229, 214, 0.55);
+}
+.g-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid rgba(236, 229, 214, 0.25); background: rgba(22, 20, 15, 0.6); color: var(--paper);
+  display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.g-nav svg { width: 22px; height: 22px; }
+.g-nav:hover { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.g-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.g-nav[disabled] { opacity: 0.3; cursor: default; }
+.g-prev { left: max(16px, env(safe-area-inset-left, 0px)); }
+.g-next { right: max(16px, env(safe-area-inset-right, 0px)); }
+.g-hud {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5; display: flex; gap: 14px; align-items: center;
+  font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap;
+}
+.g-hud b { color: var(--paper); font-weight: 500; }
+.g-dots { display: flex; gap: 6px; }
+.g-dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: rgba(236, 229, 214, 0.25); cursor: pointer; }
+.g-dots button.on { background: var(--accent); }
+.g-dots button.gap { margin-left: 8px; }
+.g-label { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 48px; padding-block: 26px 0; }
+.g-label .g-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; }
+.chip { font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chip.medal { color: var(--ink); background: var(--medal, var(--accent)); border-color: transparent; }
+.g-title h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; }
+.g-title .from { margin-top: 10px; color: var(--muted); font-size: 14px; }
+.g-statement { color: #d9d0bd; font: 400 16px/1.65 var(--body); display: grid; gap: 12px; max-width: 62ch; }
+.g-statement .sig { color: var(--muted); font: 12px/1.4 var(--mono); }
+.g-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; align-content: start; }
+.g-facts dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.g-facts dd { margin: 6px 0 0; font: 600 18px/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.g-facts dd small { display: block; font: 13px/1.4 var(--body); color: #cfc6b4; font-weight: 400; }
+.g-more { grid-column: 1 / -1; justify-self: start; font: 600 14px/1 var(--display); color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(217, 164, 65, 0.4); padding-bottom: 4px; }
+.g-more:hover { border-color: var(--accent); }
+.g-label-in { display: contents; }
+.g-label.fade > * { animation: lab .6s cubic-bezier(.2, .8, .2, 1); }
+@keyframes lab { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+dialog.lightbox { padding: 0; border: 0; background: transparent; max-width: min(96vw, 96vh); max-height: 96vh; }
+dialog.lightbox::backdrop { background: rgba(10, 9, 7, 0.92); }
+dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; cursor: zoom-out; }
+
+/* ---------------- intro + tabs ---------------- */
+.intro { display: grid; gap: 18px; }
+.lede { max-width: 66ch; color: #cfc6b4; font-size: clamp(15px, 1.5vw, 18px); }
+.loop { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.loop li { counter-increment: s; display: flex; align-items: center; gap: 8px; padding: 9px 13px 9px 10px; border-radius: 999px;
+  background: rgba(236, 229, 214, 0.05); border: 1px solid var(--line); font: 500 13px/1.2 var(--display); }
+.loop li::before { content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font: 600 11px/1 var(--mono); }
+.loop li small { color: var(--muted); font: 11px/1 var(--mono); }
+.tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line);
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: rgba(22, 20, 15, 0.86);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding-top: 10px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; white-space: nowrap; appearance: none; border: 0; background: none; color: var(--muted); cursor: pointer;
+  padding: 12px 4px 14px; margin-right: 22px; font: 600 15px/1.2 var(--display); text-align: left; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tab span { display: block; font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--muted); margin-bottom: 6px; }
 .tab[aria-selected="true"] { color: var(--paper); border-bottom-color: var(--accent); }
 .tab[aria-selected="true"] span { color: var(--accent); }
 .tab:hover { color: var(--paper); }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
-.tab[data-empty] { opacity: 0.6; }
+#panel { display: grid; gap: 28px; min-height: 50vh; }
+#panel[aria-busy="true"] { opacity: 0.4; transition: opacity .2s; }
 
-#panel { display: grid; gap: 64px; min-height: 60vh; }
-#panel[aria-busy="true"] { opacity: 0.4; transition: opacity 0.2s; }
-.section { display: grid; gap: 20px; }
-.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-.section-head p { color: var(--muted); font-size: 14px; max-width: 60ch; }
-
-.brief { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-.brief blockquote { margin: 0; font: 400 clamp(17px, 1.8vw, 21px)/1.5 var(--display); color: var(--paper); border-left: 2px solid var(--accent); padding-left: 18px; }
-.rubric { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rubric li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
-.rubric b { font-family: var(--display); font-weight: 600; }
-.rubric .pct { font: 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.rubric .bar { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: rgba(236, 229, 214, 0.08); overflow: hidden; }
-.rubric .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-.rubric .why { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
-
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.stat { background: var(--ink-2); padding: 16px 18px; display: grid; gap: 6px; }
-.stat b { font: 600 26px/1 var(--display); font-variant-numeric: tabular-nums; }
-.stat span { font: 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.pc {
-  --medal: var(--accent); position: relative; display: grid; gap: 14px; padding: 22px; border-radius: 18px; min-width: 0;
-  background: linear-gradient(180deg, rgba(236, 229, 214, 0.05), rgba(236, 229, 214, 0.015)); border: 1px solid var(--line);
+/* ---------------- storyboard ---------------- */
+.sb-intro { display: grid; gap: 12px; padding-top: 28px; }
+.sb-intro blockquote { margin: 0; font: 400 clamp(17px, 1.8vw, 20px)/1.5 var(--display); border-left: 2px solid var(--accent); padding-left: 18px; max-width: 70ch; }
+.sb-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 12px/1.4 var(--mono); color: var(--muted); }
+.sb-stats b { color: var(--paper); font-weight: 600; }
+.frame {
+  position: relative; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 18px 36px;
+  padding: 26px; border-radius: 18px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(236, 229, 214, 0.035), rgba(236, 229, 214, 0.01));
 }
-.pc[data-rank="2"] { --medal: var(--silver); }
-.pc[data-rank="3"] { --medal: var(--bronze); }
-.pc::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; border-radius: 18px 18px 0 0; background: var(--medal); }
-.pc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.pc-rank { font: 600 54px/0.8 var(--display); color: var(--medal); letter-spacing: -0.04em; }
-.pc-elo { text-align: right; font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; }
-.pc-elo small { display: block; margin-top: 6px; font: 11px/1 var(--mono); color: var(--muted); letter-spacing: 0.06em; }
-.pc h3 { font-size: 22px; line-height: 1.15; }
-.pc p { font-size: 14.5px; color: #d3cab8; }
-.pc .spark { width: 100%; height: 44px; display: block; }
-.pc blockquote { margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(22, 20, 15, 0.6); border: 1px solid var(--line); font-size: 13.5px; color: #cfc6b4; }
-.pc blockquote cite { display: block; margin-top: 6px; font: 11px/1.3 var(--mono); color: var(--muted); font-style: normal; }
-.pc-art { margin: 0 -22px; }
-.pc-art img { display: block; width: 100%; height: auto; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.tags li { font: 11px/1 var(--mono); padding: 6px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
-.tags li.built { color: var(--ink); background: var(--accent); border-color: var(--accent); }
-details.more > summary { cursor: pointer; font: 600 13px/1.2 var(--display); color: var(--accent); list-style: none; }
-details.more > summary::-webkit-details-marker { display: none; }
-details.more > summary::before { content: "+ "; }
-details.more[open] > summary::before { content: "– "; }
-details.more dl { display: grid; gap: 10px; margin: 12px 0 0; font-size: 13.5px; }
-details.more dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-details.more dd { margin: 4px 0 0; color: #d3cab8; }
+.frame::after {  /* storyboard connector to the next frame */
+  content: ""; position: absolute; left: 50%; bottom: -29px; width: 1px; height: 28px; background: repeating-linear-gradient(var(--line) 0 4px, transparent 4px 8px);
+}
+.frame:last-of-type::after { display: none; }
+.frame-text { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.frame-no { font: 500 11px/1 var(--mono); letter-spacing: 0.16em; color: var(--accent); }
+.frame-text p { color: #cfc6b4; font-size: 14.5px; }
+.frame-fig { min-width: 0; display: grid; gap: 14px; }
+.frame-fig .scroll { overflow-x: auto; }
+.sb-svg { display: block; width: 100%; height: auto; }
+.sb-svg text { font-family: var(--body); fill: var(--paper); }
+.sb-svg .mono { font-family: var(--mono); }
+.sb-svg .disp { font-family: var(--display); }
+.sb-svg .muted { fill: var(--muted); }
+.quotes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.quotes li { padding: 12px 14px; border-radius: 10px; background: rgba(22, 20, 15, 0.6); border: 1px solid var(--line); font-size: 13.5px; color: #d3cab8; }
+.quotes li b { display: block; font: 500 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.lists h3 { font-size: 15px; }
+.lists ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 7px; color: #d3cab8; font-size: 13.5px; }
+.advice { font: 400 14.5px/1.6 var(--body); color: #d9d0bd; border-left: 2px solid var(--accent); padding-left: 16px; }
+.path-card { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 22px; padding: 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(22, 20, 15, 0.5); }
+.path-card + .path-card { margin-top: 14px; }
+.path-art { position: relative; }
+.path-art img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 30px -16px rgba(0, 0, 0, 0.8); }
+.path-art .g-pending { aspect-ratio: 1; border-radius: 4px; }
+.path-body { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.path-body h3 { font-size: 21px; }
+.path-body .from { color: var(--muted); font-size: 13px; }
+.steps { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.steps figure { margin: 0; flex: none; width: 128px; display: grid; gap: 6px; }
+.steps img { width: 128px; height: 128px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+.steps figcaption { font: 11px/1.35 var(--mono); color: var(--muted); }
+.excerpt { color: #d9d0bd; font-size: 14px; font-style: italic; }
 
-.chart-wrap { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--ink-2); padding: 18px 12px 12px; overflow-x: auto; }
-.chart { display: block; width: 100%; min-width: 640px; height: auto; }
-.chart .line { fill: none; stroke: rgba(236, 229, 214, 0.18); stroke-width: 1.4; transition: stroke 0.15s, stroke-width 0.15s; }
-.chart .line.top { stroke-width: 2.4; }
-.chart .line:hover, .chart .line.hi { stroke: var(--paper); stroke-width: 3; }
-.chart .band { fill: rgba(236, 229, 214, 0.025); }
-.chart .band.alt { fill: rgba(236, 229, 214, 0.05); }
-.chart text { fill: var(--muted); font: 11px var(--mono); }
-.chart .grid { stroke: rgba(236, 229, 214, 0.07); }
-.chart-tip { position: absolute; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--paper); color: var(--ink); font: 600 12px/1.3 var(--display); transform: translate(-50%, -120%); white-space: nowrap; opacity: 0; transition: opacity 0.12s; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font: 12px var(--mono); color: var(--muted); }
-.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
-
+/* ---------------- appendix ---------------- */
+details.appx { border-top: 1px solid var(--line); padding: 16px 0; }
+details.appx > summary { cursor: pointer; font: 600 18px/1.3 var(--display); }
+details.appx > summary small { color: var(--muted); font: 12px var(--mono); margin-left: 8px; }
+.board-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; margin-top: 14px; }
 .board { width: 100%; border-collapse: collapse; font-size: 14px; }
-.board-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-.board th { text-align: left; font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 14px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.board td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.board th { text-align: left; font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.board td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .board tr:last-child td { border-bottom: 0; }
 .board .num { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .board .t b { font-family: var(--display); font-weight: 600; }
 .board .t small { display: block; color: var(--muted); font: 11.5px/1.4 var(--mono); margin-top: 3px; }
-.board tr.row { cursor: pointer; }
-.board tr.row:hover td { background: rgba(236, 229, 214, 0.03); }
-.board tr.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.board tr.detail td { background: rgba(22, 20, 15, 0.5); color: #d3cab8; font-size: 13.5px; }
-.board tr.detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 0; }
-.board tr.detail dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.board tr.detail dd { margin: 4px 0 0; }
-.scores { display: inline-flex; gap: 3px; }
-.scores i { width: 7px; height: 16px; border-radius: 2px; background: rgba(236, 229, 214, 0.1); position: relative; overflow: hidden; }
-.scores i b { position: absolute; inset: auto 0 0; background: var(--accent); }
-
-.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-.meta ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; color: #d3cab8; font-size: 14px; }
-.meta .advice { grid-column: 1 / -1; font: 400 17px/1.55 var(--display); color: var(--paper); border-left: 2px solid var(--accent); padding-left: 18px; }
-
-.verdicts details.phase { border-top: 1px solid var(--line); padding: 14px 0; }
-.verdicts details.phase > summary { cursor: pointer; font: 600 16px/1.3 var(--display); }
-.verdicts details.phase > summary small { color: var(--muted); font: 12px var(--mono); margin-left: 8px; }
-.match { display: grid; gap: 6px; padding: 14px 0 14px 14px; border-left: 2px solid var(--line); margin: 12px 0 0 4px; font-size: 14px; }
+.match { display: grid; gap: 5px; padding: 12px 0 12px 14px; border-left: 2px solid var(--line); margin: 12px 0 0 4px; font-size: 13.5px; }
 .match .v { font-family: var(--display); font-weight: 600; }
 .match .v .m { font: 11px var(--mono); color: var(--accent); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.08em; }
-.match .c { color: var(--muted); font-size: 13.5px; }
-.match .d { color: #cfc6b4; font-size: 13.5px; font-style: italic; }
+.match .c { color: var(--muted); }
+.match .d { color: #cfc6b4; font-style: italic; }
 .empty { padding: 48px 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; color: var(--muted); }
 .empty b { display: block; color: var(--paper); font: 600 20px/1.3 var(--display); margin-bottom: 6px; }
 
 @media (max-width: 900px) {
-  .podium { grid-template-columns: minmax(0, 1fr); }
-  .brief { grid-template-columns: minmax(0, 1fr); }
+  .frame { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .g-label { grid-template-columns: minmax(0, 1fr); }
+  .path-card { grid-template-columns: minmax(0, 1fr); }
+  .path-art { max-width: 320px; }
+}
+@media (max-width: 560px) {
+  .g-nav { width: 44px; height: 44px; }
+  .g-hud .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-art, .g-floor { transition: none; }
+  .g-pending { animation: none; }
 }
 </style>
 </head>
@@ -168,46 +236,168 @@ details.more dd { margin: 4px 0 0; color: #d3cab8; }
   __NAV__
 </header>
 <main class="arena">
-  <section class="hero">
-    <p class="eyebrow">02 · Experiment</p>
-    <h1>Art arena</h1>
-    <p class="lede">One AI proposes art that can be made purely by computer, on one fixed 1024 × 1024 canvas.
-      Another judges the written proposals two at a time, blind, against a rubric. Every verdict moves Elo
-      ratings, as in Google's AI co-scientist, and the leaders breed new ideas that have to fight their way up.
-      The top three come to me; the ones I pick get built.</p>
+  <section aria-labelledby="ex-title">
+    <div class="wrap ex-head">
+      <div><p class="eyebrow">02 · Experiment · the exhibition</p><h1 id="ex-title">Art arena</h1></div>
+      <p>The winners of two AI tournaments, built and hung. Walk the room with ← →, swipe, or the arrows; click a piece to see it full size.</p>
+    </div>
+    <div class="g-stage" id="g-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Exhibition of the winning pieces">
+      <div class="g-wall"></div>
+      <div class="g-floor" id="g-floor"></div>
+      <div class="g-world" id="g-world"></div>
+      <button class="g-nav g-prev" id="g-prev" aria-label="Previous piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="g-nav g-next" id="g-next" aria-label="Next piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="g-hud"><span><b id="g-count">01</b> / <span id="g-total">06</span></span><span class="g-dots" id="g-dots"></span><span class="hint">← → to walk</span></div>
+    </div>
+    <div class="wrap"><div class="g-label" id="g-label" aria-live="polite"></div></div>
+    <dialog class="lightbox" id="lightbox" aria-label="Full-size view"><img alt="" id="lightbox-img"></dialog>
+  </section>
+
+  <section class="wrap intro" aria-labelledby="how">
+    <p class="eyebrow">How the pieces got here</p>
+    <h2 id="how">One AI proposes. Another judges. Elo decides.</h2>
+    <p class="lede">Each iteration is a tournament over written proposals for a static image, computed from nothing
+      on one fixed 1024 × 1024 canvas. The judge compares two proposals at a time, blind, against that iteration's
+      rubric, and every verdict moves Elo ratings, as in Google's AI co-scientist. The leaders breed new ideas
+      that have to fight their way up; the finalists debate in both orders. Then the top three were handed to AI
+      artists, one each, to build as well as they could, and each wrote its own artist's statement.</p>
     <ol class="loop" aria-label="How a tournament runs">
-      <li>Brainstorm <small>20 ideas</small></li>
-      <li>Review <small>revise once</small></li>
-      <li>Swiss rounds <small>Elo from 1200</small></li>
-      <li>Meta-review</li>
-      <li>Evolve <small>leaders breed</small></li>
-      <li>More rounds</li>
-      <li>Finals <small>debates, both orders</small></li>
-      <li class="you">Top 3 <small>I pick what's built</small></li>
+      <li>Brainstorm <small>20 ideas</small></li><li>Review <small>revise once</small></li>
+      <li>Swiss rounds <small>Elo from 1200</small></li><li>Meta-review</li><li>Evolve <small>leaders breed</small></li>
+      <li>More rounds</li><li>Finals <small>debates, both orders</small></li><li>Built <small>one AI artist per winner</small></li>
     </ol>
   </section>
 
-  <div class="tabs" role="tablist" aria-label="Iterations" id="tabs"></div>
-  <section id="panel" role="tabpanel" tabindex="-1" aria-live="polite"></section>
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Iterations" id="tabs"></div>
+    <section id="panel" role="tabpanel" tabindex="-1"></section>
+  </div>
 </main>
 
 <script>window.ARENA = __ARENA_INDEX__;</script>
 <script>
 (function () {
   "use strict";
-  var IDX = window.ARENA || { configs: [] };
-  var tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
-  var cache = {};
+  var IDX = window.ARENA || { configs: [], gallery: [] };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MEDALS = ["#d9a441", "#c9c6bd", "#c08552"];
+  var cache = {};
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ev(name, title) { var gc = window.goatcounter; if (gc && gc.count) gc.count({ path: "sculptures/" + name, title: title, event: true }); }
   function pad2(n) { return String(n).padStart(2, "0"); }
+  function paras(t) { return String(t || "").split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p.trim()) + "</p>"; }).join(""); }
 
-  IDX.configs.forEach(function (c, i) {
+  // ======================= the exhibition =======================
+  var G = IDX.gallery || [];
+  var stage = document.getElementById("g-stage"), world = document.getElementById("g-world");
+  var floor = document.getElementById("g-floor"), label = document.getElementById("g-label");
+  var cur = 0, floorX = 0, frames = [], dims = { S: 300, step: 340 };
+  document.getElementById("g-total").textContent = pad2(G.length);
+  var dots = document.getElementById("g-dots");
+
+  G.forEach(function (p, i) {
+    var f = document.createElement("figure");
+    f.className = "g-art"; f.dataset.i = i;
+    f.innerHTML = '<span class="g-frame">' + (p.image ?
+      '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" width="1024" height="1024" decoding="async"' + (i > 2 ? ' loading="lazy"' : "") + ">" :
+      '<span class="g-pending"><span><b>' + esc(p.title) + "</b>being made by its artist…</span></span>") +
+      '</span><figcaption class="g-plaque">' + pad2(p.iteration) + " · NO. " + p.rank + "</figcaption>";
+    f.addEventListener("click", function () { if (+f.dataset.i === cur) zoom(); else go(+f.dataset.i); });
+    world.appendChild(f); frames.push(f);
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "Go to " + p.title);
+    if (i > 0 && G[i - 1].config !== p.config) b.className = "gap";
+    b.addEventListener("click", function () { go(i); });
+    dots.appendChild(b);
+  });
+
+  function measure() {
+    var w = stage.clientWidth, h = stage.clientHeight;
+    var S = Math.min(h * 0.6, w * (w < 640 ? 0.62 : 0.36), 560);
+    dims = { S: S, step: S * (w < 640 ? 1.12 : 1.22) };
+  }
+  function layout() {
+    frames.forEach(function (f, i) {
+      var o = i - cur, a = Math.abs(o);
+      var x = o * dims.step, z = -a * dims.S * 0.62, r = Math.max(-58, Math.min(58, -o * 42));
+      f.style.width = dims.S + "px"; f.style.height = dims.S + "px";
+      f.style.transform = "translate(-50%, 0) translate3d(" + x.toFixed(1) + "px, 0, " + z.toFixed(1) + "px) rotateY(" + r + "deg)";
+      f.style.opacity = a > 2.6 ? 0 : 1;
+      f.classList.toggle("is-current", o === 0);
+      f.setAttribute("aria-hidden", o === 0 ? "false" : "true");
+    });
+    Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle("on", i === cur); d.setAttribute("aria-current", i === cur ? "true" : "false"); });
+    document.getElementById("g-count").textContent = pad2(cur + 1);
+    document.getElementById("g-prev").disabled = cur === 0;
+    document.getElementById("g-next").disabled = cur === G.length - 1;
+  }
+  function renderLabel() {
+    var p = G[cur]; if (!p) { label.innerHTML = ""; return; }
+    var built = p.iterations ? p.iterations + " iterations" + (p.render_seconds ? " · renders in " + Math.round(p.render_seconds) + " s" : "") : "not built yet";
+    label.innerHTML =
+      '<div class="g-meta"><span class="chip">Iteration ' + pad2(p.iteration) + " · " + esc(p.label) + '</span><span class="chip medal" style="--medal:' + MEDALS[p.rank - 1] + '">No. ' + p.rank + "</span></div>" +
+      '<div class="g-title"><h2>' + esc(p.title) + "</h2>" + (p.proposal_title && p.proposal_title !== p.title ? '<p class="from">Proposed as “' + esc(p.proposal_title) + "”</p>" : "") +
+      '<div class="g-statement" style="margin-top:18px">' + paras(p.statement) + '<p class="sig">' + (p.has_statement ? "— the artist’s statement" : "— from the winning proposal; the artist’s statement arrives with the piece") + "</p></div></div>" +
+      '<dl class="g-facts"><div><dt>Elo</dt><dd>' + Math.round(p.elo) + "</dd></div><div><dt>Record</dt><dd>" + esc(p.record) + "</dd></div>" +
+      "<div><dt>Built in</dt><dd>" + esc(built) + "</dd></div><div><dt>Lineage</dt><dd><small>" + esc(p.lineage) + "</small></dd></div>" +
+      '<div style="grid-column:1/-1"><dt>Medium</dt><dd><small>Python, numpy, Pillow · computed from nothing · 1024 × 1024 px</small></dd></div></dl>' +
+      '<a class="g-more" href="#' + esc(p.config) + '" data-config="' + esc(p.config) + '" data-id="' + esc(p.id) + '">How it won ↓</a>';
+    if (!reduce) { label.classList.remove("fade"); void label.offsetWidth; label.classList.add("fade"); }
+    label.querySelector(".g-more").addEventListener("click", function (e) {
+      e.preventDefault(); select(this.dataset.config, true, "path-" + this.dataset.id);
+    });
+  }
+  function go(i) {
+    i = Math.max(0, Math.min(G.length - 1, i));
+    if (i === cur) return;
+    var dir = i > cur ? 1 : -1;
+    cur = i;
+    if (!reduce && world.animate) {
+      world.animate([
+        { transform: "translateZ(0) rotateY(0deg) translateY(0)" },
+        { transform: "translateZ(" + (-dims.S * 0.32) + "px) rotateY(" + (dir * 5) + "deg) translateY(-5px)", offset: 0.42 },
+        { transform: "translateZ(0) rotateY(0deg) translateY(0)" }
+      ], { duration: 1000, easing: "cubic-bezier(.45,0,.25,1)" });
+    }
+    floorX -= dir * dims.step * 0.7;
+    floor.style.backgroundPosition = "0 0, " + floorX.toFixed(0) + "px 0";
+    layout(); renderLabel();
+  }
+  function zoom() {
+    var p = G[cur]; if (!p || !p.image) return;
+    var dlg = document.getElementById("lightbox"), img = document.getElementById("lightbox-img");
+    img.src = p.image; img.alt = p.title;
+    if (dlg.showModal) dlg.showModal(); else window.open(p.image, "_blank");
+  }
+  document.getElementById("lightbox").addEventListener("click", function () { this.close(); });
+  document.getElementById("g-prev").addEventListener("click", function () { go(cur - 1); });
+  document.getElementById("g-next").addEventListener("click", function () { go(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    var a = document.activeElement;
+    if (a && a.closest && (a.closest("[role=tablist]") || a.closest("tr.row") || /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+    var r = stage.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;   // only while the room is on screen
+    if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(cur - 1); }
+    else if (e.key === "Enter" && a === stage) zoom();
+  });
+  var sx = null;
+  stage.addEventListener("pointerdown", function (e) { sx = e.clientX; });
+  stage.addEventListener("pointerup", function (e) {
+    if (sx === null) return; var dx = e.clientX - sx; sx = null;
+    if (Math.abs(dx) > 45) go(cur + (dx < 0 ? 1 : -1));
+  });
+  if (G.length) { measure(); layout(); renderLabel(); }
+  else { stage.innerHTML = '<div class="empty" style="margin:15vh auto;max-width:520px"><b>The exhibition opens when the tournaments finish.</b>The winning proposals are being built.</div>'; }
+  window.addEventListener("resize", function () { measure(); layout(); });
+
+  // ======================= tabs + storyboard =======================
+  var tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
+  IDX.configs.forEach(function (c) {
     var b = document.createElement("button");
     b.className = "tab"; b.setAttribute("role", "tab"); b.id = "tab-" + c.config;
     b.setAttribute("aria-controls", "panel"); b.dataset.config = c.config;
-    if (!c.available) b.dataset.empty = "";
     b.innerHTML = "<span>ITERATION " + pad2(c.iteration) + "</span>" + esc(c.label);
     b.addEventListener("click", function () { select(c.config, true); });
     tabs.appendChild(b);
@@ -220,209 +410,325 @@ details.more dd { margin: 4px 0 0; color: #d3cab8; }
     e.preventDefault(); j = (j + all.length) % all.length; all[j].focus(); select(all[j].dataset.config, true);
   });
 
-  function select(name, user) {
+  function select(name, user, scrollTo) {
     var c = IDX.configs.filter(function (x) { return x.config === name; })[0] || IDX.configs[0];
     if (!c) return;
     Array.prototype.forEach.call(tabs.children, function (b) {
-      var on = b.dataset.config === c.config;
-      b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
+      var on = b.dataset.config === c.config; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
     });
     panel.setAttribute("aria-labelledby", "tab-" + c.config);
     if (user) { history.replaceState(null, "", "#" + c.config); ev("arena-config-" + c.config, "Arena: " + c.label); }
-    if (!c.available) { panel.innerHTML = emptyState(c); return; }
+    if (!c.available) { panel.innerHTML = '<div class="empty" style="margin-top:28px"><b>Iteration ' + pad2(c.iteration) + " has not run yet.</b>" + esc(c.summary) + "</div>"; return; }
     panel.setAttribute("aria-busy", "true");
-    (cache[c.config] ? Promise.resolve(cache[c.config]) : fetch("data/" + c.config + ".json").then(function (r) {
-      if (!r.ok) throw new Error(r.status); return r.json();
-    })).then(function (d) {
-      cache[c.config] = d; panel.innerHTML = render(d); wire(d); panel.removeAttribute("aria-busy");
-    }).catch(function () {
-      panel.innerHTML = '<div class="empty"><b>Could not load this iteration.</b>Check your connection and reload the page.</div>';
-      panel.removeAttribute("aria-busy");
-    });
-  }
-  function emptyState(c) {
-    return '<div class="empty"><b>Iteration ' + pad2(c.iteration) + ' has not run yet.</b>' + esc(c.summary) + "</div>";
+    (cache[c.config] ? Promise.resolve(cache[c.config]) : fetch("data/" + c.config + ".json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
+      .then(function (d) {
+        cache[c.config] = d; panel.innerHTML = story(d); wire(d); panel.removeAttribute("aria-busy");
+        if (scrollTo) { var el = document.getElementById(scrollTo); if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
+      })
+      .catch(function () { panel.innerHTML = '<div class="empty"><b>Could not load this iteration.</b>Check your connection and reload.</div>'; panel.removeAttribute("aria-busy"); });
   }
 
-  // ---------- helpers over a run ----------
-  function title(d, id) { return d.entries[id] ? d.entries[id].proposal.title : id; }
-  function eloHistory(d, id) {   // Elo after each of its matches, starting at 1200
-    var h = [1200];
-    d.matches.forEach(function (m) { if (m.a === id || m.b === id) h.push(m.elo_after[id]); });
-    return h;
-  }
-  function lastWord(d, id) {  // the judge's most recent critique of it, preferring a win
-    var best = null;
-    d.matches.forEach(function (m) { m.verdicts.forEach(function (v) {
-      if (v.first !== id && v.second !== id) return;
-      var other = v.first === id ? v.second : v.first;
-      var q = { text: v.critique[id], won: v.winner === id, other: other, phase: m.phase };
-      if (!best || q.won || !best.won) best = q;
-    }); });
-    return best;
-  }
+  // ---------- helpers over one run ----------
+  function T(d, id) { var e = d.entries[id]; return e ? (e.built && e.built.title) || e.proposal.title : id; }
+  function PT(d, id) { return d.entries[id] ? d.entries[id].proposal.title : id; }
+  function rec(e) { return e.wins + "–" + e.losses + (e.draws ? "–" + e.draws : ""); }
   function lineage(d, e) {
-    if (!e.parent) return "Generation 0";
-    var s = "Bred from “" + title(d, e.parent) + "” · " + e.strategy;
-    if (e.rival) s += " with “" + title(d, e.rival) + "”";
-    return s;
+    if (!e.parent) return "Proposed in the first brainstorm";
+    return "Bred from “" + PT(d, e.parent) + "” (" + e.strategy + (e.rival ? ", with “" + PT(d, e.rival) + "”" : "") + ")";
   }
-  function record(e) { return e.wins + "–" + e.losses + (e.draws ? "–" + e.draws : ""); }
+  function wrap(s, n) {   // greedy word wrap into lines of at most n characters
+    var words = String(s || "").split(/\s+/), lines = [], line = "";
+    words.forEach(function (w) { if ((line + " " + w).trim().length > n && line) { lines.push(line); line = w; } else line = (line + " " + w).trim(); });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function textLines(x, y, lines, lh, cls, extra) {
+    return '<text x="' + x + '" y="' + y + '" class="' + (cls || "") + '" ' + (extra || "") + ">" +
+      lines.map(function (l, i) { return '<tspan x="' + x + '" dy="' + (i ? lh : 0) + '">' + esc(l) + "</tspan>"; }).join("") + "</text>";
+  }
+  function clip(lines, k) { if (lines.length <= k) return lines; var out = lines.slice(0, k); out[k - 1] = out[k - 1].replace(/\s*\S*$/, "") + "…"; return out; }
+  function topSet(d) {   // the winners and everything they came from
+    var fam = {};
+    d.top.forEach(function (id, i) {
+      fam[id] = { color: MEDALS[i], self: true };
+      var e = d.entries[id];
+      [e.parent, e.rival].forEach(function (a) { if (a && !fam[a]) fam[a] = { color: MEDALS[i], self: false }; });
+    });
+    return fam;
+  }
+  function snapshots(d) {   // Elo of everyone after each phase
+    var E = d.entries, elo = {}, out = [], last = null, kids = false;
+    Object.keys(E).forEach(function (id) { if (E[id].generation === 0 && E[id].status === "ok") elo[id] = 1200; });
+    function snap(ph) { out.push({ phase: ph, elo: JSON.parse(JSON.stringify(elo)) }); }
+    snap("start");
+    d.matches.forEach(function (m) {
+      if (m.phase !== last) {
+        if (last) snap(last);
+        last = m.phase;
+        if (!kids && /^evo/.test(m.phase)) {
+          kids = true; Object.keys(E).forEach(function (id) { if (E[id].generation > 0 && E[id].status === "ok" && elo[id] == null) elo[id] = 1200; });
+          snap("evolve");
+        }
+      }
+      elo[m.a] = m.elo_after[m.a]; elo[m.b] = m.elo_after[m.b];
+    });
+    if (last) snap(last);
+    return out;
+  }
+  function ranks(s) { return Object.keys(s.elo).sort(function (a, b) { return s.elo[b] - s.elo[a] || (a < b ? -1 : 1); }); }
+  function colName(ph) {
+    return { start: "Start", evolve: "Bred", finals: "Finals" }[ph] || ph.replace("evo-round-", "E").replace("round-", "R");
+  }
+
+  // ---------- frames ----------
+  function frame(n, title, text, fig, id) {
+    return '<article class="frame"' + (id ? ' id="' + id + '"' : "") + '><div class="frame-text"><span class="frame-no">FRAME ' + pad2(n) + "</span><h3>" +
+      esc(title) + "</h3>" + text + '</div><div class="frame-fig">' + fig + "</div></article>";
+  }
+  function svg(w, h, inner, alt) { return '<svg class="sb-svg" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(alt) + '">' + inner + "</svg>"; }
+
+  function ideasFig(d, fam) {
+    var ids = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation === 0; });
+    var cols = 4, W = 760, gap = 10, cw = (W - gap * (cols - 1)) / cols, ch = 66, rows = Math.ceil(ids.length / cols);
+    var fin = {}; d.matches.forEach(function (m) { if (m.phase === "finals") { fin[m.a] = 1; fin[m.b] = 1; } });
+    var s = "";
+    ids.forEach(function (id, i) {
+      var x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), f = fam[id];
+      var stroke = f ? f.color : fin[id] ? "rgba(217,164,65,.45)" : "rgba(236,229,214,.12)";
+      var fill = f && f.self ? "rgba(217,164,65,.10)" : "rgba(236,229,214,.035)";
+      s += '<rect x="' + x + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (f ? 2 : 1) + '"' + (f && !f.self ? ' stroke-dasharray="5 4"' : "") + "/>";
+      s += '<text x="' + (x + 12) + '" y="' + (y + 19) + '" class="mono muted" font-size="10.5">' + esc(id) + (fin[id] ? " · finalist" : "") + "</text>";
+      s += textLines(x + 12, y + 37, clip(wrap(PT(d, id), 25), 2), 15, "disp", 'font-size="12.5" font-weight="600"' + (f || fin[id] ? "" : ' fill-opacity=".72"'));
+    });
+    return svg(W, rows * (ch + gap), s, "The " + ids.length + " first proposals");
+  }
+
+  function reviewFig(d) {
+    var rev = Object.keys(d.entries).filter(function (id) { return d.entries[id].history && d.entries[id].history.length; });
+    var W = 760, rh = 48, s = "", show = rev.slice(0, 10), bx = 470, bw = 210;
+    function avg(r) { return r ? (r.novelty + r.aesthetic_potential + r.feasibility + r.specificity + r.fit) / 5 : 0; }
+    s += '<text x="' + bx + '" y="10" class="mono muted" font-size="10.5">average review score, before → after</text>';
+    show.forEach(function (id, i) {
+      var e = d.entries[id], h = e.history[0], y = 26 + i * rh;
+      var before = avg(h.review), after = avg(e.review), renamed = h.proposal.title !== e.proposal.title;
+      s += textLines(0, y + 14, clip(wrap(e.proposal.title, 52), 1), 14, "disp", 'font-size="13" font-weight="600"');
+      s += '<text x="0" y="' + (y + 32) + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(renamed ? "renamed from “" + h.proposal.title + "”" : id + " · same title, sharper spec", 66), 1)[0]) + "</text>";
+      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
+      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + (before / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="rgba(236,229,214,.32)"/>';
+      s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
+      if (e.review) s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + (after / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="#d9a441"/>';
+      s += '<text x="' + W + '" y="' + (y + 20) + '" text-anchor="end" class="mono" font-size="11"><tspan fill-opacity=".55">' + before.toFixed(1) + " → </tspan>" + (e.review ? after.toFixed(1) : "–") + "</text>";
+    });
+    return svg(W, 26 + Math.max(1, show.length) * rh, s, rev.length + " proposals revised after review");
+  }
+
+  function bumpFig(d, snaps, fam, focusKids) {
+    if (snaps.length < 2) return "";
+    var ids = {}; snaps.forEach(function (s) { Object.keys(s.elo).forEach(function (id) { ids[id] = 1; }); });
+    var n = Object.keys(ids).length, rh = Math.max(15, Math.min(22, 440 / n));
+    var L = 28, R = 250, W = 760, top = 34, H = top + n * rh + 10, cw = (W - L - R) / (snaps.length - 1);
+    var rk = snaps.map(ranks), s = "";
+    snaps.forEach(function (sn, c) {
+      var x = L + c * cw;
+      s += '<line x1="' + x + '" x2="' + x + '" y1="' + (top - 8) + '" y2="' + (H - 6) + '" stroke="rgba(236,229,214,.07)"/>';
+      s += '<text x="' + x + '" y="14" text-anchor="middle" class="mono muted" font-size="11">' + esc(colName(sn.phase)) + "</text>";
+    });
+    function y(r) { return top + r * rh + rh / 2; }
+    var order = Object.keys(ids).sort(function (a, b) { return (fam[a] ? 1 : 0) - (fam[b] ? 1 : 0); });
+    order.forEach(function (id) {
+      var pts = [];
+      rk.forEach(function (r, c) { var k = r.indexOf(id); if (k >= 0) pts.push([L + c * cw, y(k)]); });
+      if (!pts.length) return;
+      var p = "M" + pts[0][0] + " " + pts[0][1];
+      for (var i = 1; i < pts.length; i++) { var mx = (pts[i - 1][0] + pts[i][0]) / 2; p += " C" + mx + " " + pts[i - 1][1] + " " + mx + " " + pts[i][1] + " " + pts[i][0] + " " + pts[i][1]; }
+      var f = fam[id], kid = d.entries[id].generation > 0;
+      var col = f ? f.color : (focusKids && kid ? "rgba(236,229,214,.55)" : "rgba(236,229,214,.16)");
+      s += '<path d="' + p + '" fill="none" stroke="' + col + '" stroke-width="' + (f ? (f.self ? 3 : 2) : 1.3) + '"' + (kid || (f && !f.self) ? ' stroke-dasharray="6 4"' : "") + "><title>" + esc(T(d, id)) + "</title></path>";
+      var lp = pts[pts.length - 1];
+      s += '<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="' + (f ? 4 : 2.5) + '" fill="' + col + '"/>';
+    });
+    var last = rk[rk.length - 1], lastS = snaps[snaps.length - 1];
+    last.forEach(function (id, k) {
+      var f = fam[id];
+      s += '<text x="' + (W - R + 12) + '" y="' + (y(k) + 4) + '" font-size="11.5" ' + (f ? 'font-weight="600" fill="' + f.color + '"' : 'fill-opacity=".55"') + ">" +
+        esc(clip(wrap(T(d, id), 30), 1)[0]) + '<tspan class="mono" fill-opacity=".6" font-size="10"> ' + Math.round(lastS.elo[id]) + "</tspan></text>";
+    });
+    return '<div class="scroll">' + svg(W, H, s, "Ranks after each round") + "</div>";
+  }
+
+  function upsets(d, phases) {
+    return phases.map(function (ph) {
+      var best = null;
+      d.matches.forEach(function (m) {
+        if (m.phase !== ph || !m.winner) return;
+        var w = m.winner, l = w === m.a ? m.b : m.a, gain = m.elo_after[w] - m.elo_before[w];
+        var upset = m.elo_before[w] < m.elo_before[l];
+        var score = gain + (upset ? 100 : 0);
+        if (!best || score > best.score) best = { score: score, w: w, l: l, upset: upset, m: m };
+      });
+      if (!best) return "";
+      var v = best.m.verdicts.filter(function (v) { return v.winner === best.w; })[0] || best.m.verdicts[0];
+      return "<li><b>" + esc(colName(ph)) + (best.upset ? " · upset" : " · biggest win") + "</b>“" + esc(PT(d, best.w)) + "” beat “" + esc(PT(d, best.l)) + "” (" + esc(v.margin) + "). " + esc(v.reason) + "</li>";
+    }).join("");
+  }
+
+  function breedFig(d, fam) {
+    var kids = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation > 0; });
+    if (!kids.length) return "";
+    var parents = []; kids.forEach(function (k) { var p = d.entries[k].parent; if (parents.indexOf(p) < 0) parents.push(p); });
+    var W = 760, bw = 280, bh = 58, gap = 14, H = Math.max(parents.length, kids.length) * (bh + gap);
+    var rank = {}; d.ranking.forEach(function (id, i) { rank[id] = i + 1; });
+    var py = {}, s = "";
+    function box(x, y, id, sub, f) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" rx="10" fill="rgba(236,229,214,.04)" stroke="' + (f ? f.color : "rgba(236,229,214,.14)") + '" stroke-width="' + (f ? 2 : 1) + '"/>' +
+        textLines(x + 12, y + 22, clip(wrap(T(d, id), 34), 1), 14, "disp", 'font-size="12.5" font-weight="600"') +
+        '<text x="' + (x + 12) + '" y="' + (y + 42) + '" class="mono muted" font-size="10.5">' + esc(sub) + "</text>";
+    }
+    parents.forEach(function (p, i) { var y = i * (bh + gap); py[p] = y + bh / 2; s += box(0, y, p, p + " · parent · final #" + rank[p], fam[p]); });
+    kids.forEach(function (k, i) {
+      var e = d.entries[k], y = i * (bh + gap), cy = y + bh / 2, x1 = bw, x2 = W - bw;
+      s += '<path d="M' + x1 + " " + py[e.parent] + " C" + (x1 + 90) + " " + py[e.parent] + " " + (x2 - 90) + " " + cy + " " + x2 + " " + cy + '" fill="none" stroke="' + (fam[k] ? fam[k].color : "rgba(236,229,214,.3)") + '" stroke-width="1.6"/>';
+      if (e.rival && py[e.rival] != null) s += '<path d="M' + x1 + " " + py[e.rival] + " C" + (x1 + 90) + " " + py[e.rival] + " " + (x2 - 90) + " " + cy + " " + x2 + " " + cy + '" fill="none" stroke="rgba(236,229,214,.25)" stroke-width="1.2" stroke-dasharray="4 4"/>';
+      s += '<text x="' + (W / 2) + '" y="' + (cy - 6) + '" text-anchor="middle" class="mono" font-size="10.5" fill="#d9a441">' + esc(e.strategy) + "</text>";
+      s += box(x2, y, k, k + " · child · final #" + (rank[k] || "–"), fam[k]);
+    });
+    return '<div class="scroll">' + svg(W, H, s, "Leaders and the children they bred") + "</div>";
+  }
+
+  function finalsFig(d, fam) {
+    var F = d.matches.filter(function (m) { return m.phase === "finals"; });
+    if (!F.length) return "";
+    var ids = []; F.forEach(function (m) { [m.a, m.b].forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); }); });
+    var score = {}; ids.forEach(function (x) { score[x] = 0; });
+    F.forEach(function (m) { score[m.a] += m.score_a; score[m.b] += 1 - m.score_a; });
+    ids.sort(function (a, b) { return d.ranking.indexOf(a) - d.ranking.indexOf(b); });
+    var n = ids.length, lw = 270, c = 62, W = lw + n * c + 80, top = 30, H = top + n * c + 6, s = "";
+    ids.forEach(function (id, i) {
+      s += '<text x="' + (lw + i * c + c / 2) + '" y="16" text-anchor="middle" class="mono muted" font-size="11">' + (i + 1) + "</text>";
+      var y = top + i * c, f = fam[id];
+      s += '<text x="0" y="' + (y + c / 2 - 4) + '" class="mono" font-size="11" fill="' + (f ? f.color : "#99917f") + '">' + (i + 1) + "</text>";
+      s += textLines(22, y + c / 2 - 4, clip(wrap(T(d, id), 34), 2), 14, "disp", 'font-size="12.5" font-weight="600"');
+      s += '<text x="' + (lw + n * c + 16) + '" y="' + (y + c / 2 + 4) + '" class="mono" font-size="13" fill="' + (f ? f.color : "#ece5d6") + '">' + score[id].toFixed(1) + "</text>";
+      ids.forEach(function (jd, j) {
+        var x = lw + j * c, cx = x + c / 2, cy = y + c / 2;
+        s += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (c - 6) + '" height="' + (c - 6) + '" rx="8" fill="' + (i === j ? "transparent" : "rgba(236,229,214,.035)") + '"/>';
+        if (i === j) return;
+        var m = F.filter(function (mm) { return (mm.a === id && mm.b === jd) || (mm.a === jd && mm.b === id); })[0];
+        if (!m) return;
+        m.verdicts.forEach(function (v, k) {
+          var won = v.winner === id;
+          s += '<circle cx="' + (cx - 9 + k * 18) + '" cy="' + cy + '" r="7" fill="' + (won ? "#d9a441" : "rgba(236,229,214,.14)") + '"><title>' +
+            esc(PT(d, v.first) + " shown first: " + PT(d, v.winner) + " won (" + v.margin + ")") + "</title></circle>";
+        });
+      });
+    });
+    s += '<text x="' + (lw + n * c + 16) + '" y="16" class="mono muted" font-size="11">pts</text>';
+    return '<div class="scroll">' + svg(W, H, s, "Finals round robin, each pair judged twice") + "</div>";
+  }
+
   function spark(h, color) {
-    var w = 260, hh = 44, lo = Math.min.apply(null, h) - 8, hi = Math.max.apply(null, h) + 8;
-    var pts = h.map(function (v, i) { return [(i / Math.max(1, h.length - 1)) * (w - 4) + 2, hh - 4 - (v - lo) / (hi - lo) * (hh - 8)]; });
-    var dpath = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("");
-    var last = pts[pts.length - 1];
-    return '<svg class="spark" viewBox="0 0 ' + w + " " + hh + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="' + dpath + " L" + last[0].toFixed(1) + " " + hh + " L2 " + hh + 'Z" fill="' + color + '" fill-opacity="0.12"/>' +
-      '<path d="' + dpath + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
-      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.2" fill="' + color + '"/></svg>';
+    var w = 300, hh = 46, lo = Math.min.apply(null, h) - 8, hi = Math.max.apply(null, h) + 8;
+    var pts = h.map(function (v, i) { return [(i / Math.max(1, h.length - 1)) * (w - 6) + 3, hh - 4 - (v - lo) / (hi - lo) * (hh - 8)]; });
+    var p = pts.map(function (q, i) { return (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("");
+    var e = pts[pts.length - 1];
+    return '<svg class="sb-svg" viewBox="0 0 ' + w + " " + hh + '" preserveAspectRatio="none" style="height:46px" aria-hidden="true"><path d="' + p + " L" + e[0].toFixed(1) + " " + hh + " L3 " + hh + 'Z" fill="' + color + '" fill-opacity=".12"/><path d="' + p + '" fill="none" stroke="' + color + '" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="3.2" fill="' + color + '"/></svg>';
+  }
+  function pathFig(d, id, i) {
+    var e = d.entries[id], b = e.built || {}, color = MEDALS[i];
+    var h = [1200]; d.matches.forEach(function (m) { if (m.a === id || m.b === id) h.push(m.elo_after[id]); });
+    var q = null;
+    d.matches.forEach(function (m) { m.verdicts.forEach(function (v) { if ((v.first === id || v.second === id) && v.winner === id && (!q || m.phase === "finals")) q = { v: v, m: m }; }); });
+    var stagesN = ["Proposed", "Reviewed", "Swiss rounds", "Finals", "Built"];
+    if (e.parent) stagesN[0] = "Bred (" + e.strategy + ")";
+    var W = 760, s = '<line x1="20" x2="' + (W - 20) + '" y1="22" y2="22" stroke="rgba(236,229,214,.18)"/>';
+    var r = e.review, inF = d.matches.some(function (m) { return m.phase === "finals" && (m.a === id || m.b === id); });
+    var subs = [e.parent ? "from " + PT(d, e.parent) : "brainstorm", r ? "novelty " + r.novelty + " · feasibility " + r.feasibility : "–",
+      rec(e) + " overall", inF ? "debated, both orders" : "–", b.iterations ? b.iterations + " iterations" : "not yet"];
+    stagesN.forEach(function (st, k) {
+      var x = 20 + k * (W - 40) / (stagesN.length - 1), done = k < 4 || b.image;
+      s += '<circle cx="' + x + '" cy="22" r="8" fill="' + (done ? color : "#1d1a14") + '" stroke="' + color + '" stroke-width="2"/>';
+      s += '<text x="' + x + '" y="52" text-anchor="' + (k === 0 ? "start" : k === stagesN.length - 1 ? "end" : "middle") + '" class="disp" font-size="12.5" font-weight="600">' + esc(st) + "</text>";
+      s += '<text x="' + x + '" y="70" text-anchor="' + (k === 0 ? "start" : k === stagesN.length - 1 ? "end" : "middle") + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(subs[k], 26), 1)[0]) + "</text>";
+    });
+    var steps = (b.steps || []).map(function (st) { return '<figure><img src="' + esc(st.image) + '" alt="' + esc(st.caption) + '" loading="lazy"><figcaption>' + esc(st.caption) + "</figcaption></figure>"; }).join("");
+    var stmt = b.statement ? wrap(b.statement, 9999)[0] : "";
+    var words = stmt.split(/\s+/);
+    return '<div class="path-card" id="path-' + esc(id) + '"><div class="path-art">' +
+      (b.image ? '<img src="' + esc(b.image) + '" alt="' + esc(T(d, id)) + '" loading="lazy" width="1024" height="1024">' : '<div class="g-pending"><span><b>' + esc(T(d, id)) + "</b>being made…</span></div>") +
+      '</div><div class="path-body"><span class="chip medal" style="--medal:' + color + ';justify-self:start">No. ' + (i + 1) + " · Elo " + Math.round(e.elo) + "</span><h3>" + esc(T(d, id)) + "</h3>" +
+      (b.title && b.title !== e.proposal.title ? '<p class="from">Proposed as “' + esc(e.proposal.title) + "”</p>" : "") +
+      '<div class="scroll">' + svg(W, 80, s, "The path of " + T(d, id)) + "</div>" + spark(h, color) +
+      (q ? '<ul class="quotes"><li><b>The judge, ' + esc(q.m.phase) + "</b>" + esc(q.v.critique[id]) + "</li></ul>" : "") +
+      (steps ? '<div><p class="frame-no" style="margin-bottom:8px">THE ARTIST AT WORK</p><div class="steps">' + steps + "</div></div>" : "") +
+      (b.summary ? "<p>" + esc(b.summary) + "</p>" : "") +
+      (stmt ? '<p class="excerpt">“' + esc(words.slice(0, 55).join(" ")) + (words.length > 55 ? "…" : "") + "” — the artist</p>" : "") +
+      "</div></div>";
   }
 
-  // ---------- render one iteration ----------
-  function render(d) {
-    var E = d.entries, total = d.rubric.reduce(function (s, c) { return s + c.weight; }, 0) || 1;
-    var gen0 = Object.keys(E).filter(function (id) { return E[id].generation === 0; }).length;
-    var bred = Object.keys(E).length - gen0;
+  function story(d) {
+    var fam = topSet(d), snaps = snapshots(d), out = [], n = 0;
+    var gen0 = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation === 0; }).length;
+    var kids = Object.keys(d.entries).length - gen0;
     var verdicts = d.matches.reduce(function (s, m) { return s + m.verdicts.length; }, 0);
-    var out = [];
+    var revised = Object.keys(d.entries).filter(function (id) { return (d.entries[id].history || []).length; }).length;
+    var total = d.rubric.reduce(function (s, c) { return s + c.weight; }, 0) || 1;
+    out.push('<div class="sb-intro"><p class="eyebrow">The story of iteration ' + pad2(d.iteration) + "</p><h2>" + esc(d.label) + "</h2><blockquote>" + esc(d.focus) + "</blockquote>" +
+      '<div class="sb-stats"><span><b>' + gen0 + "</b> ideas</span><span><b>" + kids + "</b> bred</span><span><b>" + verdicts + "</b> verdicts</span><span><b>" +
+      (d.cost && d.cost.sessions || "–") + "</b> AI sessions</span><span><b>$" + (d.cost && d.cost.total_usd != null ? d.cost.total_usd.toFixed(2) : "–") + "</b> tournament cost (OpenTelemetry)</span>" +
+      "<span>Rubric: " + d.rubric.map(function (c) { return esc(c.name) + " " + Math.round(100 * c.weight / total) + "%"; }).join(" · ") + "</span></div></div>");
 
-    out.push('<div class="section"><div class="section-head"><h2>The brief</h2><p>' + esc(d.summary) + '</p></div>' +
-      '<div class="brief"><blockquote>' + esc(d.focus) + '</blockquote><ul class="rubric" aria-label="Rubric">' +
-      d.rubric.map(function (c) {
-        var pct = Math.round(100 * c.weight / total);
-        return '<li><b>' + esc(c.name) + '</b><span class="pct">' + pct + '%</span><span class="bar"><i style="width:' + (pct * 2.6).toFixed(0) + '%"></i></span><span class="why">' + esc(c.description) + "</span></li>";
-      }).join("") + "</ul></div></div>");
-
-    var cost = d.cost && d.cost.total_usd != null ? "$" + d.cost.total_usd.toFixed(2) : "–";
-    var ran = d.finished ? new Date(d.finished).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "in progress";
-    out.push('<div class="stats">' + [
-      [gen0, "ideas proposed"], [bred, "bred by leaders"], [verdicts, "verdicts"],
-      [d.cost && d.cost.sessions || "–", "AI sessions"], [cost, "model cost"], [ran, "ran"]
-    ].map(function (s) { return '<div class="stat"><b>' + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>");
-
-    out.push('<div class="section"><div class="section-head"><h2>Top three</h2><p>Highest Elo after the finals: every pair of finalists was judged twice, in both orders, after a simulated debate.</p></div><div class="podium">' +
-      d.top.map(function (id, i) {
-        var e = E[id], p = e.proposal, q = lastWord(d, id);
-        var art = e.image ? '<figure class="pc-art"><img src="' + esc(e.image) + '" alt="' + esc(p.title) + '" loading="lazy" width="1024" height="1024"></figure>' : "";
-        return '<article class="pc" data-rank="' + (i + 1) + '"><div class="pc-top"><span class="pc-rank">' + (i + 1) + '</span>' +
-          '<span class="pc-elo">' + Math.round(e.elo) + "<small>ELO · " + record(e) + "</small></span></div>" + art +
-          "<h3>" + esc(p.title) + "</h3><p>" + esc(p.concept) + "</p>" + spark(eloHistory(d, id), MEDALS[i]) +
-          (q ? "<blockquote>“" + esc(q.text) + "”<cite>The judge, " + (q.won ? "beating" : "losing to") + " “" + esc(title(d, q.other)) + "” · " + esc(q.phase) + "</cite></blockquote>" : "") +
-          '<ul class="tags"><li class="' + (e.image ? "built" : "") + '">' + (e.image ? "Built" : "Proposal · not built yet") + "</li><li>" + esc(lineage(d, e)) + "</li></ul>" +
-          '<details class="more"><summary>How it would be made</summary><dl>' +
-          "<div><dt>Visual</dt><dd>" + esc(p.visual) + "</dd></div><div><dt>Technique</dt><dd>" + esc(p.technique) + "</dd></div>" +
-          "<div><dt>Grounding</dt><dd>" + esc(p.grounding) + "</dd></div><div><dt>Risks</dt><dd>" + esc(p.risks) + "</dd></div></dl></details></article>";
-      }).join("") + "</div></div>");
-
-    out.push('<div class="section"><div class="section-head"><h2>The race</h2><p>Every entry’s Elo after each match. Shaded bands are the phases; children of the leaders join after evolution. Hover a line to see whose it is.</p></div>' +
-      '<div class="chart-wrap" id="chart">' + chart(d) + '<div class="chart-tip" id="tip"></div></div>' +
-      '<div class="legend">' + d.top.map(function (id, i) { return '<span><i style="background:' + MEDALS[i] + '"></i>' + esc(title(d, id)) + "</span>"; }).join("") + "</div></div>");
-
-    out.push('<div class="section"><div class="section-head"><h2>Leaderboard</h2><p>Click a row for the full proposal and the reviewer’s scores (novelty, aesthetic potential, feasibility, specificity, fit).</p></div><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th><th>Review</th></tr></thead><tbody>' +
-      d.ranking.map(function (id, i) {
-        var e = E[id], p = e.proposal, r = e.review;
-        var sc = r ? ["novelty", "aesthetic_potential", "feasibility", "specificity", "fit"].map(function (k) { return '<i title="' + k.replace("_", " ") + " " + r[k] + '/5"><b style="height:' + (r[k] * 20) + '%"></b></i>'; }).join("") : "";
-        return '<tr class="row" tabindex="0" data-id="' + esc(id) + '" aria-expanded="false"><td class="num">' + (i + 1) + '</td><td class="t"><b>' + esc(p.title) + "</b><small>" + esc(id + " · " + lineage(d, e)) + '</small></td><td class="num">' + Math.round(e.elo) + '</td><td class="num">' + record(e) + '</td><td><span class="scores">' + sc + "</span></td></tr>" +
-          '<tr class="detail" hidden><td colspan="5"><dl><div><dt>Concept</dt><dd>' + esc(p.concept) + "</dd></div><div><dt>Visual</dt><dd>" + esc(p.visual) + "</dd></div><div><dt>Technique</dt><dd>" + esc(p.technique) + "</dd></div><div><dt>Grounding</dt><dd>" + esc(p.grounding) + "</dd></div><div><dt>Hook</dt><dd>" + esc(p.hook) + "</dd></div>" + (r ? "<div><dt>Reviewer</dt><dd>" + esc(r.critique) + "</dd></div>" : "") + (e.changes ? "<div><dt>What the breeder changed</dt><dd>" + esc(e.changes) + "</dd></div>" : "") + "</dl></td></tr>";
-      }).join("") + "</tbody></table></div></div>");
-
+    out.push(frame(++n, gen0 + " ideas on paper",
+      "<p>The artist AI wrote " + gen0 + " proposals in one go: a concept, the finished image described in words, and how to compute it. Outlined in gold, silver and bronze: the eventual winners and the ideas they were bred from (dashed).</p>",
+      ideasFig(d, fam)));
+    if (revised) out.push(frame(++n, "The reviewer’s red pen",
+      "<p>A reviewer scored every proposal for novelty, aesthetic potential, feasibility, specificity and fit, and sent " + revised + " of them back for one revision. Bars: average review score before and after.</p>",
+      reviewFig(d)));
+    var swiss = snaps.filter(function (s) { return s.phase === "start" || /^round-/.test(s.phase); });
+    var rounds = swiss.slice(1).map(function (s) { return s.phase; });
+    out.push(frame(++n, "Swiss rounds: the field sorts itself",
+      "<p>Each round, every proposal met the nearest-rated opponent it had not met yet, and the blind judge picked a winner. Lines show each proposal’s rank after each round.</p>",
+      bumpFig(d, swiss, fam, false) + '<ul class="quotes">' + upsets(d, rounds) + "</ul>"));
     if (d.meta_review) {
       var mr = d.meta_review;
-      out.push('<div class="section"><div class="section-head"><h2>What the judge rewarded</h2><p>The meta-review after the first rounds. Its advice went to the breeders and the reviewer.</p></div><div class="meta">' +
-        "<div><h3>Rewarded</h3><ul>" + mr.rewards.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
-        "<div><h3>Punished</h3><ul>" + mr.punishes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
-        '<p class="advice">' + esc(mr.advice) + "</p></div></div>");
+      out.push(frame(++n, "What the judge was rewarding",
+        "<p>A meta-reviewer read every verdict so far and turned the judge’s habits into advice for the next generation.</p>",
+        '<div class="lists"><div><h3>Rewarded</h3><ul>' + mr.rewards.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+        "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div></div><p class="advice">' + esc(mr.advice) + "</p>"));
     }
+    var bf = breedFig(d, fam);
+    if (bf) out.push(frame(++n, "The leaders breed",
+      "<p>Each leader bred one child with a strategy: refine its weaknesses, combine with a rival (dashed), simplify, or diverge somewhere unexpected. The children entered at 1200 and had to fight their way up.</p>", bf));
+    var evo = snaps.filter(function (s) { return s.phase === "evolve" || /^evo-round-/.test(s.phase) || s.phase === "finals"; });
+    if (evo.length > 1) out.push(frame(++n, "Children against parents",
+      "<p>Three more rounds, children paired first. Dashed lines are the bred entries.</p>",
+      bumpFig(d, evo, fam, true) + '<ul class="quotes">' + upsets(d, evo.slice(1).map(function (s) { return s.phase; }).filter(function (p) { return p !== "finals"; })) + "</ul>"));
+    var ff = finalsFig(d, fam);
+    if (ff) {
+      var deb = null;
+      d.matches.forEach(function (m) { if (m.phase === "finals" && (m.a === d.top[0] || m.b === d.top[0])) m.verdicts.forEach(function (v) { if (v.debate && (!deb || v.winner === d.top[0])) deb = v; }); });
+      out.push(frame(++n, "Finals: debate, then decide",
+        "<p>The top six played everyone, each pair judged twice with the order swapped, after a simulated debate between advocates. Gold dot: the row’s piece won that verdict; a split pair is a draw.</p>",
+        ff + (deb ? '<ul class="quotes"><li><b>The decisive debate</b>' + esc(deb.debate) + "</li></ul>" : "")));
+    }
+    out.push(frame(++n, "From proposal to picture",
+      "<p>The top three were each handed to an AI artist with no budget limit, to build as well as it could: write the code, render it in the sandbox, look, and revise. Each wrote its own statement.</p>",
+      d.top.map(function (id, i) { return pathFig(d, id, i); }).join("")));
 
-    var phases = [];
-    d.matches.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
-    out.push('<div class="section verdicts"><div class="section-head"><h2>Every verdict</h2><p>' + verdicts + ' blind judgements, phase by phase.</p></div>' +
-      phases.map(function (ph) {
-        var ms = d.matches.filter(function (m) { return m.phase === ph; });
-        return '<details class="phase"><summary>' + esc(ph) + "<small>" + ms.length + " matches</small></summary>" + ms.map(function (m) {
-          var head = m.winner ? "“" + esc(title(d, m.winner)) + "” beat “" + esc(title(d, m.winner === m.a ? m.b : m.a)) + "”" :
-            "“" + esc(title(d, m.a)) + "” and “" + esc(title(d, m.b)) + "” split the verdicts";
-          return '<div class="match"><div class="v">' + head + '<span class="m">' + m.verdicts.map(function (v) { return esc(v.margin); }).join(" / ") + "</span></div>" +
-            m.verdicts.map(function (v) {
-              return "<div>" + esc(v.reason) + "</div>" + (v.debate ? '<div class="d">' + esc(v.debate) + "</div>" : "") +
-                '<div class="c"><b>' + esc(title(d, v.first)) + ":</b> " + esc(v.critique[v.first]) + "</div>" +
-                '<div class="c"><b>' + esc(title(d, v.second)) + ":</b> " + esc(v.critique[v.second]) + "</div>";
-            }).join("") + "</div>";
-        }).join("") + "</details>";
-      }).join("") + "</div>");
+    out.push('<details class="appx"><summary>Full leaderboard<small>' + d.ranking.length + ' entries</small></summary><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th></tr></thead><tbody>' +
+      d.ranking.map(function (id, i) { var e = d.entries[id]; return '<tr><td class="num">' + (i + 1) + '</td><td class="t"><b>' + esc(e.proposal.title) + "</b><small>" + esc(id + " · " + lineage(d, e)) + '</small></td><td class="num">' + Math.round(e.elo) + '</td><td class="num">' + rec(e) + "</td></tr>"; }).join("") +
+      "</tbody></table></div></details>");
+    var phases = []; d.matches.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
+    out.push('<details class="appx"><summary>Every verdict<small>' + verdicts + " judgements</small></summary>" + phases.map(function (ph) {
+      return "<h3 style=\"margin-top:16px\">" + esc(ph) + "</h3>" + d.matches.filter(function (m) { return m.phase === ph; }).map(function (m) {
+        var head = m.winner ? "“" + esc(PT(d, m.winner)) + "” beat “" + esc(PT(d, m.winner === m.a ? m.b : m.a)) + "”" : "“" + esc(PT(d, m.a)) + "” and “" + esc(PT(d, m.b)) + "” split the verdicts";
+        return '<div class="match"><div class="v">' + head + '<span class="m">' + m.verdicts.map(function (v) { return esc(v.margin); }).join(" / ") + "</span></div>" +
+          m.verdicts.map(function (v) { return "<div>" + esc(v.reason) + "</div>" + (v.debate ? '<div class="d">' + esc(v.debate) + "</div>" : "") +
+            '<div class="c"><b>' + esc(PT(d, v.first)) + ":</b> " + esc(v.critique[v.first]) + '</div><div class="c"><b>' + esc(PT(d, v.second)) + ":</b> " + esc(v.critique[v.second]) + "</div>"; }).join("") + "</div>";
+      }).join("");
+    }).join("") + "</details>");
     return out.join("");
   }
-
-  function chart(d) {
-    var W = 1100, H = 380, L = 48, R = 16, T = 26, B = 34;
-    var ids = Object.keys(d.entries).filter(function (id) { return d.entries[id].status === "ok"; });
-    var series = {}, n = d.matches.length;
-    ids.forEach(function (id) { series[id] = []; });
-    var cur = {};
-    ids.forEach(function (id) { if (d.entries[id].generation === 0) cur[id] = 1200; });
-    ids.forEach(function (id) { if (cur[id] != null) series[id].push([0, 1200]); });
-    d.matches.forEach(function (m, i) {
-      [m.a, m.b].forEach(function (id) {
-        if (!series[id]) return;
-        if (cur[id] == null) { series[id].push([i, 1200]); }
-        cur[id] = m.elo_after[id];
-        series[id].push([i + 1, cur[id]]);
-      });
-    });
-    var lo = 1e9, hi = -1e9;
-    ids.forEach(function (id) { series[id].forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); });
-    lo = Math.floor((lo - 10) / 50) * 50; hi = Math.ceil((hi + 10) / 50) * 50;
-    function X(i) { return L + (i / Math.max(1, n)) * (W - L - R); }
-    function Y(v) { return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); }
-    var s = ['<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Elo of every entry after each match">'];
-    var start = 0, k = 0;
-    for (var i = 0; i <= n; i++) {
-      if (i === n || (i > 0 && d.matches[i].phase !== d.matches[i - 1].phase)) {
-        var ph = d.matches[start].phase;
-        s.push('<rect class="band' + (k % 2 ? " alt" : "") + '" x="' + X(start).toFixed(1) + '" y="' + T + '" width="' + (X(i) - X(start)).toFixed(1) + '" height="' + (H - T - B) + '"/>');
-        s.push('<text x="' + ((X(start) + X(i)) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + esc(ph.replace("evo-round-", "evo ").replace("round-", "r")) + "</text>");
-        start = i; k++;
-      }
-    }
-    for (var v = lo; v <= hi; v += 50) {
-      s.push('<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + v + "</text>");
-    }
-    var topIdx = {}; d.top.forEach(function (id, i) { topIdx[id] = i; });
-    ids.sort(function (a, b) { return (topIdx[a] != null) - (topIdx[b] != null); }).forEach(function (id) {
-      var pts = series[id]; if (pts.length < 2) return;
-      var path = pts.map(function (p, j) { return (j ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join("");
-      var t = topIdx[id], st = t != null ? ' style="stroke:' + MEDALS[t] + '"' : "";
-      s.push('<path class="line' + (t != null ? " top" : "") + '" data-id="' + esc(id) + '" d="' + path + '"' + st + "><title>" + esc(title(d, id)) + "</title></path>");
-    });
-    s.push("</svg>");
-    return s.join("");
-  }
-
-  function wire(d) {
-    var wrap = document.getElementById("chart"), tip = document.getElementById("tip");
-    if (wrap) {
-      wrap.addEventListener("pointermove", function (e) {
-        var p = e.target.closest && e.target.closest(".line");
-        wrap.querySelectorAll(".line.hi").forEach(function (x) { if (x !== p) x.classList.remove("hi"); });
-        if (!p) { tip.style.opacity = 0; return; }
-        p.classList.add("hi");
-        var r = wrap.getBoundingClientRect();
-        var e2 = d.entries[p.dataset.id];
-        tip.textContent = e2.proposal.title + " · " + Math.round(e2.elo);
-        tip.style.left = (e.clientX - r.left + wrap.scrollLeft) + "px"; tip.style.top = (e.clientY - r.top) + "px"; tip.style.opacity = 1;
-      });
-      wrap.addEventListener("pointerleave", function () { tip.style.opacity = 0; });
-    }
-    panel.querySelectorAll("tr.row").forEach(function (tr) {
-      function toggle() {
-        var det = tr.nextElementSibling, open = det.hidden;
-        det.hidden = !open; tr.setAttribute("aria-expanded", open ? "true" : "false");
-      }
-      tr.addEventListener("click", toggle);
-      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-    });
-  }
+  function wire() {}
 
   var initial = (location.hash || "").slice(1);
   var firstAvailable = IDX.configs.filter(function (c) { return c.available; })[0];

@@ -160,10 +160,31 @@ def arena_runs() -> list:
     return sorted(runs, key=lambda r: r["iteration"])
 
 
+def arena_thumbs(files: dict) -> list:
+    """Small copies of the built winners, for the picker card's backdrop."""
+    from PIL import Image
+
+    out = []
+    for path in sorted(glob.glob(os.path.join(ARENA_RESULTS, "*", "run.json"))):
+        name = os.path.basename(os.path.dirname(path))
+        with open(path, encoding="utf-8") as f:
+            top = json.load(f)["top"]
+        for eid in top:
+            art = os.path.join(ARENA_RESULTS, name, eid, "art.webp")
+            if os.path.exists(art):
+                img = Image.open(art).convert("RGB").resize((480, 480), Image.LANCZOS)
+                buf = io.BytesIO()
+                img.save(buf, "WEBP", quality=72, method=6)
+                rel = f"media/arena-{name}-{eid}.webp"
+                write(rel, buf.getvalue(), files)
+                out.append(rel)
+    return out
+
+
 def build_picker(files: dict, showroom_cfg: dict) -> None:
     layers = golden_spiral_layers()
     runs = arena_runs()
-    data = {"showroom": {"layers": layers}, "arena": {"configs": runs}}
+    data = {"showroom": {"layers": layers}, "arena": {"configs": runs, "art": arena_thumbs(files)}}
     n_configs = len([f for f in os.listdir(ARENA_CONFIGS) if f.endswith(".json")])
     chips_s = [f"{len(showroom_cfg['models'])} sculptures", f"{len(layers)} panels each", "walk · rearrange"]
     if runs:
@@ -201,11 +222,49 @@ def build_fonts(files: dict) -> None:
 
 
 # --------------------------------------------------------------------- arena
+def _built(name: str, eid: str, files: dict) -> dict | None:
+    """A built piece from arena/results/<config>/<id>/ (art.webp + artist.json + steps/), copied into docs."""
+    src = os.path.join(ARENA_RESULTS, name, eid)
+    art = os.path.join(src, "art.webp")
+    if not os.path.exists(art):
+        return None
+    base = f"media/{name}/{eid}"
+    with open(art, "rb") as f:
+        write(f"arena/{base}/art.webp", f.read(), files)
+    info: dict = {"image": f"{base}/art.webp"}
+    meta_path = os.path.join(src, "artist.json")
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8") as f:
+            meta = json.load(f)
+        for k in ("title", "statement", "summary", "iterations", "render_seconds"):
+            if meta.get(k) not in (None, ""):
+                info[k] = meta[k]
+        steps = []
+        for st in meta.get("steps") or []:
+            sp = os.path.join(src, st.get("file", ""))
+            if st.get("file") and os.path.exists(sp):
+                with open(sp, "rb") as f:
+                    write(f"arena/{base}/{st['file']}", f.read(), files)
+                steps.append({"image": f"{base}/{st['file']}", "caption": st.get("caption", "")})
+        info["steps"] = steps
+    return info
+
+
+def _lineage(d: dict, e: dict) -> str:
+    if not e.get("parent"):
+        return "Proposed in the first brainstorm"
+    E = d["entries"]
+    s = f"Bred from \u201c{E[e['parent']]['proposal']['title']}\u201d ({e['strategy']}"
+    if e.get("rival"):
+        s += f", with \u201c{E[e['rival']]['proposal']['title']}\u201d"
+    return s + ")"
+
+
 def build_arena(files: dict) -> None:
     sys.path.insert(0, REPO)
     from arena.settings import ArenaConfig  # noqa: E402
 
-    index = []
+    index, gallery = [], []
     for path in sorted(glob.glob(os.path.join(ARENA_CONFIGS, "*.json"))):
         name = os.path.splitext(os.path.basename(path))[0]
         with open(path, encoding="utf-8") as f:
@@ -218,21 +277,31 @@ def build_arena(files: dict) -> None:
             continue
         with open(result, encoding="utf-8") as f:
             d = json.load(f)
-        for eid, e in d["entries"].items():  # built pieces: arena/results/<config>/<id>/art.webp
-            art = os.path.join(ARENA_RESULTS, name, eid, "art.webp")
-            if os.path.exists(art):
-                rel = f"arena/media/{name}-{eid}.webp"
-                with open(art, "rb") as f:
-                    write(rel, f.read(), files)
-                e["image"] = f"media/{name}-{eid}.webp"
+        for eid, e in d["entries"].items():
+            built = _built(name, eid, files)
+            if built:
+                e["built"] = built
+        for rank, eid in enumerate(d["top"], 1):
+            e, b = d["entries"][eid], d["entries"][eid].get("built") or {}
+            gallery.append({
+                "config": name, "label": cfg.label, "iteration": cfg.iteration, "rank": rank, "id": eid,
+                "title": b.get("title") or e["proposal"]["title"], "proposal_title": e["proposal"]["title"],
+                "statement": b.get("statement") or e["proposal"]["concept"], "has_statement": bool(b.get("statement")),
+                "image": b.get("image"),
+                "elo": e["elo"], "record": f"{e['wins']}\u2013{e['losses']}" + (f"\u2013{e['draws']}" if e["draws"] else ""),
+                "lineage": _lineage(d, e), "summary": b.get("summary", ""),
+                "iterations": b.get("iterations"), "render_seconds": b.get("render_seconds"),
+            })
         write(f"arena/data/{name}.json", json.dumps(d, separators=(",", ":")), files)
     index.sort(key=lambda c: c["iteration"])
+    gallery.sort(key=lambda g: (g["iteration"], g["rank"]))
     with open(os.path.join(TEMPLATES, "arena.html"), encoding="utf-8") as f:
         page = f.read()
+    data = {"configs": index, "gallery": gallery}
     page = (page.replace("__SHARED_CSS__", shared_css("../"))
                 .replace("__ANALYTICS_HEAD__", _analytics_head(GOATCOUNTER_URL))
                 .replace("__NAV__", nav("arena", "../"))
-                .replace("__ARENA_INDEX__", json.dumps({"configs": index}).replace("</", "<\\/")))
+                .replace("__ARENA_INDEX__", json.dumps(data).replace("</", "<\\/")))
     write("arena/index.html", page, files)
 
 
