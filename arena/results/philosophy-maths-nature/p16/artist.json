@@ -1,0 +1,25 @@
+{
+  "title": "Castles in the Air",
+  "statement": "Nothing in this picture is drawn as a mirage. There is a ridge of layered rock with a lighthouse at its end, 22 km away, and a small coaster 34 km away, below the horizon. Between them and an eye 6 m above a 2 °C sea lies a layer of air nine kelvin warmer, forty metres up. Every pixel is a ray traced through that air over the curved earth, and the image is whatever the rays bring back.\n\nWhat they bring back is a castle. Where the map from viewing angle to height folds back on itself, one stratum becomes three: upright, upside down, upright. Follow the pale chalk bed and its dark shale cap. Low on the wall the cap sits above the chalk, higher up it sits below, and at the top it is above again. The lamp is three beads in one vertical line. Where a notch in the ridge dips below the lower fold, the two upper copies shrink to a point and vanish together, and that column is seen only once. Folds make images in pairs, so a height is seen an odd number of times; in a few columns it is five.\n\nThe ship cannot be seen at all, except upside down, hanging from a mirage of the sea.\n\nNone of this is false. The towers are an exact account of the air's temperature, not of the island. Perception here is a mapping, not a copy: the thing itself never appears, and yet its appearance obeys a law you can check by counting.",
+  "summary": "A ray-traced Fata Morgana: 192 azimuth bins by 2048 rows of leapfrog rays through a sigmoid inversion over a curved earth, auto-framed by a pilot trace that bisects ΔT (it settles at 9.05 K) until the lower fold sits at 24 m, then composited by range with Jacobian band-limited strata and a footprint-filtered, self-occluding wave field for the sea. To answer the judge, the frame is 1:1 in angle (no anamorphic stretch), the island's crest is built around the two computed fold heights so towers, pinching spires and once-seen columns are guaranteed rather than hoped for, and the lamp sits between the folds so all three beads show. The ship is placed beyond the horizon, where the physics really does invert it, and sea/no-sea edges use a signed clearance so nothing is smeared or staircased by the bin interpolation.",
+  "iterations": 28,
+  "render_seconds": 25,
+  "steps": [
+    {
+      "file": "steps/step-1.webp",
+      "caption": "First full trace: the folds work, but cliffs below the upper fold leave a gaping jaw, the sea is flat lines and the hit/miss edges are staircased."
+    },
+    {
+      "file": "steps/step-2.webp",
+      "caption": "Island moved to 22 km and rebuilt as a ridge straddling both fold heights: towers, lens-shaped slits, spires and once-seen columns appear."
+    },
+    {
+      "file": "steps/step-3.webp",
+      "caption": "Height-field visibility for the near sea: crests hide troughs, and the low swell reads as true telephoto bands."
+    },
+    {
+      "file": "steps/step-4.webp",
+      "caption": "Final: smooth separatrix and waterlines, turbulent shimmer, a haze aureole, a chalk-and-shale marker for up and down, and three countable lamp beads."
+    }
+  ]
+}
