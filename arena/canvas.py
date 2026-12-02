@@ -10,7 +10,7 @@ Layers of protection, outermost first (none is a security boundary on its own):
    builtins, no dunder attributes;
 2. ``unshare -rn``: a user + network namespace, so no network at all;
 3. ``nice -n 10`` + CPU/memory/file-size rlimits + a wall-clock timeout
-   (this box serves live sites);
+   (this box serves live sites), run while holding the box's shared heavy-job lock;
 4. an audit hook inside the child that refuses file writes, process spawning,
    sockets and native-library loading.
 """
@@ -29,6 +29,13 @@ WIDTH = HEIGHT = 1024
 CPU_SECONDS = 90  # rlimit; the brief asks for well under this
 WALL_SECONDS = 150
 MEMORY_BYTES = 3 * 1024**3
+# Rule 9 of /srv/dev/AGENTS.md: heavy jobs (renders included) queue on one shared lock and
+# run in a memory-capped scope:
+#   flock /srv/dev/.heavy.lock systemd-run --user --scope -q -p MemoryMax=4G -p MemorySwapMax=1G nice -n 10 <cmd>
+HEAVY_LOCK = os.environ.get("ARENA_HEAVY_LOCK", "/srv/dev/.heavy.lock")
+LOCK_WAIT_SECONDS = 60 * 60       # a river-finder tile can hold the lock for up to ~30 min
+SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=4G", "-p", "MemorySwapMax=1G"]
+LOCK_TIMEOUT_EXIT = 75
 
 ALLOWED_MODULES = {
     "math", "cmath", "random", "colorsys", "itertools", "functools", "collections",
@@ -137,6 +144,21 @@ def _limits() -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+def _user_env() -> dict:
+    """What `systemd-run --user` needs to reach the user manager."""
+    return {k: os.environ[k] for k in ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS") if k in os.environ}
+
+
+def _have_scope() -> bool:
+    if not shutil.which("systemd-run"):
+        return False
+    try:
+        return subprocess.run(["systemd-run", "--user", "--scope", "-q", "true"], capture_output=True, timeout=20,
+                              env={"PATH": "/usr/bin:/bin", **_user_env()}).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _have_netns() -> bool:
     if not shutil.which("unshare"):
         return False
@@ -147,13 +169,14 @@ def _have_netns() -> bool:
 
 
 _NETNS: bool | None = None
+_SCOPE: bool | None = None
 
 
 def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGHT) -> RenderResult:
     """Run ``art_path`` in the sandbox and return the PNG (or the error)."""
     import time
 
-    global _NETNS
+    global _NETNS, _SCOPE
     with open(art_path, encoding="utf-8") as f:
         problems = check_source(f.read())
     if problems:
@@ -163,27 +186,44 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
         if not _NETNS:
             print("arena: warning: `unshare -rn` unavailable; art runs WITHOUT network isolation",
                   file=sys.stderr)
+    if _SCOPE is None:
+        _SCOPE = _have_scope()
+    # Innermost first: sandbox <- unshare (no network) <- timeout (wall clock, counted only
+    # once the lock is held) <- nice <- memory-capped scope <- the shared heavy-job lock.
     cmd = [sys.executable, "-I", "-B", _SANDBOX, os.path.abspath(art_path), str(width), str(height), str(seed)]
-    if shutil.which("nice"):
-        cmd = ["nice", "-n", "10", *cmd]
     if _NETNS:
         cmd = ["unshare", "-rn", *cmd]
+    if shutil.which("timeout"):
+        cmd = ["timeout", "-k", "5", str(WALL_SECONDS), *cmd]
+    if shutil.which("nice"):
+        cmd = ["nice", "-n", "10", *cmd]
+    if _SCOPE:
+        cmd = [*SCOPE, *cmd]
+    locked = bool(HEAVY_LOCK and os.path.exists(HEAVY_LOCK) and shutil.which("flock"))
+    if locked:
+        cmd = ["flock", "-w", str(LOCK_WAIT_SECONDS), "-E", str(LOCK_TIMEOUT_EXIT), HEAVY_LOCK, *cmd]
     env = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
-           "MKL_NUM_THREADS": "1", "PYTHONHASHSEED": "0", "LANG": "C.UTF-8"}
+           "MKL_NUM_THREADS": "1", "PYTHONHASHSEED": "0", "LANG": "C.UTF-8", **_user_env()}
     t0 = time.monotonic()
     try:
-        proc = subprocess.run(cmd, capture_output=True, timeout=WALL_SECONDS, env=env,
-                              cwd=os.path.dirname(os.path.abspath(art_path)), preexec_fn=_limits)
+        proc = subprocess.run(cmd, capture_output=True, env=env, cwd=os.path.dirname(os.path.abspath(art_path)),
+                              timeout=(LOCK_WAIT_SECONDS if locked else 0) + WALL_SECONDS + 60,
+                              preexec_fn=_limits)
     except subprocess.TimeoutExpired:
         return RenderResult(False, error=f"Timed out after {WALL_SECONDS} s wall clock "
                             "(too slow: vectorise with numpy, lower supersampling).",
                             seconds=time.monotonic() - t0)
-    secs = time.monotonic() - t0
+    err = proc.stderr.decode("utf-8", "replace").strip()
+    secs = _sandbox_seconds(err, time.monotonic() - t0)
+    if proc.returncode == LOCK_TIMEOUT_EXIT and locked:
+        return RenderResult(False, error=f"Could not start: {HEAVY_LOCK} was busy for {LOCK_WAIT_SECONDS} s.")
+    if proc.returncode == 124:
+        return RenderResult(False, error=f"Timed out after {WALL_SECONDS} s wall clock "
+                            "(too slow: vectorise with numpy, lower supersampling).", seconds=secs)
     if proc.returncode != 0:
-        err = proc.stderr.decode("utf-8", "replace").strip()
         if proc.returncode in (-9, -24, 137, 152) and not err:
             err = f"Killed (CPU limit {CPU_SECONDS} s or memory limit {MEMORY_BYTES >> 30} GB)."
-        tail = "\n".join(err.splitlines()[-25:])
+        tail = "\n".join(line for line in err.splitlines()[-25:] if not line.startswith("arena-sandbox-seconds"))
         return RenderResult(False, error=f"render failed (exit {proc.returncode}):\n{tail}", seconds=secs)
     try:
         stats = image_stats(proc.stdout)
@@ -193,6 +233,17 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
         return RenderResult(False, error=f"the image is essentially blank (luminance std "
                             f"{stats['luma_std']:.2f}); check the drawing code.", seconds=secs, stats=stats)
     return RenderResult(True, png=proc.stdout, seconds=secs, stats=stats)
+
+
+def _sandbox_seconds(stderr: str, fallback: float) -> float:
+    """The sandbox prints its own run time, which excludes waiting for the lock."""
+    for line in reversed(stderr.splitlines()):
+        if line.startswith("arena-sandbox-seconds "):
+            try:
+                return float(line.split()[1])
+            except (IndexError, ValueError):
+                break
+    return fallback
 
 
 def image_stats(png: bytes) -> dict:

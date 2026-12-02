@@ -231,7 +231,7 @@ class Tournament:
                 with self.lock:
                     e["review"] = rv
                     self.save()
-                if rv["verdict"] == "revise":
+                if rv["verdict"] == "revise" and not e["history"]:  # revise once, even across a resume
                     task = (f"# Task\nMode: revise\nCount: 1\n\n{self.context()}\n"
                             f"## The proposal\n{proposal_md(e['proposal'])}\n\n## The review\n"
                             f"Scores (1-5): novelty {rv['novelty']}, aesthetic potential {rv['aesthetic_potential']}, "

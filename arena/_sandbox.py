@@ -75,6 +75,9 @@ def _to_image(obj, width: int, height: int):
 
 
 def main() -> int:
+    import time
+
+    t0 = time.monotonic()
     src_path, width, height, seed = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
     with open(src_path, encoding="utf-8") as f:
         source = f.read()
@@ -97,6 +100,7 @@ def main() -> int:
     img.save(buf, "PNG", optimize=False)
     png_out.write(buf.getvalue())
     png_out.flush()
+    print(f"arena-sandbox-seconds {time.monotonic() - t0:.2f}", file=sys.stderr)
     return 0
 
 
