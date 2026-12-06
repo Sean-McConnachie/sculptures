@@ -934,7 +934,9 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   function wire() {}
 
   var initial = (location.hash || "").slice(1).replace(/^path-.*$/, "");
-  var firstAvailable = IDX.configs.filter(function (c) { return c.available; })[0];
+  // Open on the newest tournament whose pieces are built (a running one is one click away).
+  var firstAvailable = IDX.configs.filter(function (c) { return c.available && (c.top || []).some(function (t) { return t.thumb; }); })[0] ||
+                       IDX.configs.filter(function (c) { return c.available; })[0];
   select(IDX.configs.some(function (c) { return c.config === initial; }) ? initial : (firstAvailable || IDX.configs[0] || {}).config, false);
   window.addEventListener("hashchange", function () { select(location.hash.slice(1), false); });
 })();
