@@ -65,7 +65,9 @@ and Elo decided. Now the proposal must become a real image, as good as you can p
 There is no cost or time cap: iterate until you would hang it in a gallery.
 
 The finished piece goes on https://sculptures.jmcc.nz/arena/ in a walk-through exhibition next to
-the other winners, with your artist's statement beside it.
+the other winners, with your one-paragraph `about` on the wall beside it (the
+purpose of the piece is the most important thing to get across) and your longer statement and
+technical notes one click away.
 
 ## The proposal ({eid})
 {proposal_md(e['proposal'])}
@@ -114,6 +116,12 @@ are fine. The final piece renders with seed 1.
    sandbox hard limits are 90 s CPU, 150 s wall clock, 1.5 GB resident memory; process big arrays
    in chunks and use float32).
 5. Save 2-5 milestone renders along the way (early, middle, final) for the "artist at work" strip.
+6. Before you deliver, check the final image for visual artifacts and bugs: look at the full-size
+   render quadrant by quadrant (crop and Read each at 100%) and at the thumbnail. Hunt for stray
+   dots or specks, seams, tiling repeats, banding, aliasing, clipped or cut-off elements, NaN/black
+   pixels, hard edges that should be soft, and anything a visitor could mistake for a bug. Fix every
+   unintended one. If something intended could look like a mistake (a single coloured dot, say),
+   either make it read as deliberate in the image or explain it in plain words in `about`.
 
 ## Deliverables: put exactly these in {dest}/
 - `art.py`: the final module (`render(width, height, seed)`), which renders with the command above.
@@ -122,6 +130,7 @@ are fine. The final piece renders with seed 1.
 - `artist.json`:
   {{
     "title": "the piece's title (keep the proposal's, or refine it to fit what you made)",
+    "about": "ONE plain paragraph (60-110 words) for the gallery wall: what the piece is about and why it exists, seen from a step back. No jargon, no technique, no numbers; a visitor who knows no mathematics understands its purpose. Explain anything in the image that could look like a mistake",
     "statement": "your artist's statement: whatever you like, in your own voice, 80-300 words, paragraphs separated by a blank line",
     "summary": "2-4 sentences: what you built and how you answered the judge's critiques",
     "iterations": <number of renders you made>,

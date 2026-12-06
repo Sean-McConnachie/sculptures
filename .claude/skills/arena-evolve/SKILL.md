@@ -40,6 +40,6 @@ serves the focus and every rubric criterion.
 ## Output
 
 Return one complete proposal: `{"title", "concept", "visual", "technique", "grounding", "hook",
-"risks", "changes"}`, where `changes` says in one or two sentences what you changed from the
+"risks", "changes"}` plus any extra fields the task file lists (e.g. `topic`, `about`), where `changes` says in one or two sentences what you changed from the
 parent and why it should win. When a JSON schema is supplied, answer through it; otherwise
 print that JSON.

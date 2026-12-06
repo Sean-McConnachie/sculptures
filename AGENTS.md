@@ -13,6 +13,16 @@ This project uses **bd** (beads) for issue tracking. Run `bd prime` for full wor
 > source of truth; don't `bd import` during normal operation; don't
 > reach for third-party Dolt hosting before trying the default).
 
+## Working style (owner, 2026-12-06)
+
+- **A. Finish without asking.** Try to close every issue (as many as possible) without
+  human input: make the sensible call, note it in the issue or commit, and move on.
+- **B. One agent by default.** To save tokens, do the work yourself in this session most
+  of the time; do not fan out subagents for things a few tool calls can do.
+- **C. Subagents only when they clearly pay.** Spawn an independent subagent only for
+  big, self-contained work that runs in parallel (e.g. building one artwork from its
+  brief), with a tight brief and scope.
+
 ## Quick Reference
 
 ```bash

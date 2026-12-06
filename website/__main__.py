@@ -232,11 +232,16 @@ def _built(name: str, eid: str, files: dict) -> dict | None:
     with open(art, "rb") as f:
         write(f"arena/{base}/art.webp", f.read(), files)
     info: dict = {"image": f"{base}/art.webp"}
+    code = os.path.join(src, "art.py")
+    if os.path.exists(code):
+        with open(code, "rb") as f:
+            write(f"arena/{base}/art.py", f.read(), files)
+        info["code"] = f"{base}/art.py"
     meta_path = os.path.join(src, "artist.json")
     if os.path.exists(meta_path):
         with open(meta_path, encoding="utf-8") as f:
             meta = json.load(f)
-        for k in ("title", "statement", "summary", "iterations", "render_seconds"):
+        for k in ("title", "about", "about_by", "statement", "summary", "iterations", "render_seconds"):
             if meta.get(k) not in (None, ""):
                 info[k] = meta[k]
         steps = []
@@ -283,18 +288,29 @@ def build_arena(files: dict) -> None:
                 e["built"] = built
         for rank, eid in enumerate(d["top"], 1):
             e, b = d["entries"][eid], d["entries"][eid].get("built") or {}
+            p = e["proposal"]
+            about, by = b.get("about"), b.get("about_by") or "artist"
+            if not about and p.get("about"):
+                about, by = p["about"], "proposal"
+            if not about:
+                about, by = p["concept"], "proposal"
             gallery.append({
                 "config": name, "label": cfg.label, "iteration": cfg.iteration, "rank": rank, "id": eid,
-                "title": b.get("title") or e["proposal"]["title"], "proposal_title": e["proposal"]["title"],
-                "statement": b.get("statement") or e["proposal"]["concept"], "has_statement": bool(b.get("statement")),
-                "image": b.get("image"),
+                "title": b.get("title") or p["title"], "proposal_title": p["title"],
+                "about": about, "about_by": by, "topic": p.get("topic", ""),
+                "statement": b.get("statement", ""), "summary": b.get("summary", ""),
+                "concept": p["concept"], "technique": p["technique"],
+                "image": b.get("image"), "code": b.get("code"),
                 "elo": e["elo"], "record": f"{e['wins']}\u2013{e['losses']}" + (f"\u2013{e['draws']}" if e["draws"] else ""),
-                "lineage": _lineage(d, e), "summary": b.get("summary", ""),
+                "lineage": _lineage(d, e),
                 "iterations": b.get("iterations"), "render_seconds": b.get("render_seconds"),
             })
+            thumb = f"media/arena-{name}-{eid}.webp"
+            index[-1].setdefault("top", []).append({"id": eid, "rank": rank, "title": b.get("title") or p["title"],
+                                                    "thumb": thumb if thumb in files else None})
         write(f"arena/data/{name}.json", json.dumps(d, separators=(",", ":")), files)
-    index.sort(key=lambda c: c["iteration"])
-    gallery.sort(key=lambda g: (g["iteration"], g["rank"]))
+    index.sort(key=lambda c: -c["iteration"])          # most recent tournament first
+    gallery.sort(key=lambda g: (-g["iteration"], g["rank"]))
     with open(os.path.join(TEMPLATES, "arena.html"), encoding="utf-8") as f:
         page = f.read()
     data = {"configs": index, "gallery": gallery}
@@ -328,14 +344,11 @@ self.addEventListener('install', (e) => {{
 }});
 self.addEventListener('activate', (e) => {{
   e.waitUntil((async () => {{
+    // Drop older caches (incl. the retired showroom-* worker's) and take over quietly.
+    // Never navigate or reload open pages: an update must not interrupt anyone.
     const keys = await caches.keys();
-    // The old showroom-only worker served / cache-first; reload its pages under this one.
-    const migrating = keys.some((k) => k.startsWith('showroom-'));
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
-    if (migrating) {{
-      for (const w of await self.clients.matchAll({{ type: 'window' }})) w.navigate(w.url);
-    }}
   }})());
 }});
 self.addEventListener('fetch', (e) => {{

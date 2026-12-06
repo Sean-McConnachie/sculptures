@@ -31,7 +31,10 @@ The harness runs your module in a sandbox and tells you what happened:
   with the proposal's `visual` description, point by point.
 
 Be honest about the gap. Fix what is weak: composition, colour, contrast, dead areas, banding,
-aliasing, muddiness, anything the proposal promised and the image does not show. Return
+aliasing, muddiness, anything the proposal promised and the image does not show. Check
+explicitly for visual artifacts and bugs (stray dots or specks, seams, tiling repeats, clipped
+elements, black or NaN pixels) and remove every unintended one; `done` is never true while one
+remains. Return
 `{"done", "assessment", "code", "notes"}`: `done` is true only when you would hang it as it is
 (then `code` is the final module, unchanged or polished); otherwise `code` is the full revised
 module.

@@ -47,11 +47,22 @@ def _obj(props: dict) -> dict:
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
-PROPOSAL_SCHEMA = _obj({k: {"type": "string", "description": v} for k, v in PROPOSAL_FIELDS.items()})
+def proposal_fields(extra: dict | None = None) -> dict:
+    """The base fields, with a config's extra fields (e.g. topic, about) right after the title."""
+    out = {"title": PROPOSAL_FIELDS["title"], **(extra or {})}
+    out.update({k: v for k, v in PROPOSAL_FIELDS.items() if k not in out})
+    return out
 
 
-def proposals_schema(n: int) -> dict:
-    return _obj({"proposals": {"type": "array", "minItems": n, "maxItems": n, "items": PROPOSAL_SCHEMA}})
+def proposal_schema(fields: dict | None = None) -> dict:
+    return _obj({k: {"type": "string", "description": v} for k, v in (fields or PROPOSAL_FIELDS).items()})
+
+
+PROPOSAL_SCHEMA = proposal_schema()
+
+
+def proposals_schema(n: int, fields: dict | None = None) -> dict:
+    return _obj({"proposals": {"type": "array", "minItems": n, "maxItems": n, "items": proposal_schema(fields)}})
 
 
 SCORE = {"type": "integer", "minimum": 1, "maximum": 5}
@@ -72,12 +83,17 @@ META_SCHEMA = _obj({
     "punishes": {"type": "array", "items": {"type": "string"}},
     "advice": {"type": "string"},
 })
-EVOLVE_SCHEMA = _obj({**{k: {"type": "string", "description": v} for k, v in PROPOSAL_FIELDS.items()},
-                      "changes": {"type": "string", "description": "What changed from the parent and why it wins"}})
+def evolve_schema(fields: dict | None = None) -> dict:
+    return _obj({**{k: {"type": "string", "description": v} for k, v in (fields or PROPOSAL_FIELDS).items()},
+                 "changes": {"type": "string", "description": "What changed from the parent and why it wins"}})
+
+
+EVOLVE_SCHEMA = evolve_schema()
 
 
 def proposal_md(p: dict) -> str:
-    return "\n".join(f"**{k.capitalize()}:** {p.get(k, '')}" for k in PROPOSAL_FIELDS)
+    """Every field the proposal has, in its own order (configs may add fields such as topic)."""
+    return "\n".join(f"**{k.capitalize()}:** {v}" for k, v in p.items())
 
 
 class Tournament:
@@ -98,6 +114,7 @@ class Tournament:
         if overrides:
             self.state["config"].update(overrides)
         self.cfg = ArenaConfig.model_validate(self.state["config"])
+        self.fields = proposal_fields(self.cfg.extra_fields)
         self.name = self.state["config_name"]
         self.lock = threading.RLock()
         self.sessions: Sessions | None = None
@@ -150,8 +167,12 @@ class Tournament:
 
     def context(self) -> str:
         """Canvas, focus and rubric: shared by every task file."""
+        extra = ""
+        if self.cfg.extra_fields:
+            extra = ("## Extra proposal fields in this tournament\n"
+                     + "\n".join(f"- `{k}`: {v}" for k, v in self.cfg.extra_fields.items()) + "\n\n")
         return (f"## Canvas\n{canvas.PROPOSAL_BRIEF}\n\n## Focus of this tournament\n{self.cfg.focus}\n\n"
-                f"## Rubric the judge scores against\n{rubric_text(self.cfg)}\n")
+                f"{extra}## Rubric the judge scores against\n{rubric_text(self.cfg)}\n")
 
     def ask(self, skill: str, task_id: str, task: str, schema: dict, role: str, model: str, effort: str) -> dict:
         return self.sessions.run(skill=skill, task_id=task_id, task=task, schema=schema, model=model,
@@ -194,14 +215,14 @@ class Tournament:
             eid = f"p{len(self.entries) + 1:02d}"
             self.entries[eid] = {"id": eid, "generation": generation, "parent": parent, "strategy": strategy,
                                  "rival": rival, "changes": changes,
-                                 "proposal": {k: proposal[k] for k in PROPOSAL_FIELDS},
+                                 "proposal": {k: proposal[k] for k in self.fields},
                                  "review": None, "history": [], "status": "pending", "error": "",
                                  "elo": elo.INITIAL, "wins": 0, "losses": 0, "draws": 0}
             return eid
 
     def brainstorm(self) -> None:
         task = (f"# Task\nMode: brainstorm\nCount: {self.cfg.ideas}\n\n{self.context()}")
-        out = self.ask("arena-propose", "brainstorm", task, proposals_schema(self.cfg.ideas), "propose",
+        out = self.ask("arena-propose", "brainstorm", task, proposals_schema(self.cfg.ideas, self.fields), "propose",
                        self.cfg.proposer_model, self.cfg.proposer_effort)
         for p in out["proposals"]:
             eid = self.new_entry(p, 0)
@@ -237,11 +258,11 @@ class Tournament:
                             f"Scores (1-5): novelty {rv['novelty']}, aesthetic potential {rv['aesthetic_potential']}, "
                             f"feasibility {rv['feasibility']}, specificity {rv['specificity']}, fit {rv['fit']}\n\n"
                             f"{rv['critique']}\n\nSuggestions:\n" + "\n".join(f"- {s}" for s in rv["suggestions"]))
-                    out = self.ask("arena-propose", f"revise-{eid}", task, proposals_schema(1), "revise",
+                    out = self.ask("arena-propose", f"revise-{eid}", task, proposals_schema(1, self.fields), "revise",
                                    self.cfg.proposer_model, self.cfg.proposer_effort)
                     with self.lock:
                         e["history"].append({"proposal": e["proposal"], "review": rv})
-                        e["proposal"] = {k: out["proposals"][0][k] for k in PROPOSAL_FIELDS}
+                        e["proposal"] = {k: out["proposals"][0][k] for k in self.fields}
                         e["review"] = None  # the revision gets its own review
                         self.save()
                     self.log(f"   {eid}  revised: {e['proposal']['title']}")
@@ -389,7 +410,7 @@ class Tournament:
             if rival:
                 task += f"\n## Rival to combine with\n{proposal_md(self.entries[rival]['proposal'])}\n"
             try:
-                return job, self.ask("arena-evolve", f"evolve-{pid}-{strategy}", task, EVOLVE_SCHEMA, "evolve",
+                return job, self.ask("arena-evolve", f"evolve-{pid}-{strategy}", task, evolve_schema(self.fields), "evolve",
                                      self.cfg.proposer_model, self.cfg.proposer_effort)
             except SessionError as err:
                 self.log(f"   evolve {pid} ({strategy}) failed: {str(err)[:160]}")
@@ -410,7 +431,7 @@ class Tournament:
         ranked = self.ranked()
         return {
             "config": self.name, "label": self.cfg.label, "iteration": self.cfg.iteration,
-            "summary": self.cfg.summary, "focus": self.cfg.focus,
+            "summary": self.cfg.summary, "focus": self.cfg.focus, "extra_fields": self.cfg.extra_fields,
             "rubric": [c.model_dump() for c in self.cfg.rubric],
             "settings": {k: getattr(self.cfg, k) for k in ("ideas", "rounds", "evolve", "evo_rounds", "finals",
                                                           "top", "proposer_model", "judge_model", "seed")},

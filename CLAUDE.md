@@ -2,6 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Working style (owner, 2026-12-06)
+
+- **A. Finish without asking.** Try to close every issue (as many as possible) without
+  human input: make the sensible call, note it in the issue or commit, and move on.
+- **B. One agent by default.** To save tokens, do the work yourself in this session most
+  of the time; do not fan out subagents for things a few tool calls can do.
+- **C. Subagents only when they clearly pay.** Spawn an independent subagent only for
+  big, self-contained work that runs in parallel (e.g. building one artwork from its
+  brief), with a tight brief and scope.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
 
@@ -84,7 +94,8 @@ via `OTEL_RESOURCE_ATTRIBUTES` and cost = sum of `claude_code.api_request` `cost
 (cross-checked against the CLI's `total_cost_usd`; the budget uses the larger). The judge is
 blind (no Elo, lineage or reviews). Configs (`arena/configs/*.json`, `ArenaConfig` on
 `sculpture/config.py`) set sizes, models/effort, `max_cost`, the proposer `focus` and the
-judge `rubric`; each config is one tab on the site. `python -m arena publish <run>` copies
+judge `rubric`; each config is one tab on the site. A config's `extra_fields` (name -> instruction) adds proposal fields
+after the title (iteration 3: `topic`, `about`); the judge sees them too. `python -m arena publish <run>` copies
 `results.json` to `arena/results/<config>/run.json` (committed). `python -m arena implement
 <config> <id>` builds a picked proposal: the session (kept alive with `--resume`) writes
 `render(width, height, seed)`, `arena/canvas.py` renders it in the sandbox (static check,
@@ -98,7 +109,10 @@ DXFs in `bench/fixtures` and the published arena results), `/showroom/` (`build_
 page_dir="showroom", pwa=False)`; heavy assets stay at the root), `/arena/`
 (`templates/arena.html` + `docs/arena/data/<config>.json`), one site-wide manifest and
 `sw.js` (network-first pages/JSON, cache-first assets; retires the old `showroom-*`
-worker). The showroom's title/models/layout live in `website/showroom.json`. Never edit
+worker; it must never navigate/reload open pages). The arena page lists tournaments newest
+first; the room shows the selected one's top 3 with a one-paragraph `about` (artist.json
+`about`, else the proposal's) and technical notes folded away; "View the code" opens art.py
+in Monaco (CDN) and can run it in the visitor's browser with Pyodide (nothing server-side). The showroom's title/models/layout live in `website/showroom.json`. Never edit
 `docs/` by hand.
 
 **Showroom (client visualisation).** `sculpture/showroom.py` packages a gaussian-splat

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -57,6 +57,8 @@ class ArenaConfig(DesignConfig):
     seed: int = 1
 
     # What the artists are asked for, and how the judge scores
+    # Extra proposal fields for this tournament (name -> what to write), placed after the title
+    extra_fields: Dict[str, str] = Field(default_factory=dict)
     focus: str = "Open brief: any subject, any approach. Surprise the judge."
     rubric: List[Criterion] = Field(default_factory=lambda: [
         Criterion(name="Visual impact", weight=1.5,

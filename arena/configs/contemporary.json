@@ -1,0 +1,62 @@
+{
+  "label": "Philosophy · mathematics · nature · now",
+  "iteration": 3,
+  "summary": "Critiquing along a live question of our time, through philosophy, maths and nature.",
+  "ideas": 20,
+  "rounds": 4,
+  "evolve": 6,
+  "evo_rounds": 3,
+  "finals": 6,
+  "top": 3,
+  "proposer_model": "claude-opus-5-5",
+  "judge_model": "claude-opus-5-5",
+  "proposer_effort": "high",
+  "reviewer_effort": "medium",
+  "judge_effort": "medium",
+  "debate_effort": "high",
+  "concurrency": 3,
+  "max_cost": 60.0,
+  "seed": 3,
+  "extra_fields": {
+    "topic": "The question of our time the piece is about, named plainly (one line), and the time scale you chose: this year, this decade, this century or another",
+    "about": "One plain paragraph (60-110 words) for a gallery wall: what the piece is about and why it matters now, seen from a step back. No jargon, no technique, no numbers; a visitor who knows no mathematics understands why the piece exists"
+  },
+  "focus": "Choose a topic that matters in our time and age: you decide whether that means this year, this decade or this century, and whether it is political, environmental, social, technological or something else entirely. Research it properly and understand how different people see it: those who gain, those who lose, those who disagree. Then make a piece that rests on three things at once, as before: a philosophical idea, real mathematical structure (a theorem, an equation, a dynamical system, a symmetry group, a distribution...) and a natural or physical phenomenon, so that the topic is seen through them rather than illustrated. The image must carry it without text, slogans, flags, logos or caricature. The purpose of the piece must be clear: a visitor reading the one-paragraph `about` should understand at once why it exists.",
+  "rubric": [
+    {
+      "name": "Topic of our time",
+      "weight": 1.5,
+      "description": "A real, current question, well researched and fairly framed: the proposal shows it understands how different people see it (including those who would disagree) and does not preach, caricature or settle it with a slogan. The image says something about the topic that words alone would not."
+    },
+    {
+      "name": "Clarity of purpose",
+      "weight": 1.0,
+      "description": "The `about` paragraph, in plain words, makes clear why the piece exists and what a viewer should take from it, and the image as described would actually deliver that."
+    },
+    {
+      "name": "Philosophical depth",
+      "weight": 1.25,
+      "description": "A real idea, worth thinking about, that the image embodies rather than captions; a viewer who knows nothing of the statement still feels it."
+    },
+    {
+      "name": "Mathematical substance",
+      "weight": 1.25,
+      "description": "The mathematics is load-bearing: the structure in the image comes from it and could not be faked by decoration; it is correct."
+    },
+    {
+      "name": "Truth to nature",
+      "weight": 1.0,
+      "description": "Grounded in how the natural or physical process actually works, not a surface likeness."
+    },
+    {
+      "name": "Visual impact",
+      "weight": 1.5,
+      "description": "Would the finished image hold a demanding viewer's attention, at full size and as a thumbnail? Is it beautiful or striking, not merely correct?"
+    },
+    {
+      "name": "Feasibility",
+      "weight": 1.0,
+      "description": "Buildable with numpy and Pillow inside the canvas budget, exactly as written; the hard part is named and solved."
+    }
+  ]
+}

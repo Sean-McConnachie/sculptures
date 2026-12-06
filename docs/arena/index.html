@@ -102,6 +102,7 @@ a { color: inherit; }
 /* Layout: a walk-through exhibition of the finished pieces at the top, then the story of
    how they won, one storyboard per iteration (tab), then the full record. */
 .arena { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; padding-block: 0 72px; }
+.arena > .hero, .arena > .tourneys { margin-bottom: -36px; }
 .arena > * { min-width: 0; }
 .wrap { max-width: 1180px; margin: 0 auto; width: 100%;
   padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
@@ -113,10 +114,60 @@ h3 { font-size: 19px; font-weight: 600; }
 p { margin: 0; }
 
 /* ---------------- exhibition ---------------- */
-.ex-head { display: flex; justify-content: space-between; align-items: end; gap: 12px 24px; flex-wrap: wrap; padding-block: 4px 18px; }
-.ex-head p { color: var(--muted); font-size: 14px; max-width: 52ch; }
+.hero { display: flex; justify-content: space-between; align-items: end; gap: 10px 40px; flex-wrap: wrap; }
+.hero h1 { font-size: clamp(34px, 4.4vw, 54px); }
+.hero .lede { max-width: 62ch; color: #cfc6b4; font-size: 15px; line-height: 1.55; }
+
+/* ---------------- tournaments ---------------- */
+.tourneys { display: grid; gap: 8px; }
+.t-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.t-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 6px 8px 6px 0;
+  border-radius: 12px; border: 1px solid var(--line); background: rgba(236, 229, 214, 0.03); transition: border-color .2s, background .2s; }
+.t-row:hover { border-color: rgba(217, 164, 65, 0.4); }
+.t-row.on { border-color: var(--accent); background: rgba(217, 164, 65, 0.07); box-shadow: inset 3px 0 0 var(--accent); }
+.t-main { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 2px 16px; padding: 3px 0 3px 16px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.t-main:focus-visible, .t-thumbs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.t-it { font: 500 11px/1.3 var(--mono); letter-spacing: 0.12em; color: var(--muted); }
+.t-row.on .t-it { color: var(--accent); }
+.t-name { font: 600 15px/1.25 var(--display); }
+.t-sum { display: block; color: var(--muted); font: 400 13px/1.4 var(--body); margin-top: 2px; }
+.t-thumbs { display: flex; gap: 6px; }
+.t-thumbs button { width: 42px; height: 42px; padding: 0; border-radius: 5px; border: 1px solid var(--line); overflow: hidden; background: #1d1914; cursor: zoom-in; }
+.t-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.t-thumbs button:hover img { transform: scale(1.08); }
+.t-thumbs .pend { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 5px; border: 1px dashed var(--line); color: var(--muted); font: 10px var(--mono); }
+.t-thumbs .state { align-self: center; padding: 0 6px; font: 500 11px/1.2 var(--mono); color: var(--accent); white-space: nowrap; }
+
+/* ---------------- buttons, code viewer ---------------- */
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(236, 229, 214, 0.05); color: var(--paper); font: 600 13px/1 var(--display); text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn.icon { padding: 9px 12px; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+dialog.code-dlg { width: min(1240px, 96vw); height: min(92vh, 980px); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line);
+  border-radius: 14px; background: #15130f; color: var(--paper); overflow: hidden; }
+dialog.code-dlg[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+dialog.code-dlg::backdrop { background: rgba(10, 9, 7, 0.86); }
+.cd-head { display: flex; justify-content: space-between; align-items: center; gap: 10px 20px; flex-wrap: wrap; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--line); }
+.cd-name b { display: block; font: 600 16px/1.2 var(--display); }
+.cd-name span { font: 11px/1.4 var(--mono); color: var(--muted); }
+.cd-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.cd-body { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.cd-body.with-out { grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); }
+.cd-editor { min-height: 0; height: 100%; overflow: auto; }
+.cd-editor pre { margin: 0; padding: 14px 18px; font: 12.5px/1.55 var(--mono); color: #e6dfcf; white-space: pre; }
+.cd-out { border-left: 1px solid var(--line); padding: 14px; display: grid; align-content: start; gap: 12px; overflow: auto; }
+.cd-out img { width: 100%; height: auto; border-radius: 4px; }
+.cd-status { font: 12px/1.5 var(--mono); color: #cfc6b4; white-space: pre-wrap; }
+.cd-status.err { color: #ff9d85; }
+.cd-foot { margin: 0; padding: 9px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.cd-foot code { font-family: var(--mono); color: #cfc6b4; }
 .g-stage {
-  position: relative; height: clamp(440px, 72vh, 760px); overflow: hidden; outline: none;
+  position: relative; height: clamp(340px, calc(100vh - 390px), 620px); overflow: hidden; outline: none;
   perspective: 1000px; perspective-origin: 50% 38%; touch-action: pan-y; user-select: none; -webkit-user-select: none;
   background: radial-gradient(110% 70% at 50% 0%, #2d261c 0%, #1a1611 55%, #0f0d0a 100%);
   border-block: 1px solid var(--line);
@@ -138,7 +189,7 @@ p { margin: 0; }
 }
 .g-world { position: absolute; inset: 0; transform-style: preserve-3d; }
 .g-art {
-  position: absolute; left: 50%; top: 9%; margin: 0; cursor: pointer; transform-style: preserve-3d;
+  position: absolute; left: 50%; top: 7%; margin: 0; cursor: pointer; transform-style: preserve-3d;
   transition: transform 1s cubic-bezier(.6, .04, .25, 1), opacity .8s, filter .8s;
   filter: brightness(0.5) saturate(0.75);
 }
@@ -192,21 +243,26 @@ p { margin: 0; }
 .g-dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: rgba(236, 229, 214, 0.25); cursor: pointer; }
 .g-dots button.on { background: var(--accent); }
 .g-dots button.gap { margin-left: 8px; }
-.g-label { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 48px; padding-block: 26px 0; }
-.g-label .g-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; }
+.g-label { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px 56px; padding-block: 24px 0; }
+.g-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .chip { font: 500 11px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .chip.medal { color: var(--ink); background: var(--medal, var(--accent)); border-color: transparent; }
-.g-title h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.05; }
-.g-title .from { margin-top: 10px; color: var(--muted); font-size: 14px; }
-.g-statement { color: #d9d0bd; font: 400 16px/1.65 var(--body); display: grid; gap: 12px; max-width: 62ch; }
-.g-statement .sig { color: var(--muted); font: 12px/1.4 var(--mono); }
-.g-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; align-content: start; }
+.g-left h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; }
+.g-left .from { margin-top: 8px; color: var(--muted); font-size: 13.5px; }
+.g-topic { margin-top: 14px; font-size: 14px; color: #d9d0bd; }
+.g-topic span { font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-right: 8px; }
+.g-about { margin-top: 16px; font: 400 clamp(16px, 1.45vw, 18.5px)/1.62 var(--body); color: #e6decd; max-width: 62ch; }
+.sig { margin-top: 10px; color: var(--muted); font: 12px/1.4 var(--mono); }
+.g-right { display: grid; gap: 18px; align-content: start; }
+.g-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.g-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
 .g-facts dt { font: 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.g-facts dd { margin: 6px 0 0; font: 600 18px/1.25 var(--display); font-variant-numeric: tabular-nums; }
+.g-facts dd { margin: 5px 0 0; font: 600 16px/1.3 var(--display); font-variant-numeric: tabular-nums; }
 .g-facts dd small { display: block; font: 13px/1.4 var(--body); color: #cfc6b4; font-weight: 400; }
-.g-more { grid-column: 1 / -1; justify-self: start; font: 600 14px/1 var(--display); color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(217, 164, 65, 0.4); padding-bottom: 4px; }
-.g-more:hover { border-color: var(--accent); }
-.g-label-in { display: contents; }
+details.tech { border-top: 1px solid var(--line); padding-top: 12px; }
+details.tech > summary { cursor: pointer; font: 600 14px/1.3 var(--display); color: #d9d0bd; }
+details.tech > div { display: grid; gap: 10px; margin-top: 12px; color: #cfc6b4; font-size: 14px; line-height: 1.6; max-height: 46vh; overflow: auto; padding-right: 6px; }
+details.tech h4 { margin: 6px 0 0; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .g-label.fade > * { animation: lab .6s cubic-bezier(.2, .8, .2, 1); }
 @keyframes lab { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 dialog.lightbox { padding: 0; border: 0; background: transparent; max-width: min(96vw, 96vh); max-height: 96vh; }
@@ -238,6 +294,8 @@ dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; curs
 
 /* ---------------- storyboard ---------------- */
 .sb-intro { display: grid; gap: 12px; padding-top: 28px; }
+.sb-intro details { color: #cfc6b4; font-size: 14px; }
+.sb-intro details summary { cursor: pointer; color: var(--muted); font: 12px var(--mono); }
 .sb-intro blockquote { margin: 0; font: 400 clamp(17px, 1.8vw, 20px)/1.5 var(--display); border-left: 2px solid var(--accent); padding-left: 18px; max-width: 70ch; }
 .sb-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 12px/1.4 var(--mono); color: var(--muted); }
 .sb-stats b { color: var(--paper); font-weight: 600; }
@@ -281,7 +339,7 @@ dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; curs
 .steps { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .steps figure { margin: 0; flex: none; width: 128px; display: grid; gap: 6px; align-content: start; }
 .steps img { width: 128px; height: 128px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
-.steps figcaption { font: 11px/1.35 var(--mono); color: var(--muted); }
+.steps figcaption { font: 11px/1.35 var(--mono); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .excerpt { color: #d9d0bd; font-size: 14px; font-style: italic; }
 
 /* ---------------- appendix ---------------- */
@@ -307,12 +365,17 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
 @media (max-width: 900px) {
   .frame { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .g-label { grid-template-columns: minmax(0, 1fr); }
+  .cd-body.with-out { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .cd-out { border-left: 0; border-top: 1px solid var(--line); max-height: 45vh; }
   .path-card { grid-template-columns: minmax(0, 1fr); }
   .path-art { max-width: 320px; }
 }
 @media (max-width: 560px) {
   .g-nav { width: 44px; height: 44px; }
   .g-hud .hint { display: none; }
+  .t-row { grid-template-columns: minmax(0, 1fr); padding: 4px 10px 10px 0; }
+  .t-main { grid-template-columns: minmax(0, 1fr); }
+  .t-thumbs { padding-left: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .g-art, .g-floor { transition: none; }
@@ -327,18 +390,25 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   <nav class="jm-nav" aria-label="Projects"><a class="jm-tab" data-key="projects" href="../"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Projects</a><a class="jm-tab" data-key="showroom" href="../showroom/">Showroom</a><a class="jm-tab" data-key="arena" href="../arena/" aria-current="page">Art arena</a></nav>
 </header>
 <main class="arena">
-  <section aria-labelledby="ex-title">
-    <div class="wrap ex-head">
-      <div><p class="eyebrow">02 · Experiment · the exhibition</p><h1 id="ex-title">Art arena</h1></div>
-      <p>The winners of two AI tournaments, built and hung. Walk the room with ← →, swipe, or the arrows; click a piece to see it full size.</p>
-    </div>
-    <div class="g-stage" id="g-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Exhibition of the winning pieces">
+  <section class="wrap hero" aria-labelledby="ex-title">
+    <div><p class="eyebrow">02 · Experiment</p><h1 id="ex-title">Art arena</h1></div>
+    <p class="lede">What does an AI make, and value, when asked for art? AI artists propose works made purely by
+      computer, an AI judge compares them blind, and Elo ranks them. The top three of each tournament are built and hung here.</p>
+  </section>
+
+  <section class="wrap tourneys" aria-labelledby="t-title">
+    <h2 class="eyebrow" id="t-title">Tournaments</h2>
+    <ol class="t-list" id="t-list"></ol>
+  </section>
+
+  <section aria-label="Exhibition">
+    <div class="g-stage" id="g-stage" tabindex="0" role="region" aria-roledescription="carousel" aria-label="The winning pieces of the selected tournament">
       <div class="g-wall"></div>
       <div class="g-floor" id="g-floor"></div>
       <div class="g-world" id="g-world"></div>
       <button class="g-nav g-prev" id="g-prev" aria-label="Previous piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="g-nav g-next" id="g-next" aria-label="Next piece"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      <div class="g-hud"><span><b id="g-count">01</b> / <span id="g-total">06</span></span><span class="g-dots" id="g-dots"></span><span class="hint">← → to walk</span></div>
+      <div class="g-hud"><span><b id="g-count">01</b> / <span id="g-total">03</span></span><span class="g-dots" id="g-dots"></span><span class="hint">← → to walk · click to enlarge</span></div>
     </div>
     <div class="wrap"><div class="g-label" id="g-label" aria-live="polite"></div></div>
     <dialog class="lightbox" id="lightbox" aria-label="Full-size view"><img alt="" id="lightbox-img"></dialog>
@@ -346,26 +416,44 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
 
   <section class="wrap intro" aria-labelledby="how">
     <p class="eyebrow">How the pieces got here</p>
-    <h2 id="how">One AI proposes. Another judges. Elo decides.</h2>
-    <p class="lede">Each iteration is a tournament over written proposals for a static image, computed from nothing
-      on one fixed 1024 × 1024 canvas. The judge compares two proposals at a time, blind, against that iteration's
-      rubric, and every verdict moves Elo ratings, as in Google's AI co-scientist. The leaders breed new ideas
-      that have to fight their way up; the finalists debate in both orders. Then the top three were handed to AI
-      artists, one each, to build as well as they could, and each wrote its own artist's statement.</p>
+    <h2 id="how">Google’s AI co-scientist method, applied to art</h2>
+    <p class="lede">We adopted the tournament from Google’s AI co-scientist: ideas meet in pairs, a blind AI judge
+      picks the better one against the tournament’s rubric, and Elo ratings decide. Leaders breed new ideas; the top
+      three are built by AI artists.</p>
     <ol class="loop" aria-label="How a tournament runs">
-      <li>Brainstorm <small>20 ideas</small></li><li>Review <small>revise once</small></li>
-      <li>Swiss rounds <small>Elo from 1200</small></li><li>Meta-review</li><li>Evolve <small>leaders breed</small></li>
-      <li>More rounds</li><li>Finals <small>debates, both orders</small></li><li>Built <small>one AI artist per winner</small></li>
+      <li>20 ideas</li><li>Review</li><li>Swiss rounds <small>Elo</small></li><li>Leaders breed</li>
+      <li>More rounds</li><li>Finals <small>debate</small></li><li>Top 3 built</li>
     </ol>
   </section>
 
   <div class="wrap">
-    <div class="tabs" role="tablist" aria-label="Iterations" id="tabs"></div>
+    <div class="tabs" role="tablist" aria-label="Tournaments" id="tabs"></div>
     <section id="panel" role="tabpanel" tabindex="-1"></section>
   </div>
 </main>
 
-<script>window.ARENA = {"configs": [{"config": "vanilla", "label": "Vanilla", "iteration": 1, "summary": "An open brief: any subject, any technique.", "available": true}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "summary": "Pieces built on a philosophical idea, real mathematical structure and a natural phenomenon.", "available": true}], "gallery": [{"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 1, "id": "p26", "title": "One Day, Burned Seven Times", "proposal_title": "One Day, Burned Seven Times", "statement": "Nothing in this picture was photographed or drawn. It is a sun-print computed minute by minute for a day that never happened: 21 June at latitude 51.5\u00b0 north, from half past four in the morning to half past seven at night, with eight glass marbles resting on a sheet of cyanotype paper.\n\nWherever a marble's shadow lingered the paper stayed pale, so each one left a ghost that opens towards the north. Seven of the marbles were clear, and each worked as a burning glass, gathering the sun into a point that crept across the paper as the day turned. Where that point was hot enough the paper toasted, then charred, and in the sharpest hours it burned through.\n\nA sphere resting on paper focuses light the same way at any size, so the seven burns are one curve at seven scales: the path a sundial's shadow tip takes in midsummer. Every one of them breaks in the same three places, because three clouds crossed the sun, two before noon and one after. The milk-glass marble in the middle burned nothing. The marble at the upper left was moved at 13:35, and its afternoon burn steps sideways onto a second, fainter ghost.\n\nA single ball lens was traced once for every minute of the day, and its shadow and its focus were left to pile up as exposure and heat. Read backwards, the sheet gives up one day of weather and one interruption.", "has_statement": true, "image": "media/vanilla/p26/art.webp", "elo": 1304.238176623306, "record": "7\u20130\u20131", "lineage": "Bred from \u201cEvent 4471\u201d (combine, with \u201cCyanotype: Marbles, Thread and Key\u201d)", "summary": "A unit ball lens (n = 1.52) is ray-traced at every minute of a midsummer day, and its shadow and focus maps are rescaled onto eight marbles, so seven burned sundial arches at seven scales share three cloud gaps, a milk-glass marble burns nothing and one marble jumps at 13:35. To answer the judge's worries I enlarged the six smaller marbles by 20% so the matched gaps read on every arch, took the burn threshold from the traced table at 31\u00b0 so the strokes stay slender, and rendered the char on a log-dose scale with fibre-ragged edges and burn-through only along the hottest focus line. The paper, coating, dry-brush edges and granulation are all written out in code, with no borrowed recipe.", "iterations": 8, "render_seconds": 9.3}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 2, "id": "p15", "title": "Cyanotype: Marbles, Thread and Key", "proposal_title": "Cyanotype: Marbles, Thread and Key", "statement": "Lay a glass marble on cyanotype paper in the sun and ask what its shadow looks like. You expect a white disc. The paper records a white disc with a burnt heart. The marble is a lens: it gathers the light that should have fallen across its shadow and pours it into one place, where the iron salts are exposed dozens of times over until they darken and bronze. A transparent thing does not cast a shadow so much as move the light it stands in.\n\nThe milk-glass marble at the bottom of the group is the control. It is almost as large as the biggest clear one and leaves only an ordinary white shadow. The comparison between the two makes the whole argument, without a caption.\n\nNone of this is painted on as an effect. A calibration pass chose the sun's elevation so that each marble's circle of least confusion falls on the paper. About three and a half million rays are traced through the six clear spheres, refracted in and out, weighted for reflection losses and deposited where they land. The same small sun disc softens everything else, so you can read height from the print. The thread is sharp where it lies flat and slides away into a soft band where it arches. The key's bit touches the paper and stays crisp, while its bow drifts and blurs where it rests on the tangled end of the thread.\n\nThe blue is Prussian blue. The white is paper the light never reached.", "has_statement": true, "image": "media/vanilla/p15/art.webp", "elo": 1300.362388684756, "record": "9\u20132\u20131", "lineage": "Proposed in the first brainstorm", "summary": "A ray-traced cyanotype photogram: six clear marbles act as ball lenses and burn bronzed, over-exposed cores into their own pale shadows, while a milk-glass control leaves a plain one. A thread lifts into soft displaced arches and ends in a tangle under a key, all on brushed Prussian blue over cold-press paper. To answer the judge, the marbles are 25% larger and set higher, so the largest core is about 40 px across and the clear-versus-milk contrast still reads at 256 px. The thread now crosses the formerly empty upper left and joins all three groups. The key geometry is fixed (bow at u=232, 278 px overall) and given thickness, and one sun disc softens every object according to its height.", "iterations": 18, "render_seconds": 23.2}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 3, "id": "p17", "title": "Miura-ori, Half-Folded, Under a Window", "proposal_title": "Miura-ori, Half-Folded, Under a Window", "statement": "One square of paper, one crease pattern, and every stage of folding at once. Along the top and left margins the Miura-ori is only remembered: faint scored lines, and a pencil tick wherever a crease meets the edge. Toward the far corner the same pattern closes to 63 degrees, and the sheet draws itself in, as real Miura-ori does. Every vertex is placed by the fold kinematics at its own angle, so the paper shrinks in plan exactly where it folds.\n\nThen the window. A transom is horizontal, so the sheet of sunlight it cuts is tilted, and its shadow slides toward the sun wherever the paper rises. On the flat margin it is ruler-straight. Across the folds it breaks into a zigzag whose teeth grow from a few pixels to about thirty as the folding deepens: a light-section scanner reading the relief. The mullion is vertical. Its sheet of light contains the line of sight, so seen from above its shadow cannot bend, and it crosses the deepest folds as straight as it crosses the flat paper. One shadow measures the sheet and the other does not, and the difference between the two is the measurement.\n\nEverything is computed per pixel in one frame: a height field of creased paper, a low sun with a real disc, violet skylight, light bounced between facing facets, the cast shadow of the folded corner on the walnut, and a table grown from rings and pores. Apart from the pencil and a faint tint along the creases, nothing is painted.", "has_statement": true, "image": "media/vanilla/p17/art.webp", "elo": 1272.464945810707, "record": "7\u20132\u20133", "lineage": "Proposed in the first brainstorm", "summary": "A pre-creased square of cream paper on walnut, flat on its top and left margins and folded to 63 degrees at the far corner, rendered per pixel at 2x. To answer 'only a corrugation, fudged contraction', every vertex is placed with true Miura-ori (Schenk-Guest) cell kinematics, so the corner contracts physically. To answer 'CG still life', I added crease micro-relief with correct mountain and valley assignment, hand-folding error, paper cockle and lifted corners, contact-hardening sun shadows, interreflection between facing facets, and a fuller walnut model. The window is physically a wall window: the oblique transom's shadow zigzags by up to about 30 px over the folds, while the vertical mullion's shadow stays straight.", "iterations": 11, "render_seconds": 17.8}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 1, "id": "p11", "title": "Only You Wear the Halo", "proposal_title": "Only You Wear the Halo", "statement": "You stand on a ridge with the low sun at your back, and the fog below has taken your shadow. Small coloured rings hang around its head: the glory. Far out runs a pale white ring, the fogbow. Both are centred on the one point that lies exactly opposite the sun from your eye, which is the shadow of your eye.\n\nYour companion stands on the rock to the left, waving at their own spectre. You can see their shadow too, a pale ghost leaning in towards yours, but it has no rings. Their glory is centred on their eye, and it is not in this picture. They cannot see yours either. Even the darkness depends on where you stand. You look straight down the length of your own shadow, so it is the darkest thing in the fog. Theirs you see only from the side, and it is thin. From where they stand, it is the other way round.\n\nNothing here is painted on. The rings come from an exact Mie calculation for water droplets about four and a half microns across, summed over 320 sizes and 32 wavelengths of a 4600 K sun. The shadows are volumes cast along the sunlight, and they lose their dark cores exactly where the sun's own disc says they must. The ridge you both stand on throws its shadow into the fog as well, and your giant stands on it.\n\nThe halo is exact, physical and computable, and yet it belongs to exactly one point of view.", "has_statement": true, "image": "media/philosophy-maths-nature/p11/art.webp", "elo": 1313.8339874386775, "record": "10\u20132", "lineage": "Proposed in the first brainstorm", "summary": "An exact polydisperse Mie table (water, a = 4.5 um, v = 0.02, 320 radii x 32 wavelengths, solar disc, 4600 K) lights a ray-marched fog bank, giving a four-ring glory and a 36 degree fogbow. Bodies, ridge and promontory cast volumetric shadows along the sunlight, with the penumbra of the limb-darkened solar disc. Answering the critiques: droplet size was the stated knob, and 4.5 um gives a glory about 260 px across with a fogbow 1.8 times as bright as its surroundings. I measured that the companion's column was invisible at the proposal's 5 m offset, so they stand 2.4 m from the sun line and their shadow reads as an honest, unpainted ghost. The companion is a sphere-traced figure with cloth, sheen and occlusion, not Pillow capsules.", "iterations": 30, "render_seconds": 37.0}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 2, "id": "p24", "title": "Double Exposure: The Future of a Mote", "proposal_title": "Double Exposure: The Future of a Mote", "statement": "A lamp shines down through glass whose thickness wanders at random. The light gathers into branching filaments. This is branched flow, the same effect seen in electrons crossing a semiconductor, in laser light in soap films and in tsunamis over the seabed. Down the page is time.\n\nThe picture is two exposures on one plate, one printed amber and one azure. Both use the same lamp and the same glass, except that in one a single mote, the vermilion speck, has been added near the lamp. Every ray that never touches the mote is identical in both worlds to the last bit, so it prints white. Colour can appear only inside the mote's future.\n\nWhen I built it, I found what one judge had suspected. A smooth beam barely notices the mote. Twin rays fly apart exponentially, but each one slides along the same folded sheet of light, so the branches stay where the glass puts them. The pattern stays predictable even where no single path is. So the lamp here also throws a comb of hair-fine pencils, light that keeps its own identity. Those threads run white for hundreds of pixels, then fringe, double and finally part into two different tangles.\n\nThe idea that came out is, I think, more honest than the one I started with. Chaos does not scramble the shape of the world. It scrambles which light goes where. Laplace's demon could still draw every branch. It could not tell you which thread you are following.", "has_statement": true, "image": "media/philosophy-maths-nature/p24/art.webp", "elo": 1280.3146883636682, "record": "5\u20130\u20133", "lineage": "Bred from \u201cThe Cone of Ignorance (Misregistration)\u201d (diverge)", "summary": "A paraxial ray-optics simulation of branched flow (symplectic Euler, Lyapunov length measured at 161 rows and set through the eps^(2/3) law) run as an exact twin experiment. Rays that never enter the mote's disc are asserted bit-identical in both worlds, the mote's strength is calibrated in float64 from the linear twin separation, and the two worlds are exposed amber and azure so that agreement prints white. Testing the judge's objection showed it was right: in a smooth beam the twins slide along the same caustic network and the colour almost vanishes. The lamp therefore also emits a comb of 400 fine pencils, whose threads visibly fringe, double and part (median twin separation 1.1 px at row 550, 3 px at 700, 12 px at 850 and 30 px at the bottom; 48% of lit pixels in the plume band are coloured, and thumbnail chroma is 0.088).", "iterations": 19, "render_seconds": 33.8}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 3, "id": "p16", "title": "Castles in the Air", "proposal_title": "Castles in the Air", "statement": "Nothing in this picture is drawn as a mirage. There is a ridge of layered rock with a lighthouse at its end, 22 km away, and a small coaster 34 km away, below the horizon. Between them and an eye 6 m above a 2 \u00b0C sea lies a layer of air nine kelvin warmer, forty metres up. Every pixel is a ray traced through that air over the curved earth, and the image is whatever the rays bring back.\n\nWhat they bring back is a castle. Where the map from viewing angle to height folds back on itself, one stratum becomes three: upright, upside down, upright. Follow the pale chalk bed and its dark shale cap. Low on the wall the cap sits above the chalk, higher up it sits below, and at the top it is above again. The lamp is three beads in one vertical line. Where a notch in the ridge dips below the lower fold, the two upper copies shrink to a point and vanish together, and that column is seen only once. Folds make images in pairs, so a height is seen an odd number of times; in a few columns it is five.\n\nThe ship cannot be seen at all, except upside down, hanging from a mirage of the sea.\n\nNone of this is false. The towers are an exact account of the air's temperature, not of the island. Perception here is a mapping, not a copy: the thing itself never appears, and yet its appearance obeys a law you can check by counting.", "has_statement": true, "image": "media/philosophy-maths-nature/p16/art.webp", "elo": 1264.536221358355, "record": "8\u20134", "lineage": "Proposed in the first brainstorm", "summary": "A ray-traced Fata Morgana: 192 azimuth bins by 2048 rows of leapfrog rays through a sigmoid inversion over a curved earth, auto-framed by a pilot trace that bisects \u0394T (it settles at 9.05 K) until the lower fold sits at 24 m, then composited by range with Jacobian band-limited strata and a footprint-filtered, self-occluding wave field for the sea. To answer the judge, the frame is 1:1 in angle (no anamorphic stretch), the island's crest is built around the two computed fold heights so towers, pinching spires and once-seen columns are guaranteed rather than hoped for, and the lamp sits between the folds so all three beads show. The ship is placed beyond the horizon, where the physics really does invert it, and sea/no-sea edges use a signed clearance so nothing is smeared or staircased by the bin interpolation.", "iterations": 28, "render_seconds": 25}]};</script>
+<dialog class="code-dlg" id="code-dlg" aria-labelledby="cd-title">
+  <div class="cd-head">
+    <div class="cd-name"><b id="cd-title">art.py</b><span id="cd-file">art.py · Python · numpy · Pillow</span></div>
+    <div class="cd-tools">
+      <button class="btn primary" id="cd-run" type="button">▶ Run in your browser</button>
+      <a class="btn" id="cd-dl" download="art.py">Download</a>
+      <button class="btn icon" id="cd-close" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="cd-body" id="cd-body">
+    <div class="cd-editor" id="cd-editor"></div>
+    <aside class="cd-out" id="cd-out" hidden>
+      <p class="cd-status" id="cd-status"></p>
+      <img id="cd-img" alt="" hidden>
+    </aside>
+  </div>
+  <p class="cd-foot">You can edit the code. Nothing runs on our server: “Run” calls <code>render(1024, 1024, seed=1)</code>
+    inside your browser with Pyodide (Python compiled to WebAssembly). The first run downloads about 15 MB, and the
+    heaviest pieces take a few minutes.</p>
+</dialog>
+
+<script>window.ARENA = {"configs": [{"config": "contemporary", "label": "Philosophy \u00b7 mathematics \u00b7 nature \u00b7 now", "iteration": 3, "summary": "Critiquing along a live question of our time, through philosophy, maths and nature.", "available": false}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "summary": "Critiquing along philosophical, mathematical and natural lines.", "available": true, "top": [{"id": "p11", "rank": 1, "title": "Only You Wear the Halo", "thumb": "media/arena-philosophy-maths-nature-p11.webp"}, {"id": "p24", "rank": 2, "title": "Double Exposure: The Future of a Mote", "thumb": "media/arena-philosophy-maths-nature-p24.webp"}, {"id": "p16", "rank": 3, "title": "Castles in the Air", "thumb": "media/arena-philosophy-maths-nature-p16.webp"}]}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "summary": "Vanilla baseline: an open brief, judged on impact, originality and craft.", "available": true, "top": [{"id": "p26", "rank": 1, "title": "One Day, Burned Seven Times", "thumb": "media/arena-vanilla-p26.webp"}, {"id": "p15", "rank": 2, "title": "Cyanotype: Marbles, Thread and Key", "thumb": "media/arena-vanilla-p15.webp"}, {"id": "p17", "rank": 3, "title": "Miura-ori, Half-Folded, Under a Window", "thumb": "media/arena-vanilla-p17.webp"}]}], "gallery": [{"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 1, "id": "p11", "title": "Only You Wear the Halo", "proposal_title": "Only You Wear the Halo", "about": "On a misty ridge with the sun behind you, your shadow falls on the fog and a ring of rainbow light circles its head. Your friend beside you sees a halo only around their own shadow, never around yours. The piece is about how every point of view is private: two people share the same mountain, fog and sun, yet each sees themselves at the centre. Nothing is painted; the rings come from the real physics of light in water droplets.", "about_by": "curator", "topic": "", "statement": "You stand on a ridge with the low sun at your back, and the fog below has taken your shadow. Small coloured rings hang around its head: the glory. Far out runs a pale white ring, the fogbow. Both are centred on the one point that lies exactly opposite the sun from your eye, which is the shadow of your eye.\n\nYour companion stands on the rock to the left, waving at their own spectre. You can see their shadow too, a pale ghost leaning in towards yours, but it has no rings. Their glory is centred on their eye, and it is not in this picture. They cannot see yours either. Even the darkness depends on where you stand. You look straight down the length of your own shadow, so it is the darkest thing in the fog. Theirs you see only from the side, and it is thin. From where they stand, it is the other way round.\n\nNothing here is painted on. The rings come from an exact Mie calculation for water droplets about four and a half microns across, summed over 320 sizes and 32 wavelengths of a 4600 K sun. The shadows are volumes cast along the sunlight, and they lose their dark cores exactly where the sun's own disc says they must. The ridge you both stand on throws its shadow into the fog as well, and your giant stands on it.\n\nThe halo is exact, physical and computable, and yet it belongs to exactly one point of view.", "summary": "An exact polydisperse Mie table (water, a = 4.5 um, v = 0.02, 320 radii x 32 wavelengths, solar disc, 4600 K) lights a ray-marched fog bank, giving a four-ring glory and a 36 degree fogbow. Bodies, ridge and promontory cast volumetric shadows along the sunlight, with the penumbra of the limb-darkened solar disc. Answering the critiques: droplet size was the stated knob, and 4.5 um gives a glory about 260 px across with a fogbow 1.8 times as bright as its surroundings. I measured that the companion's column was invisible at the proposal's 5 m offset, so they stand 2.4 m from the sun line and their shadow reads as an honest, unpainted ghost. The companion is a sphere-traced figure with cloth, sheen and occlusion, not Pillow capsules.", "concept": "From a rock ridge with the low sun behind, you look out over a valley of fog. Two shadows fall into it. Yours has a raised, waving arm and a head ringed by small pastel rings, the glory, and a pale white fogbow forms a great circle around everything. A companion stands on a rock spur to the left. Their shadow runs across the rock, jumps the gap and slants toward the centre of your rings, fading out just before it reaches them. Both rings are centred on your shadow's head and on nobody else's. The companion sees their own pair, which you cannot see. Every shadow points to the centre of your world, and from where they stand, every shadow points to theirs.", "technique": "1) Mie table. Water m=1.333. A gamma size distribution n(r) \u221d r^((1-3v)/v)\u00b7exp(-r/(a\u00b7v)) with effective radius a=6 \u00b5m and v=0.03, sampled at 48 radii from 2 to 10 \u00b5m and weighted by n(r)\u0394r. 16 wavelengths from 400 to 700 nm give x up to 157 and n_max = x+4x^{1/3}+2 \u2264 180. Angular functions \u03c0_n and \u03c4_n are recurred once for 1200 angles from 124\u00b0 to 180\u00b0. The coefficients a_n and b_n for all 768 (r,\u03bb) combinations are vectorised: downward recurrence for D_n(mx), upward recurrence for \u03c8_n and \u03be_n, and terms above each combination's n_max masked to zero. S1 and S2 are then two complex matrix products (768\u00d7180)\u00b7(180\u00d71200). I(\u03b8,\u03bb) = \u03a3_r w_r(|S1|\u00b2+|S2|\u00b2), convolved with the 0.53\u00b0 solar disc and multiplied by a 4500 K Planck spectrum for the low sun. Wyman-Sloan-Shirley colour-matching functions convert it to XYZ, then linear sRGB P_rgb(\u03b8), normalised so the mean luminance over 155-165\u00b0 is 1. Runtime is about 3 s.\n2) Scene in metres. The eye is at the origin. Antisolar direction a=(0,-sin5\u00b0,cos5\u00b0), with gnomonic projection, focal length 512 px. The ground plane is y=-1.6 for z < z_edge(x) = 2.2 + 0.9\u00b7max(0,-x) + 0.4\u00b7fbm1(x), so the spur reaches z\u22486.9 at x=-5.2. Fog (\u03c3=0.125 m\u207b\u00b9) fills z > z_edge+2.5+1.2\u00b7fbm2 and y < h_top = 7 + 6\u00b7B. B is billow noise: \u03a3_{o=0..4} 0.5^o\u00b7|n_o|, normalised, with n_o the octaves of FFT 1/f\u00b2 Gaussian noise on a 512\u00b2 grid spanning 200 m, seed 11.\n3) Shadows as volumes. All shadows are cast along a, so a point p is in shadow when its projection (p\u00b7e1, p\u00b7e2) onto the plane \u22a5a (e1=(1,0,0), e2=(0,cos5\u00b0,sin5\u00b0)) falls inside the combined body mask. The mask is a grid at 1.5 cm cells covering u\u2208[-7,1.5] m and v\u2208[-2.4,0.8] m. Each body is a union of capsules and ellipses: head r=0.11, shoulders 0.46 wide, legs, and the viewer's right arm raised so the hand sits at (0.35,0.45). The companion's 3D outline, placed at (-5.2,-1.6,6.2), is projected into the plane with the same formula. The penumbra is real: the mask is FFT-convolved with discs of radius t\u00b7tan(0.266\u00b0) for t \u2208 {0,3,6,10,15,22,32,46,65} m to make a 9-level stack, and each sample interpolates between levels by its distance t. Head shadows therefore lose their umbra after about 21 m, so the spectre fades toward its head and the glory shows through.\n4) Volume render on a 512\u00b2 grid. Per pixel, find the fog entry t0, and the top exit t1 from four fixed-point iterations on h_top. Take K=40 samples by inverting the exponential: t_k = t0 - ln(1-u_k(1-e^{-\u03c3(t1-t0)}))/\u03c3, with u_k=(k+\u03be)/K and \u03be a per-pixel hashed offset to break banding. Each sample carries equal weight W=(1-e^{-\u03c3(t1-t0)})/K, which is exact for homogeneous fog. Radiance = 0.55\u00b7P_rgb(180\u00b0-\u03b1)\u00b7W\u00b7\u03a3_k lit_k + (1-T)\u00b7c_ms + T\u00b7sky(elevation), with T=e^{-\u03c3(t1-t0)}. The multiple-scatter colour c_ms = 0.25\u00b7sun + 0.22\u00b7skyAmbient, with sun=(1,0.72,0.48) and skyAmbient=(0.45,0.55,0.95). Removing direct sun is what turns the shadows lavender; no colour is painted in. The fogbow and the glory both come from the one P(\u03b8) table. The work is about 10M samples in row chunks, roughly 5 s. Upscale bicubically to 1024.\n5) Ground and figures at 1024\u00b2, 2\u00d72 supersampled. A ray-plane hit gives coverage alpha, so the lip is antialiased. Rock albedo is (72,52,40)\u00b7(1+0.25\u00b7fbm). Bump normals come from 4 cm noise at 10-30 cm scale, lit by a Lambert term from the 5\u00b0 sun plus skyAmbient\u00b70.25. The same mask test, at stack levels 0-1, gives crisp shadows on the rock. The companion's capsules are projected per vertex and drawn with Pillow at 4\u00d7: slate (60,70,95)\u00b7sun, with a 2 px soft contact shadow.\n6) Display. Tone-map luminance only, with the ACES fit f(x)=x(2.51x+0.03)/(x(2.43x+0.59)+0.14) at exposure 1.6. Scale RGB by f(Y)/Y so the ring hues survive, apply saturation 1.15 about luminance, soft-clip, and apply the sRGB gamma. The total runtime is about 15 s.", "image": "media/philosophy-maths-nature/p11/art.webp", "code": "media/philosophy-maths-nature/p11/art.py", "elo": 1313.8339874386775, "record": "10\u20132", "lineage": "Proposed in the first brainstorm", "iterations": 30, "render_seconds": 37.0}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 2, "id": "p24", "title": "Double Exposure: The Future of a Mote", "proposal_title": "Double Exposure: The Future of a Mote", "about": "Two versions of the same moment, printed on top of each other, one in amber and one in blue. Light from a lamp branches as it falls through rippled glass. The only difference between the two worlds is a single speck of dust: the small red dot just below the lamp. Where the worlds agree the light stays white; colour appears only downstream of the speck, slowly fraying apart. The piece is about chaos and consequence: how one tiny difference spreads into everything after it, while the rest of the world carries on unchanged.", "about_by": "curator", "topic": "", "statement": "A lamp shines down through glass whose thickness wanders at random. The light gathers into branching filaments. This is branched flow, the same effect seen in electrons crossing a semiconductor, in laser light in soap films and in tsunamis over the seabed. Down the page is time.\n\nThe picture is two exposures on one plate, one printed amber and one azure. Both use the same lamp and the same glass, except that in one a single mote, the vermilion speck, has been added near the lamp. Every ray that never touches the mote is identical in both worlds to the last bit, so it prints white. Colour can appear only inside the mote's future.\n\nWhen I built it, I found what one judge had suspected. A smooth beam barely notices the mote. Twin rays fly apart exponentially, but each one slides along the same folded sheet of light, so the branches stay where the glass puts them. The pattern stays predictable even where no single path is. So the lamp here also throws a comb of hair-fine pencils, light that keeps its own identity. Those threads run white for hundreds of pixels, then fringe, double and finally part into two different tangles.\n\nThe idea that came out is, I think, more honest than the one I started with. Chaos does not scramble the shape of the world. It scrambles which light goes where. Laplace's demon could still draw every branch. It could not tell you which thread you are following.", "summary": "A paraxial ray-optics simulation of branched flow (symplectic Euler, Lyapunov length measured at 161 rows and set through the eps^(2/3) law) run as an exact twin experiment. Rays that never enter the mote's disc are asserted bit-identical in both worlds, the mote's strength is calibrated in float64 from the linear twin separation, and the two worlds are exposed amber and azure so that agreement prints white. Testing the judge's objection showed it was right: in a smooth beam the twins slide along the same caustic network and the colour almost vanishes. The lamp therefore also emits a comb of 400 fine pencils, whose threads visibly fringe, double and part (median twin separation 1.1 px at row 550, 3 px at 700, 12 px at 850 and 30 px at the bottom; 48% of lit pixels in the plume band are coloured, and thumbnail chroma is 0.088).", "concept": "At first you see a white star at the top of a black field. A fan of light falls from it and breaks into branching filaments, like lightning or an upside-down river delta, until it fills the frame. Then you notice one sector on the left of the fan, just below a tiny vermilion speck. Far down, its filaments fringe, then double, then come apart into two separate tangles, one amber and one azure. The picture is two photographs on one plate: the same beam through the same rippled medium, except that in one of them a single mote has been added near the lamp. Distance down the page acts as time. Ignorance gets a future cone made of the same light we would use to see by. Outside it, the two worlds match to the last bit and show as white. Inside it, they look the same for hundreds of pixels while already being different, and then they part.", "technique": "Physics: paraxial ray optics in a weakly random refractive medium. For each ray, x' = p and p' = \u2212\u2202x V(x, z). Row z (in px) acts as time. Integrate with symplectic Euler at dz = 1 row: p += F(x), then x += p.\n\n(1) Medium. Take seeded white noise on 1024\u00d71024 and FFT-filter it with amplitude exp(\u2212|k|\u00b2\u2113\u00b2/8), which gives correlation exp(\u2212r\u00b2/\u2113\u00b2), with \u2113 = 28 px. Normalise to RMS 1. Compute Fx = \u2212\u2202xV and Vxx spectrally (float32, 4 MB each), then scale by \u03b5. The mote is a bump V_b = a(1 \u2212 r\u00b2/R\u00b2)\u00b2 for r < R, with R = 10, centred at (482, 140). Its force is F_b = 4a(x \u2212 482)(1 \u2212 r\u00b2/R\u00b2)/R\u00b2 inside the disc. It is applied through np.where(r < R, F_b, 0), so the force is exactly zero outside the disc.\n\n(2) Pilot 1, the Lyapunov length. Launch 4,000 rays and integrate the tangent equation \u03b4p' = \u2212\u03b5\u00b7Vxx\u00b7\u03b4x, renormalising every 50 rows. \u03bb is the mean log-stretch per row over rows 150\u20131000. Weak-disorder scaling is \u03bb \u221d \u03b5^{2/3}, so update \u03b5 \u2190 \u03b5\u00b7(\u03bb_t/\u03bb)^{3/2} with target L_\u03bb = 150 px, starting from \u03b5\u2080 = 0.05, for two iterations. Acceptance: \u03bb within 10% of target, and the 95th percentile of |p| at the bottom is below 1.0. If that fails, retarget to L_\u03bb = 180. If it still fails, bisect \u03b5 (6 steps) to the largest value with p95 < 1.0, accept the measured L_\u03bb, and continue. The pipeline never stalls, and everything downstream is expressed in units of the measured L_\u03bb.\n\n(3) Rays. Use N = 600k rays in float32, all starting at (512, 40) with p evenly spaced in [\u22120.42, 0.42]. Per row: ix = floor(x), f = x \u2212 ix, F = linear interpolation of that Fx row, p += F, x += p. Rays leaving [0, 1022] get weight 0. Deposit with two np.bincount calls, weights (1 \u2212 f)\u00b7w and f\u00b7w, into the row's line. That is about 15 vector passes per row, roughly 10\u201312 ms per row.\n\n(4) Exact twin, with S\u2032 chosen by trajectory. Integrate all rays once to row 129. Copy the state. For rows 130\u2013150 (21 rows, cheap), integrate all rays in both worlds, depositing each world separately. World B adds the masked bump force, with identical float32 operations otherwise. At row 151, define S\u2032 as the rays whose (x, p) differ bitwise between A and B. This set is exactly the rays that ever felt the bump, whatever their drift (about 0.3 px per row there), so no margin guesswork is needed. Every other ray is provably identical in both worlds, and the code asserts this. Those rays continue once, depositing into the common image D_C. S\u2032 (about 24% of rays) continues twice, into D_SA and D_SB. Then I_A = D_C + D_SA and I_B = D_C + D_SB, which are bit-identical outside the mote's causal future.\n\n(5) Pilot 2, the mote's strength. Define r* = 1023 \u2212 4\u00b7L_\u03bb (423 for L_\u03bb = 150). Run S\u2032 only, from the shared row-130 state, to r* with a\u2080 = 1e-6. Take the median |x_B \u2212 x_A| over S\u2032 and set a = a\u2080\u00b70.6/median, so the separation is 0.6 px at r*. Check linearity with a/2, which must give a ratio of 0.45\u20130.55. If not, halve a\u2080 and repeat. The e-folding then gives about 1.4 px at row 550, about 4 px at 700, about 9 px at 850 and about 33 px at the bottom (saturating as the tangles decorrelate). That matches the timeline in the visual.\n\n(6) Framing test, on lit pixels. In rows 800\u20131023, take the column band spanned by world-A S\u2032 rays (5th\u201395th percentile of x per row). Among pixels there with display luminance above 0.15, require at least 40% to have chroma (max \u2212 min channel) above 0.08. As a global check, among all lit pixels in rows 650\u20131023, require 8\u201350% coloured. First fix: raise the pilot-2 target to 1.0 px, then 1.6 px. Only then change R to 14. Report what was used.\n\n(7) Image. Remove the 2D geometric dilution: I = counts\u00b70.84\u00b7max(row \u2212 40, 12)/N, so the unperturbed fan has value 1. Blur with a Gaussian of \u03c3 = 0.7. Combine in linear light: lin = I_A\u00b7c_A + I_B\u00b7c_B with c_A + c_B = (1, 1, 1), so agreement is exactly neutral. Add bloom 0.12\u00b7G\u2084(lin) and haze 0.07\u00b7G\u2082\u2084(lin) using FFT blurs, which are linear, so neutrality is kept. Tone with one per-channel curve, out = 1 \u2212 exp(\u2212k\u00b7E^0.55). k is set so that E = 1 (the unperturbed wedge) maps to 0.55, giving k \u2248 0.80. Then caustic peaks at E \u2248 8 reach about 0.92 and E \u2248 20 reach about 0.98, so filaments are near-white without the wedge going dim, and the weak web at E \u2248 0.1 sits around 0.2. Check: if the 99.5th percentile of rows 200\u20131023 exceeds 0.985, lower the exponent to 0.5. Add the ground (0.012, 0.014, 0.022). Add the source glow: Gaussians with \u03c3 = 3 at peak 1 and \u03c3 = 14 at 0.25. Draw the vermilion mote (0.89, 0.26, 0.20) with Pillow at 4\u00d7 and downsample with LANCZOS. Convert to sRGB.\n\nThe total is about 25 s: the main pass is about 12 s, the S\u2032 second pass about 3 s, and pilots and FFTs a few seconds. Memory is under 300 MB.", "image": "media/philosophy-maths-nature/p24/art.webp", "code": "media/philosophy-maths-nature/p24/art.py", "elo": 1280.3146883636682, "record": "5\u20130\u20133", "lineage": "Bred from \u201cThe Cone of Ignorance (Misregistration)\u201d (diverge)", "iterations": 19, "render_seconds": 33.8}, {"config": "philosophy-maths-nature", "label": "Philosophy \u00b7 mathematics \u00b7 nature", "iteration": 2, "rank": 3, "id": "p16", "title": "Castles in the Air", "proposal_title": "Castles in the Air", "about": "Over a cold sea, a layer of warm air bends light so that a distant island rises into a towering castle wall: the mirage sailors called the Fata Morgana. Nothing in the picture is drawn as a mirage. There is only an ordinary island, a lighthouse and a ship hidden below the horizon; the image is whatever light brings back through the air. The piece is about how we never see the world itself, only the path light took to reach us, and how convincingly that path can build castles.", "about_by": "curator", "topic": "", "statement": "Nothing in this picture is drawn as a mirage. There is a ridge of layered rock with a lighthouse at its end, 22 km away, and a small coaster 34 km away, below the horizon. Between them and an eye 6 m above a 2 \u00b0C sea lies a layer of air nine kelvin warmer, forty metres up. Every pixel is a ray traced through that air over the curved earth, and the image is whatever the rays bring back.\n\nWhat they bring back is a castle. Where the map from viewing angle to height folds back on itself, one stratum becomes three: upright, upside down, upright. Follow the pale chalk bed and its dark shale cap. Low on the wall the cap sits above the chalk, higher up it sits below, and at the top it is above again. The lamp is three beads in one vertical line. Where a notch in the ridge dips below the lower fold, the two upper copies shrink to a point and vanish together, and that column is seen only once. Folds make images in pairs, so a height is seen an odd number of times; in a few columns it is five.\n\nThe ship cannot be seen at all, except upside down, hanging from a mirage of the sea.\n\nNone of this is false. The towers are an exact account of the air's temperature, not of the island. Perception here is a mapping, not a copy: the thing itself never appears, and yet its appearance obeys a law you can check by counting.", "summary": "A ray-traced Fata Morgana: 192 azimuth bins by 2048 rows of leapfrog rays through a sigmoid inversion over a curved earth, auto-framed by a pilot trace that bisects \u0394T (it settles at 9.05 K) until the lower fold sits at 24 m, then composited by range with Jacobian band-limited strata and a footprint-filtered, self-occluding wave field for the sea. To answer the judge, the frame is 1:1 in angle (no anamorphic stretch), the island's crest is built around the two computed fold heights so towers, pinching spires and once-seen columns are guaranteed rather than hoped for, and the lamp sits between the folds so all three beads show. The ship is placed beyond the horizon, where the physics really does invert it, and sea/no-sea edges use a signed clearance so nothing is smeared or staircased by the bin interpolation.", "concept": "At first you see a telephoto dawn seascape: a calm pewter sea and an apricot sky, with a dark island on the horizon that has grown into a serrated castle wall, with pale bands of light between its towers. Look longer and you can count. Each dark stratum of the cliff appears three times, and the middle copy is upside down. The lighthouse lamp is three gold beads in a vertical line. Where a tower narrows to a point, two of those copies meet and vanish together. No ghost does this. A 9-kelvin layer of warm air over cold water bends the light, so every false tower is an exact statement about the temperature of the air in between. The piece is about perception as a mapping rather than a copy: one thing becomes many, the island is never seen as it is in itself, and even the illusion obeys a law.", "technique": "Atmosphere. T(z; x, y) = T_s + \u0394T\u00b7\u03c3((z \u2212 H(x, y))/w), with T_s = 275 K (2 \u00b0C water), \u0394T \u2248 9 K and w = 2 m. The inversion height varies slowly in range x and cross-range y: H = 14 + 0.8\u00b7sin(2\u03c0(y/90 m + x/7 km)) + 0.5\u00b7N(x/4 km, y/40 m), where N is seeded bicubic value noise. Refractivity is n \u2212 1 = 7.76e-5\u00b7P/T with P = 1013 hPa (about 2.86e-4). It has an analytic gradient: dn/dz = \u2212(n\u22121)/T\u00b7dT/dz, where dT/dz = \u0394T\u00b7\u03c3\u2032/w. The peak is about \u22121e-6 /m, roughly 6\u00d7 the ducting threshold of 1/R_E.\n\nRay equation. Heights are measured above the curved sea, so d\u00b2z/dx\u00b2 = 1/R_E + (1/n)dn/dz. A straight ray rises as x\u00b2/2R_E, and the refraction term bends it back down. Integrate with leapfrog/velocity-Verlet in 40 m steps from the eye at 6 m out to 40 km (1,000 steps). This is exact for constant curvature and was checked against analytic parabolas. The trace is vectorised over 128 azimuth bins \u00d7 2,048 elevation rays, i.e. 262k rays in float32 at about 15 operations per step, which takes about 5 s. Each bin uses its own H(x, y = x\u00b7\u03b8_bin), precomputed as a 1000\u00d7128 table so the loop only does array arithmetic.\n\nEach ray records:\n- z at 15 km (the ship) and z at 22 km (the island), which fall exactly on steps 375 and 550;\n- the first sea hit (z \u2264 0), giving its distance d_hit and grazing angle \u03b3;\n- its exit slope at 40 km;\n- its haze optical depth, \u03c4 = \u222b \u03b2\u2080\u00b7e^(\u2212z/300 m) dx with \u03b2\u2080 = 1/60 km, accumulated as it goes.\n\nAuto-framing, which fixes the layout. Before the main trace, run a 1D trace at mean H over \u22120.3\u00b0 to +0.3\u00b0. Find the angular extent A of the set of rays that reach 22 km without touching the sea at a height below 45 m, and check that z22(\u03b1) is non-monotonic there (a fold exists). The vertical field is V = A/0.27, placed so this set fills rows 38\u201365%. If V falls outside 0.12\u00b0\u20130.25\u00b0, or there is no fold, bisect \u0394T in [4, 12] K until V \u2248 0.2\u00b0. The horizontal field is 3V, about 0.6\u00b0, or 230 m at 22 km. The frame is therefore anamorphic, with 3\u00d7 vertical exaggeration. This is the standard way mirage diagrams are displayed, and it is stated here plainly. The order, inversion and pairing of the images are unaffected.\n\nScene, in metres. The island is 120 m wide with a cliff top at 22\u201330 m (a smooth profile of the cross-range coordinate). It has strata every 2\u20133 m, a chalk band at 17 m and vertical erosion flutes every about 4 m. The lighthouse is 5 m wide with its lamp at 35\u201336.5 m. From a 6 m eye, the bottom 13.8 m of the island lies below the geometric horizon at 22 km, and the mirage lifts it into view. The ship is a 30 m hull with 6 m freeboard and a 10 m superstructure, at 15 km, where 3.1 m is hidden.\n\nCompositing at 2048\u00b2. Linearly interpolate the per-bin quantities (z15, z22, \u03c4, exit slope, hit indicator, d_hit, \u03b3) across the 2,048 columns. Threshold the hit indicator at 0.5. The ship profile is tested first, then the island profile at each pixel's own column, then sea or sky.\n- Object colour: C\u00b7e^\u2212\u03c4 + haze #E6C9B2\u00b7(1 \u2212 e^\u2212\u03c4).\n- Strata are band-limited. Each stripe of wavelength \u03bb has its amplitude multiplied by exp(\u2212\u00bd(2\u03c0\u00b7\u0394z/\u03bb)\u00b2), where \u0394z = |\u2202z22/\u2202row|. This means the parts compressed near the folds go smooth rather than aliasing.\n- The lamp is an additive gain of 2.5, clipped.\n- Sky colour comes from one ramp S(e) over the exit elevation e, with stops at 0, 0.1, 0.25, 1, 4 and 10\u00b0 (#F6CDA2, #EDCFBA, #CEC4D0, #AEB2C4, #8F97AD, #6F7891). This is steeper near 0\u00b0 than a real sky; that is a deliberate compression.\n- The light stripes are not decoration. They are sky rays trapped in the fold: they pass just over the island, leave nearly horizontal through a long hazy path, and so take the bright apricot horizon colour, squeezed into thin bands.\n\nSea. The surface is 48 sinusoidal wave components with wavelengths 0.5\u201325 m (log-spaced) and directions within \u00b160\u00b0 of a heading 30\u00b0 off the line of sight. Their amplitudes are scaled to a Cox\u2013Munk slope deviation of 5\u00b0 (wind about 1 m/s). Each pixel samples the field at (d_hit, d_hit\u00b7\u03b8). Each component is attenuated by exp(\u2212\u00bd[(k_r\u00b7\u0394d)\u00b2 + (k_c\u00b7\u0394c)\u00b2]) using the pixel's footprint in range, \u0394d = d\u00b7\u0394\u03b1/\u03b3, and cross-range, \u0394c = d\u00b7\u0394\u03b8. Near the bottom (d \u2248 4 km), \u0394d is about 6 m but \u0394c only about 2 cm, so the glints come out as horizontal dashes whose pixel length shrinks with distance, honestly. Facet colour is R_F\u00b7S(\u03b3 + 2s) + (1 \u2212 R_F)\u00b7#3E4358, using Schlick's approximation with n = 1.33. A facet with \u03b3 + 2s < 0 is occluded and gets the body colour. The slope variance the filter removes is put back as an expectation over that variance, using an 8-node Gauss\u2013Hermite quadrature. Far sea therefore becomes the smooth, correctly averaged reflection of the sky instead of noise. Wave synthesis runs on sea pixels only, about 2e8 sine evaluations, roughly 5 s.\n\nOutput. Average 2\u00d72 blocks down to 1024\u00b2, then gamma 1/2.2. The total runtime is about 15 s, with peak memory under 600 MB.", "image": "media/philosophy-maths-nature/p16/art.webp", "code": "media/philosophy-maths-nature/p16/art.py", "elo": 1264.536221358355, "record": "8\u20134", "lineage": "Proposed in the first brainstorm", "iterations": 28, "render_seconds": 25}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 1, "id": "p26", "title": "One Day, Burned Seven Times", "proposal_title": "One Day, Burned Seven Times", "about": "A single summer day, recorded the way paper remembers sunlight. Eight glass marbles rest on light-sensitive paper from dawn to dusk: their shadows leave pale ghosts, and the clear ones act as burning glasses, scorching a trail as the sun moves. The piece is about time made visible. Every burn traces the same path at a different size, broken in the same three places where clouds passed: a sundial nobody read, for a day that never happened.", "about_by": "curator", "topic": "", "statement": "Nothing in this picture was photographed or drawn. It is a sun-print computed minute by minute for a day that never happened: 21 June at latitude 51.5\u00b0 north, from half past four in the morning to half past seven at night, with eight glass marbles resting on a sheet of cyanotype paper.\n\nWherever a marble's shadow lingered the paper stayed pale, so each one left a ghost that opens towards the north. Seven of the marbles were clear, and each worked as a burning glass, gathering the sun into a point that crept across the paper as the day turned. Where that point was hot enough the paper toasted, then charred, and in the sharpest hours it burned through.\n\nA sphere resting on paper focuses light the same way at any size, so the seven burns are one curve at seven scales: the path a sundial's shadow tip takes in midsummer. Every one of them breaks in the same three places, because three clouds crossed the sun, two before noon and one after. The milk-glass marble in the middle burned nothing. The marble at the upper left was moved at 13:35, and its afternoon burn steps sideways onto a second, fainter ghost.\n\nA single ball lens was traced once for every minute of the day, and its shadow and its focus were left to pile up as exposure and heat. Read backwards, the sheet gives up one day of weather and one interruption.", "summary": "A unit ball lens (n = 1.52) is ray-traced at every minute of a midsummer day, and its shadow and focus maps are rescaled onto eight marbles, so seven burned sundial arches at seven scales share three cloud gaps, a milk-glass marble burns nothing and one marble jumps at 13:35. To answer the judge's worries I enlarged the six smaller marbles by 20% so the matched gaps read on every arch, took the burn threshold from the traced table at 31\u00b0 so the strokes stay slender, and rendered the char on a log-dose scale with fibre-ragged edges and burn-through only along the hottest focus line. The paper, coating, dry-brush edges and granulation are all written out in code, with no borrowed recipe.", "concept": "The first thing you see is a Prussian-blue sun-print. Pale, comet-like ghosts of glass marbles sit on it, and over each one a scorched brown-black arch is burned into the paper, the largest about 560 px across. Then you notice that all seven arches have the same shape at seven different scales, and each one is broken at the same points along its curve. Every marble acted as a burning glass and recorded the same sun moving across the same sky on one day: the clouds that passed, the noon, the hours when the focus was sharpest. One opaque milk-glass marble burned nothing. One clear marble's arch jumps sideways partway through the afternoon, and no cloud explains it. Someone moved it. Like a bubble-chamber photograph, the picture can be read backwards to the single cause behind every mark, and here that cause is one day of sun.", "technique": "Sun: latitude 51.5\u00b0, declination +23.44\u00b0 (21 June), solar time 04:30-19:30 in 1-minute steps. Elevation \u03b8 and azimuth A come from the standard hour-angle formulas, and the noon elevation is 61.9\u00b0. Beam irradiance uses Meinel's model, I_b = 0.7^(AM^0.678) with AM = 1/sin\u03b8, normalised to 1 at noon. A cloud table multiplies the beam by 0.15 from 07:50 to 08:35, 09:55 to 10:45 and 15:30 to 16:10, with 90 s cosine ramps at each edge. The sky term is constant. KEY TRICK (scale invariance): a sphere of radius R on paper produces exactly the same pattern in units of R, both its shadow and its concentration. So the optics are computed once for a unit sphere, as maps in (u east, v north) R-units, and resampled for every marble. Unit sphere: centre (0,0,1), n=1.52. TRACER, run for each step with \u03b8\u226512\u00b0 (about 800 steps): a lattice of rays with pitch \u03b4=0.0105 in the plane perpendicular to the sun, given a random offset at every step, keeping a\u00b2+b\u00b2<1 (about 28.5k rays). Ray direction d = \u2212s. Entry point p1 = c + a\u00b7e1 + b\u00b7e2 \u2212 \u221a(1\u2212a\u00b2\u2212b\u00b2)\u00b7d. Rays are refracted with vector Snell, travel the chord t = \u22122\u00b7d1\u00b7(p1\u2212c), are refracted on exit, and are weighted by the product of the two unpolarised Fresnel transmittances. Each ray is then intersected with z=0 and deposited with np.bincount at power w\u00b7\u03b4\u00b2. Two grids are used. The coarse EXPOSURE grid is 0.02 R over u\u2208[\u22126,6], v\u2208[\u22122.5,2.5] (600\u00d7250). For each step the shadow test is vectorised over the cells: a cell is shaded if the distance from c to the sun line through the cell is <1. That gives M_t = (1\u2212shadow) + traced irradiance/sin\u03b8, accumulated with weight w_t = (0.85\u00b7I_b\u00b7cloud)\u00b7sin\u03b8 into P_pre (before 13:35) and P_post (after). Both are divided by \u03a3w_t over the whole day, so open paper gives P_pre+P_post = 1, and the last 0.5 R of the grid is feathered back to the open values. Milk glass uses only the (1\u2212shadow) term, blurred with \u03c3=0.15 R for the penumbra. The fine BURN grid is 0.006 R over u\u2208[\u22122.6,2.6], v\u2208[\u22121.0,0.9] (867\u00d7317), for steps with \u03b8\u226522\u00b0. Irradiance is blurred by 1 cell, H_t = I_b\u00b7cloud\u00b7irr_t, and Q += max(0, H_t \u2212 T)\u00b7\u0394t, kept separately as Q_pre and Q_post. CALIBRATION (the hard part): first run 40 clear-sky steps and tabulate peak H against \u03b8. Set T to the peak H at \u03b8=28\u00b0, so burns span \u03b8\u227328\u00b0 (about 06:45-17:15). Set Q0 = 0.35\u00b7max Q. The table is printed as a check, and the shoulder minimum width should fall near \u03b8\u224846\u00b0, where R/sin\u03b8 meets the least-confusion focus of about 1.4 R. COMPOSE at 2x (2048\u00b2, float32). For each marble with contact (x0,y0), radius R, and window \u00b16R (exposure) or \u00b12.6R (burn): u = (X\u22122x0)/(2R), v = \u2212(Y\u22122y0)/(2R), and the maps are sampled with a numpy bilinear gather. B samples the pre maps at (236,330) and the post maps at (276,388). The other marbles use pre+post. The exposure ratio is the product over marbles (fans only touch at their fringes). E = 0.85\u00b7\u03a0 ratio + 0.15\u00b7(1\u22120.8\u00b7O), where O is each contact disc blurred with \u03c3 = 0.9R (skylight halo). Density D = 1\u2212exp(\u22121.204\u00b7E), so open paper gives 0.70. The rival's LUT maps 0\u2192paper, 0.35\u2192(122,168,206), 0.70\u2192(24,62,128), 1.0\u2192(8,28,70). Char K = 1\u2212exp(\u2212Q/Q0), with Q modulated by \u00b115% fibre noise so edges come out ragged. The ramp runs from 0.15 amber through 0.5 umber to 0.85 black. Where K>0.97 the paper is burned through: those pixels show slate with a 1.5 px amber rim. Coating mask, brush streaks, paper fibres and grain follow the rival's recipe: rectangle (56,52)-(968,972), finger noise of amplitude 18 px, streaks 0.94-1.0. Finish with a 2x LANCZOS downsample. Cost: about 23M rays at roughly 0.4 \u00b5s each (about 9 s), shadow tests about 2 s, resampling and paper about 4 s, for a total of about 15-20 s and under 800 MB in per-step chunks.", "image": "media/vanilla/p26/art.webp", "code": "media/vanilla/p26/art.py", "elo": 1304.238176623306, "record": "7\u20130\u20131", "lineage": "Bred from \u201cEvent 4471\u201d (combine, with \u201cCyanotype: Marbles, Thread and Key\u201d)", "iterations": 8, "render_seconds": 9.3}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 2, "id": "p15", "title": "Cyanotype: Marbles, Thread and Key", "proposal_title": "Cyanotype: Marbles, Thread and Key", "about": "We expect a clear object to cast a pale shadow. This sun-print shows something stranger: a glass marble gathers the light around it and burns a dark heart into the middle of its own shadow. Beside them, a milky marble casts only an ordinary white disc, so the comparison makes the point without words. The piece is about how things we think of as invisible still change where light goes, and how a quiet tabletop experiment can overturn a small assumption.", "about_by": "curator", "topic": "", "statement": "Lay a glass marble on cyanotype paper in the sun and ask what its shadow looks like. You expect a white disc. The paper records a white disc with a burnt heart. The marble is a lens: it gathers the light that should have fallen across its shadow and pours it into one place, where the iron salts are exposed dozens of times over until they darken and bronze. A transparent thing does not cast a shadow so much as move the light it stands in.\n\nThe milk-glass marble at the bottom of the group is the control. It is almost as large as the biggest clear one and leaves only an ordinary white shadow. The comparison between the two makes the whole argument, without a caption.\n\nNone of this is painted on as an effect. A calibration pass chose the sun's elevation so that each marble's circle of least confusion falls on the paper. About three and a half million rays are traced through the six clear spheres, refracted in and out, weighted for reflection losses and deposited where they land. The same small sun disc softens everything else, so you can read height from the print. The thread is sharp where it lies flat and slides away into a soft band where it arches. The key's bit touches the paper and stays crisp, while its bow drifts and blurs where it rests on the tangled end of the thread.\n\nThe blue is Prussian blue. The white is paper the light never reached.", "summary": "A ray-traced cyanotype photogram: six clear marbles act as ball lenses and burn bronzed, over-exposed cores into their own pale shadows, while a milk-glass control leaves a plain one. A thread lifts into soft displaced arches and ends in a tangle under a key, all on brushed Prussian blue over cold-press paper. To answer the judge, the marbles are 25% larger and set higher, so the largest core is about 40 px across and the clear-versus-milk contrast still reads at 256 px. The thread now crosses the formerly empty upper left and joins all three groups. The key geometry is fixed (bow at u=232, 278 px overall) and given thickness, and one sun disc softens every object according to its height.", "concept": "At first you see a sun-print on Prussian-blue paper: the white ghosts of glass marbles, a cotton thread and an old skeleton key. Then you notice that one milky marble left an ordinary soft white shadow, while each clear marble's pale shadow has a bronze-black pinpoint burned into its middle. That spot is darker than the open sky around it, because the glass worked as a lens and printed concentrated sunlight. The piece asks what kind of shadow a transparent thing casts, and it lets the eye make that discovery by comparing one marble with the next.", "technique": "Work at 2x (2048\u00b2, float32) and use a scale of 1 px (1x) = 0.125 mm. Sun: azimuth so that the horizontal component of the rays points toward the image's lower right at 30\u00b0 below +x. Elevation \u03b8 comes from a calibration pre-pass: for a unit sphere with n=1.52, trace 100k rays at each \u03b8 in 42\u00b0\u202656\u00b0 (step 1\u00b0) and choose the \u03b8 that minimises the radius holding 50% of transmitted energy on the plane z=0. The paper lies R/sin\u03b8 from the centre along the ray. The paraxial focus is at nR/(2(n\u22121)) \u2248 1.46R, and spherical aberration pulls the least-confusion disc closer, so this lands near 48\u00b0. At the 68\u00b0 of the earlier draft the paper sat at 1.08R and the spot was a diffuse blur. Exposure E = 0.85\u00b7S_sun + 0.15\u00b7S_sky, normalised so open paper = 1.0.\n\nMarbles: contact point (x,y), radius R in px at 1x. A(250,640) R72, B(352,692) R44 (horizontal gap is 2\u221a(R_A R_B)+2 px, so the two nearly touch), C(170,770) R34, D(318,812) R52 opaque milk glass, E(452,610) R30, F(200,520) R38, G(430,860) R26. Seed 15 adds only \u00b10.5 px jitter. Sphere centres sit at height R. Direct sun: start at S_sun = 1, then set it to 0 inside every geometric shadow ellipse (the analytic projection of each sphere along the sun vector, semi-axes R and R/sin\u03b8, centre offset R\u00b7cot\u03b8). Then add back the light traced through the clear marbles. Rays: one grid at pitch 0.2 px covering the union of the clear marbles' cross-sections in the plane perpendicular to the sun, about 1.1M rays in chunks of 250k. Each ray is tested against all six clear spheres at once (vectorised quadratic, N\u00d76), refracts at the nearest hit with vector Snell, then refracts at the exit. This repeats up to 2 sphere passes, so light leaving A that enters B is handled and nothing is counted twice. Each ray is weighted by the product of unpolarised Fresnel transmittances and lost if it hits D. Its paper intersection is deposited with np.bincount, weight \u03b4\u00b2/(a\u00b7sin\u03b8), so an unobstructed grid would give exactly 1.0. Finish with a 1 px Gaussian. Marble D's ellipse is blurred with \u03c3=0.15\u00b7R (penumbra) and receives no traced light.\n\nThread: a Catmull-Rom spline through (560,150) (700,210) (860,190) (930,330) (840,450) (930,600) (880,760). Width 3 px. Height z(s) in px: 0 except two raised-cosine arches, peak 64 (8 mm) on the 860\u2192930 stretch and peak 40 on 840\u2192930, plus z=24 at the final tangle. The tangle is 6 short random-walk loops drawn within 18 px of (880,760). Key: the shaft axis runs from the bit tip (676,884) to the bow centre (918,782). In key-local coordinates (u along the axis, v across it): bow ring outer radius 46, centred u=232; hole a quatrefoil of four circles r=11 at offset 12; collar rectangle u 176-188, |v|\u226411; shaft u 24-186, |v|\u22647; bit rectangle u 0-36, v 7\u202652, with two ward notches (6 px wide, 18 px deep, cut from v=52 at u=10 and u=24) and a tip knob of r=9 at u=0, v=0. All are Pillow polygons and ellipses, transformed to the image. The bow lies on the tangle, so z rises linearly from 0 at the bit to 24 px at the bow. Opaque objects are rasterised into 6 height bins with linear weights so the bins overlap. Each bin is shifted by z\u00b7cot\u03b8 along the sun azimuth and blurred with \u03c3=0.15z+0.5 (an exaggerated solar disc). Transmission is the product of (1\u2212bin) over the bins.\n\nSkylight: the sky term is 0.15\u00b7(1\u22120.8\u00b7O). O is each object's footprint blurred wide: the marble contact disc of radius R with \u03c3=0.9R, and thread or key masks with \u03c3=0.6z+6. The halo drops exposure by up to 12%, which lowers density from 0.70 to about 0.65.\n\nResponse: D = 1\u2212exp(\u22121.204\u00b7E), so open paper gives D=0.70. A 3-stop sRGB LUT maps D: 0 \u2192 paper (236,233,222), 0.35 \u2192 (122,168,206), 0.70 \u2192 (24,62,128), 1.0 \u2192 (8,28,70). Over-exposure bronzing mixes toward (64,56,44) by 0.55\u00b7smoothstep(3,25,E). The traced cores reach E of about 20-60. Coating mask: the rectangle (60,56)-(968,972), with left and right edges displaced by noise stretched along x (40\u00d73 px, amplitude 18 px, thresholded into fingers) and top and bottom by smooth noise (amplitude 6 px). Brush streaks are 1D noise along y, stretched 200 px in x, scaling density by 0.94-1.0. Paper: fine noise blurred with \u03c3=0.7 (\u00b13 levels) plus 400 short low-alpha fibre strokes. Density inside the coating is modulated by \u00b15% of the fibre field. Downsample with a 2x box filter (LANCZOS). Runtime is about 15-20 s and memory under 600 MB.", "image": "media/vanilla/p15/art.webp", "code": "media/vanilla/p15/art.py", "elo": 1300.362388684756, "record": "9\u20132\u20131", "lineage": "Proposed in the first brainstorm", "iterations": 18, "render_seconds": 23.2}, {"config": "vanilla", "label": "Vanilla", "iteration": 1, "rank": 3, "id": "p17", "title": "Miura-ori, Half-Folded, Under a Window", "proposal_title": "Miura-ori, Half-Folded, Under a Window", "about": "One sheet of paper caught in every stage of folding at once: flat at one edge, tightly creased at the far corner, in the origami pattern engineers use to pack solar panels for space. Sunlight from a window lays two shadows across it. One bends into a zigzag over the folds, the other stays perfectly straight, and the difference between them reveals the paper's shape. The piece is about seeing form through light, and how much a plain sheet can become without being cut.", "about_by": "curator", "topic": "", "statement": "One square of paper, one crease pattern, and every stage of folding at once. Along the top and left margins the Miura-ori is only remembered: faint scored lines, and a pencil tick wherever a crease meets the edge. Toward the far corner the same pattern closes to 63 degrees, and the sheet draws itself in, as real Miura-ori does. Every vertex is placed by the fold kinematics at its own angle, so the paper shrinks in plan exactly where it folds.\n\nThen the window. A transom is horizontal, so the sheet of sunlight it cuts is tilted, and its shadow slides toward the sun wherever the paper rises. On the flat margin it is ruler-straight. Across the folds it breaks into a zigzag whose teeth grow from a few pixels to about thirty as the folding deepens: a light-section scanner reading the relief. The mullion is vertical. Its sheet of light contains the line of sight, so seen from above its shadow cannot bend, and it crosses the deepest folds as straight as it crosses the flat paper. One shadow measures the sheet and the other does not, and the difference between the two is the measurement.\n\nEverything is computed per pixel in one frame: a height field of creased paper, a low sun with a real disc, violet skylight, light bounced between facing facets, the cast shadow of the folded corner on the walnut, and a table grown from rings and pores. Apart from the pencil and a faint tint along the creases, nothing is painted.", "summary": "A pre-creased square of cream paper on walnut, flat on its top and left margins and folded to 63 degrees at the far corner, rendered per pixel at 2x. To answer 'only a corrugation, fudged contraction', every vertex is placed with true Miura-ori (Schenk-Guest) cell kinematics, so the corner contracts physically. To answer 'CG still life', I added crease micro-relief with correct mountain and valley assignment, hand-folding error, paper cockle and lifted corners, contact-hardening sun shadows, interreflection between facing facets, and a fuller walnut model. The window is physically a wall window: the oblique transom's shadow zigzags by up to about 30 px over the folds, while the vertical mullion's shadow stays straight.", "concept": "A sheet of cream paper lies on a dark walnut table in low afternoon light. Its top and left margins are flat and only faintly scored, and toward the lower right the same crease pattern collapses into deep Miura-ori herringbone, pulling that corner of the sheet into a tapered, sawtoothed point. The shadow of a window's cross-shaped frame falls across the sheet. Its arms run straight over the flat paper and break into zigzags where they cross the folds, so the light itself shows the relief, the way a light-section scanner does. The viewer sees one fixed crease geometry at every stage from flat to folded, and finds that the shadow is measuring it.", "technique": "Work directly in the 2048\u00b2 image frame (2x). Every quantity is computed per output pixel, so nothing is resampled and light, shadows and normals all share one frame. (1) Frame: sheet origin O=(264,150), axes e_u=(cos6\u00b0, sin6\u00b0) and e_v=(\u2212sin6\u00b0, cos6\u00b0). Plan coordinates are p=(X\u2212O)\u00b7e_u and q=(X\u2212O)\u00b7e_v. (2) Contraction (plan\u2192sheet, analytic, so no inversion is needed): W=H=1700, \u03ba=1.2, u = p + \u03ba\u00b7clip(q/H,0,1)\u00b2\u00b7p\u00b3/(3W\u00b2), v = q + \u03ba\u00b7clip(p/W,0,1)\u00b2\u00b7q\u00b3/(3H\u00b2). Local plan scale is 1/(1+\u03ba\u00b7g\u00b7h), which is 1.0 on the top and left edges and \u22480.57 at the far corner. The far corner lands at p\u2248q\u22480.80W, about (1474,1644) at 2x. (3) Crease pattern, fixed in sheet units everywhere: L_x=80, L_y=120, zig offset b=28 (0.35\u00b7L_x, a parallelogram angle of about 65\u00b0). w=(u \u2212 b\u00b7tri(v/L_y))/L_x with tri(t)=2|t\u2212floor(t+0.5)|. (4) Fold amount: s=sqrt(clip(u/W)\u00b7clip(v/H)) and A(s)=0.8 + 43\u00b7smoothstep(0.25,0.85,s) (2x px). The 0.8 floor gives the scored flat look. Height is z = m\u00b7(3 + A\u00b7tri(w)): the sheet rests 3 px above the table, which sits at z=0. (5) Mask m: a soft 1-px ramp on the signed distance to u\u2212b\u00b7tri(v/L_y) \u2264 W (a zigzag right edge along a crease), v \u2264 H, u \u2265 0 and v \u2265 0, with distances divided by the local plan scale. (6) Normals: central differences on z, n=(\u2212z_x, \u2212z_y, 1)/|\u00b7|. Light: azimuth from the upper left at exactly 45\u00b0 in image space, elevation e=32\u00b0, L=(\u22120.707cos e, \u22120.707cos e, sin e). Lambert \u03bb=max(0, n\u00b7L). (7) Cast shadows: horizon scan along the exact image diagonal with integer steps (k,k), for k=1..64. Hmax=max_k(z[y\u2212k,x\u2212k] \u2212 k\u00b7\u221a2\u00b7tan e), with zero padding. S_cast=smoothstep(0,2,Hmax\u2212z), then a 3-px separable cumsum box blur for penumbra. (8) Window shadow: project each point down along the light to the table plane, P0=(x,y) + 0.707\u00b7z\u00b7cot(e)\u00b7(1,1). Bar 1 has normal (0.985,\u22120.174) through (1180,1024). Bar 2 has normal (0.139,0.990) through (1024,1120). S_win=max over the bars of 1\u2212smoothstep(22,32,|n\u00b7(P0\u2212c)|). Total S=max(S_cast, 0.85\u00b7S_win). (9) AO: ao=clip(1 \u2212 0.02\u00b7max(box15(z)\u2212z, 0), 0.6, 1). (10) Colour: paper albedo is (0.925,0.894,0.824), sky fill (0.50,0.47,0.60), warm sun (0.80,0.70,0.46). Radiance = albedo\u00b7(sky\u00b7(0.8+0.2n_z) + sun\u00b7\u03bb\u00b7(1\u2212S))\u00b7ao. A soft shoulder above 0.9 (0.9+0.1\u00b7tanh((x\u22120.9)/0.1)) prevents hard clipping. (11) Crease lines, using distances in plan px: d=|frac(w)\u22120.5|\u00b7L_x\u00b7scale for mountains, |w\u2212round(w)|\u00b7L_x\u00b7scale for valleys, and |frac(2v/L_y+0.5)\u22120.5|\u00b7(L_y/2)\u00b7scale for zig-turn creases. Each line uses the profile exp(\u2212(d/1.2)\u00b2). Valleys darken by 5% + 10%\u00b7A/43, mountains lerp toward (255,250,240) by 4% + 12%\u00b7A/43, and zig-turns darken by 3%. (12) Fibre: multiplicative 1\u00b12.5% fine noise (random field blurred by 1 px), plus 3000 Pillow-drawn short segments 6\u201320 px long at 3% alpha. (13) Table: grain = sin(2\u03c0(y'/7 + 3\u00b7N)), where N is a bicubically upscaled 16\u00d716 random grid and y' is rotated 6\u00b0. The table is lit by factor 0.55+0.45\u00b7(1\u2212S), plus a contact shadow: the sheet mask blurred by 16 px, offset (+10,+10), at 40%. (14) Downsample 2048\u21921024 with LANCZOS and add \u00b11 grain. Arrays are float32 at about 16 MB each, so peak memory is under 600 MB. The 64-step scan is about 1 s and the whole render about 8\u201312 s.", "image": "media/vanilla/p17/art.webp", "code": "media/vanilla/p17/art.py", "elo": 1272.464945810707, "record": "7\u20132\u20133", "lineage": "Proposed in the first brainstorm", "iterations": 11, "render_seconds": 17.8}]};</script>
 <script>
 (function () {
   "use strict";
@@ -378,34 +466,48 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   function pad2(n) { return String(n).padStart(2, "0"); }
   function paras(t) { return String(t || "").split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p.trim()) + "</p>"; }).join(""); }
 
-  // ======================= the exhibition =======================
-  var G = IDX.gallery || [];
+  // ======================= the exhibition: one tournament's top three =======================
+  var ALL = IDX.gallery || [], G = [], shown = null;
   var stage = document.getElementById("g-stage"), world = document.getElementById("g-world");
   var floor = document.getElementById("g-floor"), label = document.getElementById("g-label");
   var cur = 0, floorX = 0, frames = [], dims = { S: 300, step: 340 };
-  document.getElementById("g-total").textContent = pad2(G.length);
   var dots = document.getElementById("g-dots");
 
-  G.forEach(function (p, i) {
-    var f = document.createElement("figure");
-    f.className = "g-art"; f.dataset.i = i;
-    f.innerHTML = '<span class="g-frame">' + (p.image ?
-      '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" width="1024" height="1024" decoding="async"' + (i > 2 ? ' loading="lazy"' : "") + ">" :
-      '<span class="g-pending"><span><b>' + esc(p.title) + "</b>being made by its artist…</span></span>") +
-      '</span><figcaption class="g-plaque">' + pad2(p.iteration) + " · NO. " + p.rank + "</figcaption>";
-    f.addEventListener("click", function () { if (+f.dataset.i === cur) zoom(); else go(+f.dataset.i); });
-    world.appendChild(f); frames.push(f);
-    var b = document.createElement("button");
-    b.setAttribute("aria-label", "Go to " + p.title);
-    if (i > 0 && G[i - 1].config !== p.config) b.className = "gap";
-    b.addEventListener("click", function () { go(i); });
-    dots.appendChild(b);
-  });
-
+  function showGallery(config) {
+    if (shown === config) return;
+    shown = config; cur = 0; frames = [];
+    G = ALL.filter(function (g) { return g.config === config; });
+    world.innerHTML = ""; dots.innerHTML = "";
+    document.getElementById("g-total").textContent = pad2(G.length);
+    G.forEach(function (p, i) {
+      var f = document.createElement("figure");
+      f.className = "g-art"; f.dataset.i = i;
+      f.innerHTML = '<span class="g-frame">' + (p.image ?
+        '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" width="1024" height="1024" decoding="async">' :
+        '<span class="g-pending"><span><b>' + esc(p.title) + "</b>being made by its artist…</span></span>") +
+        '</span><figcaption class="g-plaque">NO. ' + p.rank + "</figcaption>";
+      f.addEventListener("click", function () { if (+f.dataset.i === cur) zoom(); else go(+f.dataset.i); });
+      world.appendChild(f); frames.push(f);
+      var b = document.createElement("button");
+      b.setAttribute("aria-label", "Go to " + p.title);
+      b.addEventListener("click", function () { go(i); });
+      dots.appendChild(b);
+    });
+    if (!G.length) {
+      var c = IDX.configs.filter(function (x) { return x.config === config; })[0] || {};
+      world.innerHTML = '<div class="empty" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);width:min(520px,86%)"><b>This tournament is still running.</b>' + esc(c.summary || "") + "</div>";
+    }
+    measure(); layout(); renderLabel();
+  }
   function measure() {
+    // On desktop the title, the tournaments and the room share one screen: the stage takes what is left.
+    if (innerWidth >= 900) {
+      var top = stage.getBoundingClientRect().top + scrollY;
+      stage.style.height = Math.max(340, Math.min(640, innerHeight - top - 4)) + "px";
+    } else stage.style.height = "";
     var w = stage.clientWidth, h = stage.clientHeight;
-    var S = Math.min(h * 0.6, w * (w < 640 ? 0.62 : 0.36), 560);
-    dims = { S: S, step: S * (w < 640 ? 1.12 : 1.22) };
+    var S = Math.min(h * 0.74, w * (w < 640 ? 0.62 : 0.34), 520);
+    dims = { S: S, step: S * (w < 640 ? 1.12 : 1.24) };
   }
   function layout() {
     frames.forEach(function (f, i) {
@@ -418,24 +520,37 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       f.setAttribute("aria-hidden", o === 0 ? "false" : "true");
     });
     Array.prototype.forEach.call(dots.children, function (d, i) { d.classList.toggle("on", i === cur); d.setAttribute("aria-current", i === cur ? "true" : "false"); });
-    document.getElementById("g-count").textContent = pad2(cur + 1);
-    document.getElementById("g-prev").disabled = cur === 0;
-    document.getElementById("g-next").disabled = cur === G.length - 1;
+    document.getElementById("g-count").textContent = pad2(G.length ? cur + 1 : 0);
+    document.getElementById("g-prev").disabled = cur <= 0;
+    document.getElementById("g-next").disabled = cur >= G.length - 1;
   }
   function renderLabel() {
     var p = G[cur]; if (!p) { label.innerHTML = ""; return; }
     var built = p.iterations ? p.iterations + " iterations" + (p.render_seconds ? " · renders in " + Math.round(p.render_seconds) + " s" : "") : "not built yet";
+    var sig = { curator: "Curator’s note, drawn from the artist’s statement", artist: "— the artist", proposal: "— from the winning proposal" }[p.about_by] || "";
+    var tech = (p.statement ? "<h4>The artist’s statement</h4>" + paras(p.statement) : "") +
+      (p.summary ? "<h4>How it was built</h4><p>" + esc(p.summary) + "</p>" : "") +
+      "<h4>The winning proposal</h4><p>" + esc(p.concept) + "</p><p>" + esc(p.technique) + "</p>";
     label.innerHTML =
-      '<div class="g-meta"><span class="chip">Iteration ' + pad2(p.iteration) + " · " + esc(p.label) + '</span><span class="chip medal" style="--medal:' + MEDALS[p.rank - 1] + '">No. ' + p.rank + "</span></div>" +
-      '<div class="g-title"><h2>' + esc(p.title) + "</h2>" + (p.proposal_title && p.proposal_title !== p.title ? '<p class="from">Proposed as “' + esc(p.proposal_title) + "”</p>" : "") +
-      '<div class="g-statement" style="margin-top:18px">' + paras(p.statement) + '<p class="sig">' + (p.has_statement ? "— the artist’s statement" : "— from the winning proposal; the artist’s statement arrives with the piece") + "</p></div></div>" +
-      '<dl class="g-facts"><div><dt>Elo</dt><dd>' + Math.round(p.elo) + "</dd></div><div><dt>Record</dt><dd>" + esc(p.record) + "</dd></div>" +
-      "<div><dt>Built in</dt><dd>" + esc(built) + "</dd></div><div><dt>Lineage</dt><dd><small>" + esc(p.lineage) + "</small></dd></div>" +
-      '<div style="grid-column:1/-1"><dt>Medium</dt><dd><small>Python, numpy, Pillow · computed from nothing · 1024 × 1024 px</small></dd></div></dl>' +
-      '<a class="g-more" href="#' + esc(p.config) + '" data-config="' + esc(p.config) + '" data-id="' + esc(p.id) + '">How it won ↓</a>';
+      '<div class="g-left"><div class="g-meta"><span class="chip">' + pad2(p.iteration) + " · " + esc(p.label) + '</span><span class="chip medal" style="--medal:' + MEDALS[p.rank - 1] + '">No. ' + p.rank + "</span></div>" +
+      "<h2>" + esc(p.title) + "</h2>" + (p.proposal_title && p.proposal_title !== p.title ? '<p class="from">Proposed as “' + esc(p.proposal_title) + "”</p>" : "") +
+      (p.topic ? '<p class="g-topic"><span>Topic</span>' + esc(p.topic) + "</p>" : "") +
+      '<p class="g-about">' + esc(p.about) + '</p><p class="sig">' + sig + "</p></div>" +
+      '<div class="g-right"><div class="g-actions">' +
+      (p.code ? '<button class="btn primary" data-act="code" type="button">&lt;/&gt; View the code</button>' : "") +
+      (p.image ? '<button class="btn" data-act="zoom" type="button">Full size</button>' : "") +
+      '<a class="btn" data-act="how" href="#path-' + esc(p.id) + '">How it won ↓</a></div>' +
+      '<dl class="g-facts"><div><dt>Elo · record</dt><dd>' + Math.round(p.elo) + " · " + esc(p.record) + "</dd></div><div><dt>Built in</dt><dd>" + esc(built) + "</dd></div>" +
+      '<div style="grid-column:1/-1"><dt>Lineage</dt><dd><small>' + esc(p.lineage) + "</small></dd></div></dl>" +
+      '<details class="tech"><summary>Technical notes and the artist’s statement</summary><div>' + tech + "</div></details></div>";
     if (!reduce) { label.classList.remove("fade"); void label.offsetWidth; label.classList.add("fade"); }
-    label.querySelector(".g-more").addEventListener("click", function (e) {
-      e.preventDefault(); select(this.dataset.config, true, "path-" + this.dataset.id);
+    label.querySelectorAll("[data-act]").forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        var act = b.dataset.act;
+        if (act === "code") openCode(p);
+        else if (act === "zoom") zoom();
+        else { e.preventDefault(); select(p.config, true, "path-" + p.id); }
+      });
     });
   }
   function go(i) {
@@ -465,8 +580,9 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   document.getElementById("g-next").addEventListener("click", function () { go(cur + 1); });
   document.addEventListener("keydown", function (e) {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (document.querySelector("dialog[open]")) return;
     var a = document.activeElement;
-    if (a && a.closest && (a.closest("[role=tablist]") || a.closest("tr.row") || /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+    if (a && a.closest && (a.closest("[role=tablist]") || a.closest(".t-list") || /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
     var r = stage.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;   // only while the room is on screen
     if (e.key === "ArrowRight") { e.preventDefault(); go(cur + 1); }
@@ -479,9 +595,136 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     if (sx === null) return; var dx = e.clientX - sx; sx = null;
     if (Math.abs(dx) > 45) go(cur + (dx < 0 ? 1 : -1));
   });
-  if (G.length) { measure(); layout(); renderLabel(); }
-  else { stage.innerHTML = '<div class="empty" style="margin:15vh auto;max-width:520px"><b>The exhibition opens when the tournaments finish.</b>The winning proposals are being built.</div>'; }
   window.addEventListener("resize", function () { measure(); layout(); });
+
+  // ======================= tournaments list (most recent first) =======================
+  var tlist = document.getElementById("t-list");
+  IDX.configs.forEach(function (c) {
+    var li = document.createElement("li");
+    li.className = "t-row"; li.dataset.config = c.config;
+    var thumbs = (c.top || []).map(function (t) {
+      return t.thumb ? '<button type="button" data-rank="' + t.rank + '" aria-label="See No. ' + t.rank + ", " + esc(t.title) + '"><img src="../' + esc(t.thumb) + '" alt="" loading="lazy"></button>'
+                     : '<span class="pend" title="' + esc(t.title) + ': being built">' + t.rank + "</span>";
+    }).join("");
+    if (!c.available) thumbs = '<span class="state">running…</span>';
+    else if ((c.top || []).every(function (t) { return !t.thumb; })) thumbs = '<span class="state">being built…</span>' + thumbs;
+    li.innerHTML = '<button class="t-main" type="button"><span class="t-it">ITERATION ' + pad2(c.iteration) + '</span><span><span class="t-name">' + esc(c.label) +
+      '</span><span class="t-sum">' + esc(c.summary) + '</span></span></button><div class="t-thumbs">' + thumbs + "</div>";
+    li.querySelector(".t-main").addEventListener("click", function () { select(c.config, true); });
+    li.querySelectorAll("[data-rank]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        select(c.config, true); go(+b.dataset.rank - 1);
+        var r = stage.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) stage.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      });
+    });
+    tlist.appendChild(li);
+  });
+
+  // ======================= code viewer (client-side only) =======================
+  var MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs";
+  var PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+  var cdlg = document.getElementById("code-dlg"), cedit = document.getElementById("cd-editor");
+  var cbody = document.getElementById("cd-body"), cout = document.getElementById("cd-out");
+  var cstat = document.getElementById("cd-status"), cimg = document.getElementById("cd-img"), crun = document.getElementById("cd-run");
+  var editor = null, monacoState = null, source = "", worker = null, running = false;
+  function loadMonaco(cb) {
+    if (monacoState === "ok") return cb(true);
+    if (monacoState === "fail") return cb(false);
+    var s = document.createElement("script");
+    s.src = MONACO + "/loader.js";
+    s.onerror = function () { monacoState = "fail"; cb(false); };
+    s.onload = function () {
+      window.MonacoEnvironment = { getWorkerUrl: function () {
+        return "data:text/javascript;charset=utf-8," + encodeURIComponent("self.MonacoEnvironment={baseUrl:'" + MONACO.replace(/vs$/, "") + "'};importScripts('" + MONACO + "/base/worker/workerMain.js');");
+      } };
+      window.require.config({ paths: { vs: MONACO } });
+      window.require(["vs/editor/editor.main"], function () {
+        monaco.editor.defineTheme("arena", { base: "vs-dark", inherit: true, rules: [], colors: { "editor.background": "#15130f", "editor.lineHighlightBackground": "#211d16" } });
+        monacoState = "ok"; cb(true);
+      }, function () { monacoState = "fail"; cb(false); });
+    };
+    document.head.appendChild(s);
+  }
+  function showCode(src) {
+    loadMonaco(function (ok) {
+      if (!ok) { cedit.innerHTML = "<pre><code>" + esc(src) + "</code></pre>"; return; }
+      if (!editor) {
+        cedit.innerHTML = "";
+        editor = monaco.editor.create(cedit, { value: src, language: "python", theme: "arena", automaticLayout: true, fontSize: 13,
+          minimap: { enabled: innerWidth > 900 }, scrollBeyondLastLine: false, wordWrap: "off", tabSize: 4 });
+      } else { editor.setValue(src); editor.setScrollTop(0); }
+    });
+  }
+  function openCode(p) {
+    document.getElementById("cd-title").textContent = p.title;
+    document.getElementById("cd-file").textContent = "art.py · " + pad2(p.iteration) + " · No. " + p.rank + " · Python · numpy · Pillow";
+    var dl = document.getElementById("cd-dl"); dl.href = p.code; dl.setAttribute("download", p.config + "-" + p.id + "-art.py");
+    cout.hidden = true; cbody.classList.remove("with-out"); cimg.hidden = true;
+    if (!editor) cedit.innerHTML = '<pre><code>Loading…</code></pre>';
+    if (cdlg.showModal) cdlg.showModal(); else { window.open(p.code, "_blank"); return; }
+    ev("arena-code-" + p.config + "-" + p.id, "Arena code: " + p.title);
+    fetch(p.code).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (src) { source = src; showCode(src); })
+      .catch(function () { cedit.innerHTML = "<pre><code>Could not load the code. Check your connection.</code></pre>"; });
+  }
+  document.getElementById("cd-close").addEventListener("click", function () { cdlg.close(); });
+  cdlg.addEventListener("click", function (e) { if (e.target === cdlg) cdlg.close(); });
+  var WORKER = [
+    "importScripts('" + PYODIDE + "pyodide.js');",
+    "let py = null;",
+    "self.onmessage = async (e) => {",
+    "  try {",
+    "    if (!py) { postMessage({ status: 'Loading Python (Pyodide)…' }); py = await loadPyodide({ indexURL: '" + PYODIDE + "' });",
+    "      postMessage({ status: 'Loading numpy and Pillow…' }); await py.loadPackage(['numpy', 'pillow']); }",
+    "    postMessage({ status: 'Rendering 1024 × 1024 (seed 1)…' });",
+    "    py.globals.set('SRC', e.data.code);",
+    "    const res = await py.runPythonAsync(`",
+    "import io, time, numpy as np",
+    "from PIL import Image",
+    "ns = {'__name__': 'art'}",
+    "exec(compile(SRC, 'art.py', 'exec'), ns)",
+    "t0 = time.time()",
+    "img = ns['render'](1024, 1024, 1)",
+    "if isinstance(img, np.ndarray):",
+    "    a = img",
+    "    if a.dtype != np.uint8:",
+    "        a = (np.clip(np.nan_to_num(a.astype(np.float64)), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)",
+    "    img = Image.fromarray(a)",
+    "buf = io.BytesIO(); img.convert('RGB').save(buf, 'PNG')",
+    "(buf.getvalue(), time.time() - t0)",
+    "`);",
+    "    const out = res.toJs(); res.destroy();",
+    "    postMessage({ png: out[0], seconds: out[1] });",
+    "  } catch (err) { postMessage({ error: String(err && err.message || err) }); }",
+    "};"
+  ].join("\n");
+  crun.addEventListener("click", function () {
+    if (running) {   // stop
+      if (worker) worker.terminate(); worker = null; running = false;
+      crun.textContent = "▶ Run in your browser"; cstat.textContent = "Stopped."; return;
+    }
+    var src = editor ? editor.getValue() : source;
+    if (!src) return;
+    cout.hidden = false; cbody.classList.add("with-out"); cstat.className = "cd-status"; cstat.textContent = "Starting…";
+    if (!worker) {
+      worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })));
+      worker.onmessage = function (e) {
+        var m = e.data;
+        if (m.status) cstat.textContent = m.status;
+        if (m.png || m.error) { running = false; crun.textContent = "▶ Run again"; }
+        if (m.png) {
+          cimg.src = URL.createObjectURL(new Blob([m.png], { type: "image/png" })); cimg.hidden = false;
+          cstat.textContent = "Rendered in your browser in " + m.seconds.toFixed(1) + " s.";
+        }
+        if (m.error) { cstat.className = "cd-status err"; cstat.textContent = m.error.split("\n").slice(-12).join("\n"); }
+      };
+      worker.onerror = function (e) { running = false; crun.textContent = "▶ Run again"; cstat.className = "cd-status err"; cstat.textContent = "The browser could not start Python: " + (e.message || "worker error"); };
+    }
+    running = true; crun.textContent = "■ Stop";
+    ev("arena-run-code", "Arena: run code in browser");
+    worker.postMessage({ code: src });
+  });
 
   // ======================= tabs + storyboard =======================
   var tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
@@ -507,6 +750,8 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     Array.prototype.forEach.call(tabs.children, function (b) {
       var on = b.dataset.config === c.config; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
     });
+    Array.prototype.forEach.call(tlist.children, function (li) { li.classList.toggle("on", li.dataset.config === c.config); });
+    showGallery(c.config);
     panel.setAttribute("aria-labelledby", "tab-" + c.config);
     if (user) { history.replaceState(null, "", "#" + c.config); ev("arena-config-" + c.config, "Arena: " + c.label); }
     if (!c.available) { panel.innerHTML = '<div class="empty" style="margin-top:28px"><b>Iteration ' + pad2(c.iteration) + " has not run yet.</b>" + esc(c.summary) + "</div>"; return; }
@@ -594,25 +839,6 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     return svg(W, rows * (ch + gap), s, "The " + ids.length + " first proposals");
   }
 
-  function reviewFig(d) {
-    var rev = Object.keys(d.entries).filter(function (id) { return d.entries[id].history && d.entries[id].history.length; });
-    var W = 760, rh = 48, s = "", show = rev.slice(0, 10), bx = 470, bw = 210;
-    function avg(r) { return r ? (r.novelty + r.aesthetic_potential + r.feasibility + r.specificity + r.fit) / 5 : 0; }
-    s += '<text x="' + bx + '" y="10" class="mono muted" font-size="10.5">average review score, before → after</text>';
-    show.forEach(function (id, i) {
-      var e = d.entries[id], h = e.history[0], y = 26 + i * rh;
-      var before = avg(h.review), after = avg(e.review), renamed = h.proposal.title !== e.proposal.title;
-      s += textLines(0, y + 14, clip(wrap(e.proposal.title, 52), 1), 14, "disp", 'font-size="13" font-weight="600"');
-      s += '<text x="0" y="' + (y + 32) + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(renamed ? "renamed from “" + h.proposal.title + "”" : id + " · same title, sharper spec", 66), 1)[0]) + "</text>";
-      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
-      s += '<rect x="' + bx + '" y="' + (y + 6) + '" width="' + (before / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="rgba(236,229,214,.32)"/>';
-      s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + bw + '" height="5" rx="2.5" fill="rgba(236,229,214,.06)"/>';
-      if (e.review) s += '<rect x="' + bx + '" y="' + (y + 18) + '" width="' + (after / 5 * bw).toFixed(1) + '" height="5" rx="2.5" fill="#d9a441"/>';
-      s += '<text x="' + W + '" y="' + (y + 20) + '" text-anchor="end" class="mono" font-size="11"><tspan fill-opacity=".55">' + before.toFixed(1) + " → </tspan>" + (e.review ? after.toFixed(1) : "–") + "</text>";
-    });
-    return svg(W, 26 + Math.max(1, show.length) * rh, s, rev.length + " proposals revised after review");
-  }
-
   function bumpFig(d, snaps, fam, focusKids) {
     if (snaps.length < 2) return "";
     var ids = {}; snaps.forEach(function (s) { Object.keys(s.elo).forEach(function (id) { ids[id] = 1; }); });
@@ -645,22 +871,6 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
         esc(clip(wrap(T(d, id), 30), 1)[0]) + '<tspan class="mono" fill-opacity=".6" font-size="10"> ' + Math.round(lastS.elo[id]) + "</tspan></text>";
     });
     return '<div class="scroll">' + svg(W, H, s, "Ranks after each round") + "</div>";
-  }
-
-  function upsets(d, phases) {
-    return phases.map(function (ph) {
-      var best = null;
-      d.matches.forEach(function (m) {
-        if (m.phase !== ph || !m.winner) return;
-        var w = m.winner, l = w === m.a ? m.b : m.a, gain = m.elo_after[w] - m.elo_before[w];
-        var upset = m.elo_before[w] < m.elo_before[l];
-        var score = gain + (upset ? 100 : 0);
-        if (!best || score > best.score) best = { score: score, w: w, l: l, upset: upset, m: m };
-      });
-      if (!best) return "";
-      var v = best.m.verdicts.filter(function (v) { return v.winner === best.w; })[0] || best.m.verdicts[0];
-      return "<li><b>" + esc(colName(ph)) + (best.upset ? " · upset" : " · biggest win") + "</b>“" + esc(PT(d, best.w)) + "” beat “" + esc(PT(d, best.l)) + "” (" + esc(v.margin) + "). " + esc(v.reason) + "</li>";
-    }).join("");
   }
 
   function breedFig(d, fam) {
@@ -727,8 +937,6 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   function pathFig(d, id, i) {
     var e = d.entries[id], b = e.built || {}, color = MEDALS[i];
     var h = [1200]; d.matches.forEach(function (m) { if (m.a === id || m.b === id) h.push(m.elo_after[id]); });
-    var q = null;
-    d.matches.forEach(function (m) { m.verdicts.forEach(function (v) { if ((v.first === id || v.second === id) && v.winner === id && (!q || m.phase === "finals")) q = { v: v, m: m }; }); });
     var stagesN = ["Proposed", "Reviewed", "Swiss rounds", "Finals", "Built"];
     if (e.parent) stagesN[0] = "Bred (" + e.strategy + ")";
     var W = 760, s = '<line x1="20" x2="' + (W - 20) + '" y1="22" y2="22" stroke="rgba(236,229,214,.18)"/>';
@@ -742,17 +950,15 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       s += '<text x="' + x + '" y="70" text-anchor="' + (k === 0 ? "start" : k === stagesN.length - 1 ? "end" : "middle") + '" class="mono muted" font-size="10.5">' + esc(clip(wrap(subs[k], 26), 1)[0]) + "</text>";
     });
     var steps = (b.steps || []).map(function (st) { return '<figure><img src="' + esc(st.image) + '" alt="' + esc(st.caption) + '" loading="lazy"><figcaption>' + esc(st.caption) + "</figcaption></figure>"; }).join("");
-    var stmt = b.statement ? wrap(b.statement, 9999)[0] : "";
-    var words = stmt.split(/\s+/);
+    var about = b.about || e.proposal.about || "";
     return '<div class="path-card" id="path-' + esc(id) + '"><div class="path-art">' +
       (b.image ? '<img src="' + esc(b.image) + '" alt="' + esc(T(d, id)) + '" loading="lazy" width="1024" height="1024">' : '<div class="g-pending"><span><b>' + esc(T(d, id)) + "</b>being made…</span></div>") +
       '</div><div class="path-body"><span class="chip medal" style="--medal:' + color + ';justify-self:start">No. ' + (i + 1) + " · Elo " + Math.round(e.elo) + "</span><h3>" + esc(T(d, id)) + "</h3>" +
       (b.title && b.title !== e.proposal.title ? '<p class="from">Proposed as “' + esc(e.proposal.title) + "”</p>" : "") +
       '<div class="scroll">' + svg(W, 80, s, "The path of " + T(d, id)) + "</div>" + spark(h, color) +
-      (q ? '<ul class="quotes"><li><b>The judge, ' + esc(q.m.phase) + "</b>" + esc(q.v.critique[id]) + "</li></ul>" : "") +
+      (about ? "<p>" + esc(about) + "</p>" : "") +
       (steps ? '<div><p class="frame-no" style="margin-bottom:8px">THE ARTIST AT WORK</p><div class="steps">' + steps + "</div></div>" : "") +
-      (b.summary ? "<p>" + esc(b.summary) + "</p>" : "") +
-      (stmt ? '<p class="excerpt">“' + esc(words.slice(0, 55).join(" ")) + (words.length > 55 ? "…" : "") + "” — the artist</p>" : "") +
+
       "</div></div>";
   }
 
@@ -761,48 +967,42 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     var gen0 = Object.keys(d.entries).filter(function (id) { return d.entries[id].generation === 0; }).length;
     var kids = Object.keys(d.entries).length - gen0;
     var verdicts = d.matches.reduce(function (s, m) { return s + m.verdicts.length; }, 0);
-    var revised = Object.keys(d.entries).filter(function (id) { return (d.entries[id].history || []).length; }).length;
     var total = d.rubric.reduce(function (s, c) { return s + c.weight; }, 0) || 1;
-    out.push('<div class="sb-intro"><p class="eyebrow">The story of iteration ' + pad2(d.iteration) + "</p><h2>" + esc(d.label) + "</h2><blockquote>" + esc(d.focus) + "</blockquote>" +
+    out.push('<div class="sb-intro"><p class="eyebrow">The story of iteration ' + pad2(d.iteration) + "</p><h2>" + esc(d.label) + "</h2><p class=\"lede\">" + esc((IDX.configs.filter(function (c) { return c.config === d.config; })[0] || d).summary) + "</p>" +
       '<div class="sb-stats"><span><b>' + gen0 + "</b> ideas</span><span><b>" + kids + "</b> bred</span><span><b>" + verdicts + "</b> verdicts</span><span><b>" +
       (d.cost && d.cost.sessions || "–") + "</b> AI sessions</span><span><b>$" + (d.cost && d.cost.total_usd != null ? d.cost.total_usd.toFixed(2) : "–") + "</b> tournament cost (OpenTelemetry)</span>" +
-      "<span>Rubric: " + d.rubric.map(function (c) { return esc(c.name) + " " + Math.round(100 * c.weight / total) + "%"; }).join(" · ") + "</span></div></div>");
+      '</div><details><summary>The brief and the judge’s rubric</summary><blockquote style="margin-top:10px">' + esc(d.focus) + "</blockquote><p style=\"margin-top:8px\">" +
+      d.rubric.map(function (c) { return "<b>" + esc(c.name) + "</b> " + Math.round(100 * c.weight / total) + "%"; }).join(" · ") + "</p></details></div>");
 
     out.push(frame(++n, gen0 + " ideas on paper",
-      "<p>The artist AI wrote " + gen0 + " proposals in one go: a concept, the finished image described in words, and how to compute it. Outlined in gold, silver and bronze: the eventual winners and the ideas they were bred from (dashed).</p>",
+      "<p>Written proposals, not images. Gold, silver, bronze: the eventual winners and their ancestors (dashed).</p>",
       ideasFig(d, fam)));
-    if (revised) out.push(frame(++n, "The reviewer’s red pen",
-      "<p>A reviewer scored every proposal for novelty, aesthetic potential, feasibility, specificity and fit, and sent " + revised + " of them back for one revision. Bars: average review score before and after.</p>",
-      reviewFig(d)));
     var swiss = snaps.filter(function (s) { return s.phase === "start" || /^round-/.test(s.phase); });
-    var rounds = swiss.slice(1).map(function (s) { return s.phase; });
     out.push(frame(++n, "Swiss rounds: the field sorts itself",
-      "<p>Each round, every proposal met the nearest-rated opponent it had not met yet, and the blind judge picked a winner. Lines show each proposal’s rank after each round.</p>",
-      bumpFig(d, swiss, fam, false) + '<ul class="quotes">' + upsets(d, rounds) + "</ul>"));
+      "<p>Each round pairs proposals of similar rating; the blind judge picks one. Lines: rank after each round.</p>",
+      bumpFig(d, swiss, fam, false)));
     if (d.meta_review) {
       var mr = d.meta_review;
       out.push(frame(++n, "What the judge was rewarding",
-        "<p>A meta-reviewer read every verdict so far and turned the judge’s habits into advice for the next generation.</p>",
-        '<div class="lists"><div><h3>Rewarded</h3><ul>' + mr.rewards.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
-        "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 3).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div></div><p class="advice">' + esc(mr.advice) + "</p>"));
+        "<p>A meta-reviewer read every verdict and summed up the judge’s taste.</p>",
+        '<div class="lists"><div><h3>Rewarded</h3><ul>' + mr.rewards.slice(0, 2).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+        "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 2).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>"));
     }
     var bf = breedFig(d, fam);
     if (bf) out.push(frame(++n, "The leaders breed",
-      "<p>Each leader bred one child with a strategy: refine its weaknesses, combine with a rival (dashed), simplify, or diverge somewhere unexpected. The children entered at 1200 and had to fight their way up.</p>", bf));
+      "<p>Each leader bred one child: refine, combine with a rival (dashed), simplify or diverge.</p>", bf));
     var evo = snaps.filter(function (s) { return s.phase === "evolve" || /^evo-round-/.test(s.phase) || s.phase === "finals"; });
     if (evo.length > 1) out.push(frame(++n, "Children against parents",
-      "<p>Three more rounds, children paired first. Dashed lines are the bred entries.</p>",
-      bumpFig(d, evo, fam, true) + '<ul class="quotes">' + upsets(d, evo.slice(1).map(function (s) { return s.phase; }).filter(function (p) { return p !== "finals"; })) + "</ul>"));
+      "<p>Three more rounds, children first (dashed).</p>",
+      bumpFig(d, evo, fam, true)));
     var ff = finalsFig(d, fam);
     if (ff) {
-      var deb = null;
-      d.matches.forEach(function (m) { if (m.phase === "finals" && (m.a === d.top[0] || m.b === d.top[0])) m.verdicts.forEach(function (v) { if (v.debate && (!deb || v.winner === d.top[0])) deb = v; }); });
       out.push(frame(++n, "Finals: debate, then decide",
-        "<p>The top six played everyone, each pair judged twice with the order swapped, after a simulated debate between advocates. Gold dot: the row’s piece won that verdict; a split pair is a draw.</p>",
-        ff + (deb ? '<ul class="quotes"><li><b>The decisive debate</b>' + esc(deb.debate) + "</li></ul>" : "")));
+        "<p>The top six each met everyone twice, order swapped, after a debate. Gold dot: the row won that verdict.</p>",
+        ff));
     }
     out.push(frame(++n, "From proposal to picture",
-      "<p>The top three were each handed to an AI artist with no budget limit, to build as well as it could: write the code, render it in the sandbox, look, and revise. Each wrote its own statement.</p>",
+      "<p>Each of the top three went to its own AI artist: write the code, render, look, revise.</p>",
       d.top.map(function (id, i) { return pathFig(d, id, i); }).join("")));
 
     out.push('<details class="appx"><summary>Full leaderboard<small>' + d.ranking.length + ' entries</small></summary><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th></tr></thead><tbody>' +
@@ -821,7 +1021,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   }
   function wire() {}
 
-  var initial = (location.hash || "").slice(1);
+  var initial = (location.hash || "").slice(1).replace(/^path-.*$/, "");
   var firstAvailable = IDX.configs.filter(function (c) { return c.available; })[0];
   select(IDX.configs.some(function (c) { return c.config === initial; }) ? initial : (firstAvailable || IDX.configs[0] || {}).config, false);
   window.addEventListener("hashchange", function () { select(location.hash.slice(1), false); });

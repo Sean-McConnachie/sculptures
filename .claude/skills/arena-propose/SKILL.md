@@ -44,6 +44,8 @@ Read the task file at `$ARGUMENTS` with the Read tool. Do not open any other fil
   (or "none" if it is purely visual).
 - `hook`: one sentence on why this beats the other entries.
 - `risks`: what could go wrong when it is built (and how the technique avoids it).
+- Some tournaments add fields (the task file lists them under "Extra proposal fields", e.g.
+  `topic` and `about`). Fill each exactly as described there; the judge reads them too.
 
 ## Standards
 

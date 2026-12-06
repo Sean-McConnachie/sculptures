@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16140f">
-<meta name="description" content="Equation-defined plywood sculptures in a walkable 3-D room, and an AI art tournament ranked by Elo.">
+<meta name="description" content="AI-driven in-silico art experiments: what is art to an AI? LLM-designed sculptures in a simulated room, and an autonomous AI art competition ranked by Elo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -121,6 +121,7 @@ a { color: inherit; }
 }
 .headline em { font-style: normal; color: var(--accent); }
 @keyframes rise { to { transform: none; } }
+.lede strong { color: var(--paper); font-weight: 600; }
 .lede { margin: 0; max-width: 60ch; color: #c9c0ad; font-size: clamp(15px, 1.6vw, 18px); opacity: 0; animation: fade 0.8s 0.55s forwards; }
 @keyframes fade { to { opacity: 1; } }
 
@@ -211,13 +212,12 @@ a { color: inherit; }
 <main class="picker">
   <div class="intro">
     <p class="eyebrow">Select a project</p>
-    <h1 class="headline" aria-label="Things made with maths and machines.">
-      <span class="w"><span style="--i:0">Things</span></span> <span class="w"><span style="--i:1">made</span></span>
-      <span class="w"><span style="--i:2">with</span></span> <span class="w"><span style="--i:3"><em>maths</em></span></span>
-      <span class="w"><span style="--i:4">and</span></span> <span class="w"><span style="--i:5">machines.</span></span>
+    <h1 class="headline" aria-label="AI-driven in-silico art experiments.">
+      <span class="w"><span style="--i:0">AI-driven</span></span> <span class="w"><span style="--i:1"><em>in-silico</em></span></span> <span class="w"><span style="--i:2">art</span></span> <span class="w"><span style="--i:3">experiments.</span></span>
     </h1>
-    <p class="lede">Sculptures defined by equations and cut from plywood, shown in a room you can walk around.
-      Next to them, an experiment: AI proposes art made purely by computer, AI judges it, and Elo decides.</p>
+    <p class="lede"><strong>What is art to an AI?</strong> These experiments explore the creativity of large
+      language models from one step back: guiding an LLM to design sculptures from equations and placing them in a
+      simulated room, and letting AI artists and an AI judge run an art competition of their own.</p>
   </div>
 
   <div class="cards">
@@ -231,8 +231,8 @@ a { color: inherit; }
       <div class="card-body">
         <span class="card-num">01 · SCULPTURE</span>
         <h2 class="card-title">Showroom</h2>
-        <p class="card-desc" id="d-showroom">Golden-spiral studies, each a stack of plywood panels cut from an
-          equation, placed in a 3-D scan of a real room. Walk around them and rearrange the room.</p>
+        <p class="card-desc" id="d-showroom">Sculptures designed with an LLM from equations, as stacks of plywood
+          panels, placed in a 3-D scan of a real room. Walk around them and rearrange the room.</p>
         <ul class="chips"><li>3 sculptures</li><li>50 panels each</li><li>walk · rearrange</li></ul>
         <span class="card-cta">Enter the room <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
       </div>
@@ -248,9 +248,9 @@ a { color: inherit; }
       <div class="card-body">
         <span class="card-num">02 · EXPERIMENT</span>
         <h2 class="card-title">Art arena</h2>
-        <p class="card-desc" id="d-arena">One AI proposes art made purely by computer on a fixed canvas; another
-          judges the ideas head to head, blind. Elo ratings decide, and the leaders breed new ideas.</p>
-        <ul class="chips"><li>20 ideas per run</li><li>214 verdicts</li><li>2 iterations</li></ul>
+        <p class="card-desc" id="d-arena">AI artists propose works made purely by computer; an AI judge compares
+          them blind, Elo ranks them, and the winners are built. Each tournament asks for more.</p>
+        <ul class="chips"><li>20 ideas per run</li><li>214 verdicts</li><li>3 iterations</li></ul>
         <span class="card-cta">See the tournament <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>
       </div>
     </a>
