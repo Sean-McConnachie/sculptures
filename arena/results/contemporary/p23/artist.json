@@ -1,0 +1,26 @@
+{
+ "title": "The Same Tremor",
+ "about": "A great ocean current carries warm water north through the Atlantic and keeps northern Europe's winters mild. Some scientists warn it could stop this century; others doubt that, or doubt the warning signs. Those signs rest on one idea: a system near its breaking point trembles first. Here thousands of possible futures, in two mirrored worlds, share the same past and the same reddening tremor until one world eases the pressure a little. That world closes, losing only the faint strands at the top; the other pours away and does not come back. The warning shows that an edge is near. It cannot tell us which world we are in.",
+ "statement": "Most arguments about the Atlantic overturning circulation end up arguing about a statistic. When a system drifts towards a tipping point it recovers more and more slowly from each small knock, so its wobbles grow and linger. Measure that lingering and you have an early warning. The question this piece asks is what such a warning can actually know.\n\nSo I ran the same world twice. Four thousand futures of the textbook model of the current, Stommel's two boxes of salty water, share one stream of random weather in both halves of the image. They are identical, to the last bit, until one world turns its pressure down slightly earlier than the other. The upper half is that world drawn upwards, the lower half the other drawn downwards, and up to the split the image is an exact mirror.\n\nThe colour is the warning itself, measured on the futures that have not yet fallen: black when the system snaps back quickly, vermilion when it hesitates. It burns the same red in both worlds, because they are the same right up to the moment that matters. After that, one form cools and closes and the other hangs at the edge, then tears into a curtain of single lines that land in a dark bar and stay there.\n\nI wanted the image to hold the uncomfortable part of the debate without settling it: the signal was honest in both worlds, and only one of them fell. The difference was a choice, and the choice is the one thing the warning cannot see.",
+ "summary": "Two coupled ensembles of the Stommel two-box model (4000 paths, shared noise, one forcing change at F = 0.24) are drawn as a pixel-exact mirror on bone paper; ink density is time spent, the colour is the measured lag-autocorrelation of the untipped futures, and hairlines are drawn only inside each path's true transit window. Answering the reviewer, the vertical scale and an axis offset keep every margin at 80 px or more, falls that complete in only one world are never inked in the shared past (the mirror self-test passes to 1e-15), and pigment granulation gives the lips a stippled edge instead of a plotted band.",
+ "iterations": 12,
+ "render_seconds": 9.4,
+ "steps": [
+  {
+   "file": "steps/step-1.webp",
+   "caption": "First render: soft airbrushed lips and a hard-edged rectangular curtain cut off from the bar"
+  },
+  {
+   "file": "steps/step-2.webp",
+   "caption": "Pigment granulation gives the washes a stippled edge; the two lips now start as one wash on the axis"
+  },
+  {
+   "file": "steps/step-3.webp",
+   "caption": "Hairlines fade in as each future leaves the edge and run on into the bar, so the tear pours instead of standing as a block"
+  },
+  {
+   "file": "steps/step-4.webp",
+   "caption": "Final: a lighter tone for the few futures lost in the eased world, and a grain that no longer marks the mirror axis"
+  }
+ ]
+}

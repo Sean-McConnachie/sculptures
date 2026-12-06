@@ -1,0 +1,26 @@
+{
+ "title": "One Collision, True Scale",
+ "about": "Thousands of satellites now share a thin layer of sky with the broken pieces of old ones. This piece draws one real collision from 2009, with the planet and the orbits at their true sizes. The brown band is the day of the crash: every piece still passes through the spot where it happened, the narrow point at lower right. Over four years the Earth's own shape turned those paths, in greyer ink, until they wrapped the globe; only the oval near the North Pole stays clear. At first the blame is one point you could name. Later the hazard belongs to everyone.",
+ "statement": "In February 2009 a dead Russian satellite and a working American one met at 790 km above Siberia. This plate draws what happened to the pieces of one of them. Nothing is exaggerated: the Earth is 760 pixels across, and the whole layer the debris occupies is the dark ring hugging its edge, barely wider than a thumbnail line. That thinness is the first thing I want a visitor to feel. The sky we argue about is a skin.\n\nThe brown band is the first day. Every fragment's path still runs through the place of the accident, so the band pinches to a single point at lower right and fans out on the far side of the planet. Then the Earth's equatorial bulge does its slow work. Each path turns around the pole at its own rate, and the ink cools from umber to blue graphite as the months pass, until the paths cover the face of the planet in a fine lattice. Only a clear oval near the North Pole survives, edged by a seam where the paths turn back. Its twin edge shows as a dark arc near the bottom of the disc.\n\nDennis Thompson called it the problem of many hands: responsibility is sharp at the point of cause and dissolves as the effects spread. The picture does not say whether this commons will be ruined, as Hardin feared, or governed, as Ostrom showed commons can be. Operators at 550 km, where drag clears debris in a few years, see a frontier that rules can manage; those at 800 km and above live with fragments that stay for decades. The plate only shows what any rule has to govern.",
+ "summary": "A seeded breakup of Cosmos 2251's orbit (1500 fragments, isotropic lognormal kicks) is turned into Kepler ellipses and carried 45 months forward by secular J2 node and perigee drift, then every visible path is inked at true scale (380 px per Earth radius) on a 2048 px buffer with bilinear splats, per-epoch saturating ink and a pigment shoulder. To answer the 'grey hatch' and 'ball of yarn' critiques, the day of the crash uses all fragments while each later epoch inks a seeded sample of 160, ink is per drawn length (no blots where edge-on loops turn), and the tone is budgeted so the disc stays near 0.2 optical density while the true-scale ring reaches about 0.8. Kicks are capped at 280 m/s so every apogee stays on the plate and the corners stay empty.",
+ "iterations": 14,
+ "render_seconds": 6.7,
+ "steps": [
+  {
+   "file": "steps/step-1.webp",
+   "caption": "First render: the physics works (pinch band, polar clearing, true-scale ring), but too much ink turns the planet into a dark ball of yarn."
+  },
+  {
+   "file": "steps/step-2.webp",
+   "caption": "Fewer, lighter late paths and a gentler curve for the first day: the brown band now tapers to its knot at lower right."
+  },
+  {
+   "file": "steps/step-3.webp",
+   "caption": "Finer lines in larger samples read as a plate rather than yarn; capping the kicks keeps stray orbits off the frame edge."
+  },
+  {
+   "file": "steps/step-4.webp",
+   "caption": "Final: ink per drawn length removes blots at tight loop turns, and a tone budget keeps the disc pale while the thin ring darkens."
+  }
+ ]
+}
