@@ -355,7 +355,7 @@
 (function () {
   function ev(name, title) {
     var gc = window.goatcounter;
-    if (gc && gc.count) gc.count({ path: 'sculptures/' + name, title: title, event: true });
+    if (gc && gc.count) gc.count({ path: 'ai-art/' + name, title: title, event: true });
   }
   var list = document.getElementById('object-list');
   if (list && window.MutationObserver) new MutationObserver(function (_, obs) {

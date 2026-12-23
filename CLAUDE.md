@@ -121,9 +121,10 @@ sculpture GLBs into ONE self-contained HTML viewer — assets embedded base64, z
 network requests, orbit/fly camera, click-select + move/rotate/scale gizmos, room
 calibration, layout export/`--layout` re-bake. The `--site` build (and only it)
 adds the self-hosted GoatCounter snippet (`GOATCOUNTER_URL`, host-prefixed page
-paths, `sculptures/<event>` events wired from the page HTML, not the bundle;
+paths, `ai-art/<event>` events wired from the page HTML, not the bundle;
 `--no-analytics` omits it); its service worker handles same-origin GETs only.
-`docs/` is served at https://sculptures.jmcc.nz from `main` (built by `python -m website`). The orphan
+`docs/` is served at https://ai-art.jmcc.nz from `main` (built by `python -m website`). Until 2026-12-23
+the site was sculptures.jmcc.nz, which now redirects there (path kept). The orphan
 `pages-redirect` branch is the old GitHub Pages address: a redirect stub (keeps
 path/query/hash, no analytics) plus a self-unregistering `sw.js`; never put the
 viewer back on it. GLBs come from `--glb` on a generation

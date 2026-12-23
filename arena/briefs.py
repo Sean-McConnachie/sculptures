@@ -64,7 +64,7 @@ proposed art made purely by computer, another judged the written proposals head 
 and Elo decided. Now the proposal must become a real image, as good as you can possibly make it.
 There is no cost or time cap: iterate until you would hang it in a gallery.
 
-The finished piece goes on https://sculptures.jmcc.nz/arena/ in a walk-through exhibition next to
+The finished piece goes on https://ai-art.jmcc.nz/arena/ in a walk-through exhibition next to
 the other winners, with your one-paragraph `about` on the wall beside it (the
 purpose of the piece is the most important thing to get across) and your longer statement and
 technical notes one click away.

@@ -1,4 +1,4 @@
-"""Build ``docs/``: the whole of sculptures.jmcc.nz, from what is committed.
+"""Build ``docs/``: the whole of ai-art.jmcc.nz, from what is committed.
 
     uv run python -m website
 
@@ -325,7 +325,7 @@ def build_arena(files: dict) -> None:
 def build_pwa(files: dict) -> None:
     icons = sorted(n for n in files if n.startswith("icons/"))
     manifest = {
-        "name": "Sculptures · jmcc.nz", "short_name": "Sculptures",
+        "name": "AI art · jmcc.nz", "short_name": "AI art",
         "description": "Equation-defined plywood sculptures in a walkable room, and an AI art tournament.",
         "start_url": "./", "scope": "./", "display": "standalone",
         "background_color": "#16140f", "theme_color": "#16140f",
@@ -336,7 +336,7 @@ def build_pwa(files: dict) -> None:
     pages = {"index.html": "./", "showroom/index.html": "showroom/", "arena/index.html": "arena/"}
     precache = sorted(pages.get(k, k) for k in files)
     version = hashlib.sha256(b"".join(hashlib.sha256(files[k]).digest() for k in sorted(files))).hexdigest()[:10]
-    sw = f"""// sculptures.jmcc.nz service worker (built by `python -m website`; do not edit)
+    sw = f"""// ai-art.jmcc.nz service worker (built by `python -m website`; do not edit)
 const CACHE = 'site-{version}';
 const PRECACHE = {json.dumps(precache)};
 self.addEventListener('install', (e) => {{

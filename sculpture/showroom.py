@@ -55,7 +55,7 @@ SOG_KEYS = ("means", "scales", "quats", "sh0", "shN")
 # dashboard serves several apps, so page paths are prefixed with the host and
 # event paths with the app name.  GoatCounter skips localhost by itself.
 GOATCOUNTER_URL = "https://stats.jmcc.nz"
-GOATCOUNTER_APP = "sculptures"
+GOATCOUNTER_APP = "ai-art"
 
 
 def _analytics_head(goatcounter: str) -> str:

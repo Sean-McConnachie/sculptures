@@ -10,9 +10,9 @@ tube. With my awe for mathematics and a technical skillset, I thought the next
 logical step would be to design in software, then use a CNC router to cut each
 plywood piece.
 
-[**Walk through the showroom →**](https://sculptures.jmcc.nz/showroom/)
+[**Walk through the showroom →**](https://ai-art.jmcc.nz/showroom/)
 
-[![Three golden-spiral studies placed in a scanned room](media/screenshots/showroom-01.jpg)](https://sculptures.jmcc.nz/showroom/)
+[![Three golden-spiral studies placed in a scanned room](media/screenshots/showroom-01.jpg)](https://ai-art.jmcc.nz/showroom/)
 
 Using this approach, it is also possible to optimize the arrangement of parts
 to minimize waste (although this particular example, at this scale, has some
@@ -74,7 +74,7 @@ website/              builds docs/: project picker, showroom page, arena page
 .claude/skills/       arena-propose / review / judge / meta-review / evolve / implement
 textures/             material library (plywood face/edge, aluminium, …)
 bench/                nesting benchmark: fixtures + results.csv
-docs/                 the website served at sculptures.jmcc.nz (generated)
+docs/                 the website served at ai-art.jmcc.nz (generated)
 media/                images used by this README (photos, screenshots, nested sheets)
 freecad/              early FreeCAD drafts
 output/               generated STL / SVG / DXF / PNG and arena runs (not committed)
@@ -148,7 +148,7 @@ An interactive 3-D viewer that places the sculpture GLBs inside a gaussian-splat
 scan of a real room, so a client can walk the space and rearrange the pieces
 (move / rotate / scale gizmos, absolute transform fields, layout export).
 
-**Live viewer (installable PWA):** <https://sculptures.jmcc.nz/showroom/>
+**Live viewer (installable PWA):** <https://ai-art.jmcc.nz/showroom/>
 
 | | |
 |---|---|
@@ -250,7 +250,7 @@ layer is a security boundary:
 - `nice -n 10`, CPU and memory rlimits, and a timeout;
 - an audit hook that refuses file writes, subprocesses and sockets.
 
-## The website — sculptures.jmcc.nz
+## The website — ai-art.jmcc.nz
 
 `docs/` is the deployed site, built by `uv run python -m website`:
 
@@ -271,7 +271,7 @@ The inputs are:
 - the golden-spiral panel DXFs in `bench/fixtures`;
 - `arena/results/`.
 
-Deploying is `bin/deploy sculptures` in hostedslop, which ships `docs/`.
+Deploying is `bin/deploy ai-art` in hostedslop, which ships `docs/`.
 
 ## Viewing in VS Code
 
