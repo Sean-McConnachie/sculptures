@@ -1,0 +1,30 @@
+{
+  "title": "A Hill Made of Night",
+  "about": "A moonless midnight, July 2027. We look south; the top of the picture is behind our heads. The lines are computers run on sunlight, circling Earth. A United States agency has allowed one company up to a million. This picture imagines them all flying and draws every one in view as a clear line; how bright they would look is disputed. The dark shape could be a hill; it is Earth's shadow. Lines redden and stop where machines fly into or out of it. Red marks higher up are lower machines. The agency says this advances American leadership in space and artificial intelligence. Astronomers asked it to refuse, to protect research and the night sky. Who should decide for everyone?",
+  "statement": "On 25 November 2026 the US Federal Communications Commission allowed SpaceX to launch up to 1,000,000 satellites that work as data centres (order DA 26-1273). The order lists six bands of height between 550 and 1,002 km: three tilted about 30 degrees to the equator, three that pass near the poles. The number, the heights and the tilts here are the order's.\n\nI did not find in it how many would fly in each band, or how their orbits would be spaced. Those are my choices. Half of the machines are in the highest band, because it draws the edge of the shadow most clearly, and the orbits are spread evenly round the Earth. If the near-polar ones all followed the line between day and night, none of them would be seen from this shore at midnight. Their brightness is my choice too. Satellites already flying are left out. The date is a real moonless night, not a launch date: the order gives the company until 2040 to finish.\n\nNobody drew the dark shape. Every machine in view gets one stroke, the path it flies in 40 seconds, lit only where the machine is in the sun. What is left over looks like land. From 41 degrees north it stands 62 degrees high.\n\nThe order says that the agency's rules \"do not address the protection of optical astronomy\". It also finds the concerns about it \"sufficiently addressed\" by the company's commitments, among them to coordinate with the National Science Foundation. The American Astronomical Society had asked the agency to refuse. I kept the stars small, so that you find them last.\n\nStar positions: HYG database v3.8, astronexus, CC BY-SA 2.5.",
+  "summary": "A million licensed machines are placed in the six bands of height and tilt that the FCC order of November 2026 lists, and each one in view of a shore at 41 degrees north gets one 40-second stroke at midnight on 4 July 2027. Every stroke reddens and stops where its machine enters or leaves the Earth's shadow, so the dark hill is never drawn: it is what the strokes leave. Inside it are the real stars of that night (HYG database v3.8, astronexus, CC BY-SA 2.5) and a modelled Milky Way, and the sea mirrors the finished sky.",
+  "iterations": 140,
+  "render_seconds": 43,
+  "steps": [
+    {
+      "file": "steps/step-1.webp",
+      "caption": "A million machines at random: the hill and its stars are there, but the silver reads as scratches and the edge is dim"
+    },
+    {
+      "file": "steps/step-2.webp",
+      "caption": "Evenly spaced orbits turn the scratches into a woven net, and the horizon appears"
+    },
+    {
+      "file": "steps/step-3.webp",
+      "caption": "A more open weave, an ember edge that holds at thumbnail size, and Scorpius in the hill"
+    },
+    {
+      "file": "steps/step-4.webp",
+      "caption": "A first finished version: a good weave, but its orbits were higher and tilted differently from the licensed ones"
+    },
+    {
+      "file": "steps/step-5.webp",
+      "caption": "The final piece: the six licensed bands, a second red arch where the lower machines go dark, a clearer galaxy and finer water"
+    }
+  ]
+}

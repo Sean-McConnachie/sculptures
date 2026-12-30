@@ -822,7 +822,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       var m = /^evo-g(\d+)/.exec(sn.phase), k = m ? m[1] : sn.phase === "finals" ? "F" : null;
       if (k && k !== g) { g = k; s += '<line x1="' + X(i - 1) + '" x2="' + X(i - 1) + '" y1="' + T0 + '" y2="' + (H - B) + '" stroke="rgba(217,164,65,.22)" stroke-dasharray="2 4"/><text x="' + (X(i - 1) + 3) + '" y="' + (H - 8) + '" class="mono muted" font-size="9.5">' + (k === "F" ? "Finals" : "G" + k) + "</text>"; }
     });
-    s += '<text x="' + L + '" y="' + (H - 8) + '" class="mono muted" font-size="9.5">First rounds</text>';
+    s += '<text x="' + L + '" y="' + (H - 8) + '" class="mono muted" font-size="9.5">Start</text>';
     var ids = Object.keys(fin).filter(function (id) { return !fam[id]; }).concat(Object.keys(fam).filter(function (id) { return !fam[id].self; }), d.top.slice().reverse()), ends = [];
     ids.forEach(function (id) {
       var pts = []; snaps.forEach(function (sn, i) { if (sn.elo[id] != null && (sn.joined || {})[id] !== 0) pts.push([X(i), Y(sn.elo[id])]); });
@@ -1057,7 +1057,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   function ending(d, n, verdicts) {   // the built winners, then the leaderboard and the verdicts in full
     var out = [];
     out.push(frame(n, "From proposal to picture",
-      "<p>Each of the top three went to its own AI artist: write the code, render, look, revise.</p>",
+      "<p>Each of the top three went to its own AI artist: write the code, render, look, revise." + (d.slim ? " Critics who had been told nothing about the piece then looked at it, and the artist revised again." : "") + "</p>",
       d.top.map(function (id, i) { return pathFig(d, id, i); }).join("")));
 
     out.push('<details class="appx"><summary>Full leaderboard<small>' + d.ranking.length + ' entries</small></summary><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th></tr></thead><tbody>' +
