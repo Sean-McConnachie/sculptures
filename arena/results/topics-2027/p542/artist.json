@@ -1,0 +1,30 @@
+{
+ "title": "One Wing Remembers",
+ "about": "Machines now make pictures after being shown pictures that people made. Do they invent, or remember? A small machine was shown only the five moths at the bottom, which I invented for it. Then it drew the great one out of random noise; the loose scales around it stand for that. It made the left wing seeing the whole, and repeated one of the five exactly. It made the right wing seeing a little at a time: a patchwork that matches none of them as a whole, its great eye sliced through, yet everything in it comes from the five. Other machines may behave differently. What is owed to the five, and for which wing?",
+ "statement": "Find the left wing first. It hangs at the bottom of the picture, small and complete. Then look for the right wing among the five, and keep looking.\n\nBoth wings began as the same random noise, and the same equation cleaned it. I changed one thing. On the left, every scale was judged by looking at the whole wing, and the noise fell back onto one of the five moths, exactly. On the right, each scale saw only its own neighbourhood, so distant parts of the wing settled on different parents and had to meet somewhere. An eye began in red and ended in blue. I did not draw those borders, nor the few black crumbs beside the green: they are what is left of a white moth's line where a border grazed it. The wing that saw everything could only repeat; the patchwork came from seeing less.\n\nAn artists' case about image generators is due before a US jury in 2027. In December 2026 the Court of Appeal in London held that a model whose weights contained no copies of Getty's works was not an \"infringing copy\". This picture settles neither question. It is a small machine with five pictures, not a portrait of any company's system, and it shows only one road to newness.\n\nI did choose which dust to show. A written rule, settled after looking at early trials, asks for all five parents, broad patches and a cut eye; I ran it on two series of dust and kept the second, where the twelfth try passed. Nothing in the wing was edited afterwards.\n\nSay \"taken\", and every scale of both wings is your evidence. Say \"new\", and the right wing is yours. They share one body.",
+ "summary": "The five small moths are all this program knows. It starts from random numbers, a few for each scale of the great wings, and cleans them step by step until a picture appears: once with a view of the whole wing, which gives back one of the five exactly, and once with a narrow view, which gives a patchwork of all five. Each of the 94,100 results is painted as one toothed wing scale, so the picture holds when you zoom in.",
+ "iterations": 66,
+ "render_seconds": 149.8,
+ "steps": [
+  {
+   "file": "steps/step-1.webp",
+   "caption": "First full draft: the exact diffusion already works, but the patterns are bold and stiff, the wings look woven and the dust is thin."
+  },
+  {
+   "file": "steps/step-2.webp",
+   "caption": "Patterns follow the veins as on real moths, and a legibility rule picks the dust: a cut eye and all five parents in the right wing."
+  },
+  {
+   "file": "steps/step-3.webp",
+   "caption": "First true 4096 look: overlapping toothed scales, fringe, fur and feathered antennae. The right forewing still nearly repeats one parent."
+  },
+  {
+   "file": "steps/step-4.webp",
+   "caption": "A second series of dust gives a black-and-white memory facing a wing of all five, softer light, and a cloud of dust gathered round the moth."
+  },
+  {
+   "file": "steps/step-5.webp",
+   "caption": "Final, after a critic's look: finer scales on the five small moths, so the match can be tested line by line; a rounder head with compound eyes; crisp veins; and the front wing's shadow and fringe carried out to its edge."
+  }
+ ]
+}
