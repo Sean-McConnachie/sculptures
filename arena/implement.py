@@ -50,10 +50,11 @@ def implement(config: str, eid: str, turns: int = 3, model: str = DEFAULT_MODEL,
     with open(os.path.join(RESULTS, config, "run.json"), encoding="utf-8") as f:
         d = json.load(f)
     e = d["entries"][eid]
+    size = d["settings"].get("resolution", canvas.UNITS)
     work = os.path.join(_REPO_ROOT, "output", "arena", config, f"implement-{eid}-{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(work, exist_ok=True)
     crit = "\n".join(f"- {c}" for c in critiques(d, eid)) or "- (none)"
-    task = (f"# Task\nBuild this proposal.\n\n## Canvas contract\n{canvas.BRIEF}\n\n"
+    task = (f"# Task\nBuild this proposal.\n\n## Canvas contract\n{canvas.brief(size)}\n\n"
             f"## The proposal ({eid}, Elo {e['elo']:.0f}, from the \"{d['label']}\" tournament)\n"
             f"{proposal_md(e['proposal'])}\n\n## What the judge said about it\n{crit}\n")
     log = {"config": config, "entry": eid, "title": e["proposal"]["title"], "seed": seed, "turns": []}
@@ -71,7 +72,7 @@ def implement(config: str, eid: str, turns: int = 3, model: str = DEFAULT_MODEL,
             path = os.path.join(work, f"render-{turn}.py")
             with open(path, "w", encoding="utf-8") as f:
                 f.write(code)
-            res = canvas.render(path, seed=seed)
+            res = canvas.render(path, seed=seed, width=size, height=size)
             entry = {"turn": turn, "ok": res.ok, "seconds": round(res.seconds, 1), "stats": res.stats,
                      "error": res.error[-600:] if not res.ok else ""}
             if res.ok:

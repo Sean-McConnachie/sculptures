@@ -1,6 +1,6 @@
 ---
 name: arena-implement
-description: Art arena, build step. Turns a winning written proposal into a Python module that renders the image on the fixed 1024x1024 canvas, then looks at each sandboxed render and revises until the image delivers what the proposal promised. Run by `python -m arena implement`; takes a task file.
+description: Art arena, build step. Turns a winning written proposal into a Python module that renders the image on the tournament's fixed square canvas, then looks at each sandboxed render and revises until the image delivers what the proposal promised. Run by `python -m arena implement`; takes a task file.
 argument-hint: <task-file>
 allowed-tools: Read
 disable-model-invocation: true

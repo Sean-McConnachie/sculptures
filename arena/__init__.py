@@ -1,6 +1,6 @@
 """Art arena: one AI proposes computer-made art, another judges it, Elo decides.
 
-A tournament over written proposals for static images on one fixed 1024 x 1024
+A tournament over written proposals for static images on one fixed square
 canvas, modelled on Google's AI co-scientist.  Each role is a Claude Code skill
 in ``.claude/skills/`` run as a headless session (:mod:`arena.sessions`), with
 cost read from Claude Code's OpenTelemetry export (:mod:`arena.otel`):

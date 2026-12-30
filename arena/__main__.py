@@ -16,7 +16,7 @@ RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 # Config fields that may be overridden on the command line (e.g. for a small smoke run).
 OVERRIDABLE = {"ideas": int, "rounds": int, "evolve": int, "evo_rounds": int, "finals": int, "top": int,
                "concurrency": int, "max_cost": float, "proposer_effort": str, "reviewer_effort": str,
-               "judge_effort": str, "debate_effort": str, "seed": int, "batch": int, "full_rounds": int,
+               "judge_effort": str, "debate_effort": str, "seed": int, "batch": int, "resolution": int, "full_rounds": int,
                "pool": int, "generations": int, "max_usage": float, "max_points": float, "breed_until": float}
 
 
@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     rnd.add_argument("art")
     rnd.add_argument("-o", "--out", default=None)
     rnd.add_argument("--seed", type=int, default=1)
+    rnd.add_argument("--size", type=int, default=canvas.UNITS,
+                     help=f"pixels a side; above {canvas.LIGHT_SIZE} the render takes the box's heavy-job lock")
 
     a = ap.parse_args(argv)
 
@@ -107,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
         implement(a.config, a.entry, turns=a.turns, effort=a.effort, max_cost=a.max_cost)
         return 0
     if a.cmd == "render":
-        r = canvas.render(a.art, seed=a.seed)
+        r = canvas.render(a.art, seed=a.seed, width=a.size, height=a.size)
         if not r.ok:
             print(r.error, file=sys.stderr)
             return 1

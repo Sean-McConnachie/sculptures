@@ -1,6 +1,6 @@
 ---
 name: arena-propose
-description: Art arena, generation role. Proposes new ideas (or revises one) for static computer-made images on a fixed 1024x1024 canvas, to compete in an Elo tournament judged by another AI. Run by `python -m arena`; takes a task file.
+description: Art arena, generation role. Proposes new ideas (or revises one) for static computer-made images on a fixed square canvas, to compete in an Elo tournament judged by another AI. Run by `python -m arena`; takes a task file.
 argument-hint: <task-file>
 allowed-tools: Read
 disable-model-invocation: true

@@ -20,7 +20,7 @@ proposal.
 
 ## How to review
 
-Picture the finished 1024 x 1024 image from the text. Then score 1-5 (5 is best):
+Picture the finished image from the text, whole and up close, at the size the canvas rules give. Then score 1-5 (5 is best):
 
 - `novelty`: is this a fresh image, or a familiar generative-art trope (flow fields, rainbow
   gradients, plain Voronoi, fractal zooms, circle packing, neon glow, mandalas) in disguise?

@@ -1,8 +1,10 @@
 """The 2-D canvas medium: the brief artists get, and the sandbox their code runs in.
 
 Every piece is a Python module defining ``render(width, height, seed)`` that
-returns a 1024 x 1024 image (see :mod:`arena._sandbox`).  Same canvas for every
-entry, so the judge always compares like with like.
+returns a square image (see :mod:`arena._sandbox`).  Same canvas for every entry
+of a tournament, so the judge always compares like with like.  A canvas is 1024
+units wide; the config's ``resolution`` says how many pixels that is (1024 in
+iterations 1-3, 4096 since iteration 4).
 
 Layers of protection, outermost first (none is a security boundary on its own):
 
@@ -26,18 +28,44 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-WIDTH = HEIGHT = 1024
-CPU_SECONDS = 90  # rlimit; the brief asks for well under this
-WALL_SECONDS = 150
-MEMORY_BYTES = 3 * 1024**3        # address space (rlimit); resident memory is capped by the scope below
+UNITS = 1024                      # canvas units: proposals give positions and sizes in these
+WIDTH = HEIGHT = UNITS
 # Box etiquette (/srv/dev/AGENTS.md rule 9 and the owner's exception for light art renders,
 # 2026-12-02): renders do NOT take the shared heavy-job lock. Instead they run one at a time
 # (our own lock), capped at 1.5 GB with no swap, at nice 19, with oom_score_adj 1000 so the
 # kernel kills a render before anyone else's job.
+# Renders above LIGHT_SIZE need more than that, so they take the general rule-9 route: the shared
+# heavy-job lock and a 4 GB scope.
+LIGHT_SIZE = 2048
 RENDER_LOCK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output", "arena", ".render.lock")
 LOCK_WAIT_SECONDS = 60 * 60
-SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=1536M", "-p", "MemorySwapMax=0"]
-MEMORY_LABEL = "1.5 GB"
+HEAVY_LOCK = "/srv/dev/.heavy.lock"      # shared with the other agents: never created or deleted here
+
+
+@dataclass(frozen=True)
+class Limits:
+    cpu: int                # seconds, rlimit; the brief asks for well under this
+    wall: int               # seconds, counted once the lock is held
+    address_space: int      # bytes, rlimit; resident memory is capped by the scope
+    memory: str
+    swap: str
+    label: str
+    lock: str
+
+    @property
+    def scope(self) -> list[str]:
+        return ["systemd-run", "--user", "--scope", "-q", "-p", f"MemoryMax={self.memory}",
+                "-p", f"MemorySwapMax={self.swap}"]
+
+
+LIGHT = Limits(90, 150, 3 * 1024**3, "1536M", "0", "1.5 GB", RENDER_LOCK)
+HEAVY = Limits(600, 900, 8 * 1024**3, "4G", "1G", "4 GB", HEAVY_LOCK)
+
+
+def limits_for(width: int, height: int) -> Limits:
+    return LIGHT if max(width, height) <= LIGHT_SIZE else HEAVY
+
+
 LOCK_TIMEOUT_EXIT = 75
 
 ALLOWED_MODULES = {
@@ -61,9 +89,23 @@ FORBIDDEN_ATTRS = {
 
 _SANDBOX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_sandbox.py")
 
-BRIEF = f"""\
+def brief(res: int = UNITS) -> str:
+    """The code contract for whoever builds a piece."""
+    k = res // UNITS
+    scale = "" if k == 1 else f"""\
+- The layout is in canvas units: {UNITS} units across, so 1 unit = {k} pixels at full size (s = width / {UNITS}).
+  Every size, radius, line width, blur and grid step scales with s; render() must give the same
+  picture, only coarser, at {UNITS} x {UNITS} (visitors run it at that size in their browser, in
+  under a minute). Seeded placement must not depend on the pixel count.
+- Real detail at full size: compute shapes, lines, textures and grain at the final resolution. A
+  simulation may run on a coarser grid, but re-derive its edges and fine structure at full
+  resolution; a picture that is only a smaller one enlarged is not finished.
+"""
+    budget = "60 seconds and 1.5 GB" if k == 1 else "8 minutes and 3.5 GB"
+    over = "2x-4x" if k == 1 else "1.5x-2x (in tiles or strips, to stay inside memory)"
+    return f"""\
 THE CANVAS (identical for every entry)
-- A single static image, exactly {WIDTH} x {HEIGHT} pixels, RGB. No animation, no
+- A single static image, exactly {res} x {res} pixels, RGB. No animation, no
   interactivity, no external files, photos, fonts or network: everything is computed.
 - The art is a Python 3.13 module that defines
 
@@ -71,29 +113,40 @@ THE CANVAS (identical for every entry)
           ...  # return a PIL.Image.Image of size (width, height), or a numpy array
                # (height, width, 3) as uint8 or as floats in 0..1
 
-  It is called once as render({WIDTH}, {HEIGHT}, seed). Output must be deterministic for
+  It is called once as render({res}, {res}, seed). Output must be deterministic for
   a given seed (seed numpy.random.default_rng(seed) / random.Random(seed)).
 - Allowed imports ONLY: {", ".join(sorted(ALLOWED_MODULES))} (and their submodules,
   e.g. PIL.Image, PIL.ImageDraw, PIL.ImageFilter, numpy.fft). Nothing else.
 - Forbidden: open/exec/eval/compile/getattr/globals and similar builtins, dunder attribute
   access (other than __init__ and the like), any file, process or network access, saving
   the image yourself. The harness saves what render() returns.
-- Budget: one CPU core, must finish in under 60 seconds and 1.5 GB of memory. Prefer
+{scale}- Budget: one CPU core, must finish in under {budget} of memory. Prefer
   vectorised numpy over per-pixel Python loops (a 1024x1024 Python loop is too slow).
-- Craft: draw at 2x-4x and downsample with Image.LANCZOS (or compute in float) for clean
+- Craft: draw at {over} and downsample with Image.LANCZOS (or compute in float) for clean
   antialiased edges; use the whole canvas deliberately; no stray artifacts.
 - Pillow 12 and numpy 2 are installed. ImageFont.load_default(size=N) is the only font."""
 
 
 # What proposers and judges need to know about the canvas (no code contract).
-PROPOSAL_BRIEF = f"""\
-- One static image, exactly {WIDTH} x {HEIGHT} pixels, RGB, identical for every entry. No
+def proposal_brief(res: int = UNITS) -> str:
+    k = res // UNITS
+    scale = "" if k == 1 else f"""\
+- Positions and sizes are in canvas units: the canvas is {UNITS} units wide and high, and every "px"
+  or coordinate in a proposal means these units. At full size 1 unit = {k} pixels.
+- It is seen whole, as a thumbnail, and from very close: a visitor can zoom in to every pixel. So
+  detail down to a quarter of a unit is visible and counts, and areas that are merely enlarged,
+  soft or empty up close count against a piece.
+"""
+    budget = "60 seconds and 1.5 GB" if k == 1 else "8 minutes and 3.5 GB"
+    over2 = "2-4x" if k == 1 else "up to 2x"
+    return f"""\
+- One static image, exactly {res} x {res} pixels, RGB, identical for every entry. No
   animation or interaction.
-- Computed from nothing by one Python module using only numpy, Pillow and the standard
+{scale}- Computed from nothing by one Python module using only numpy, Pillow and the standard
   library's maths modules: no photos, external files, downloaded data or fonts (Pillow's
   default font is the only one), no network, no machine-learning models.
-- Budget: one CPU core, under 60 seconds and 1.5 GB of memory, deterministic for a seed. Heavy
-  per-pixel Python loops are too slow; vectorised numpy, Pillow drawing at 2-4x supersampling,
+- Budget: one CPU core, under {budget} of memory, deterministic for a seed. Heavy
+  per-pixel Python loops are too slow; vectorised numpy, Pillow drawing at {over2} supersampling,
   FFTs, cellular automata, particle systems of modest size, iterated maps and simulations on
   coarser grids are all fine."""
 
@@ -139,15 +192,15 @@ def check_source(source: str) -> list[str]:
     return sorted(set(problems))
 
 
-def _limits() -> None:
+def _limits(lim: Limits) -> None:
     os.setsid()
     try:  # raising one's own OOM score needs no privileges: renders die first under pressure
         with open("/proc/self/oom_score_adj", "w") as f:
             f.write("1000")
     except OSError:
         pass
-    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 5))
-    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
+    resource.setrlimit(resource.RLIMIT_CPU, (lim.cpu, lim.cpu + 5))
+    resource.setrlimit(resource.RLIMIT_AS, (lim.address_space, lim.address_space))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
@@ -184,6 +237,7 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
     """Run ``art_path`` in the sandbox and return the PNG (or the error)."""
 
     global _NETNS, _SCOPE
+    lim = limits_for(width, height)
     with open(art_path, encoding="utf-8") as f:
         problems = check_source(f.read())
     if problems:
@@ -201,44 +255,47 @@ def render(art_path: str, seed: int = 1, width: int = WIDTH, height: int = HEIGH
     if _NETNS:
         cmd = ["unshare", "-rn", *cmd]
     if shutil.which("timeout"):
-        cmd = ["timeout", "-k", "5", str(WALL_SECONDS), *cmd]
+        cmd = ["timeout", "-k", "5", str(lim.wall), *cmd]
     if shutil.which("nice"):
         cmd = ["nice", "-n", "19", *cmd]
     if _SCOPE:
-        cmd = [*SCOPE, *cmd]
+        cmd = [*lim.scope, *cmd]
     locked = bool(shutil.which("flock"))
-    if locked:  # one render at a time, across all agents using this checkout
-        os.makedirs(os.path.dirname(RENDER_LOCK), exist_ok=True)
-        open(RENDER_LOCK, "a").close()
-        cmd = ["flock", "-w", str(LOCK_WAIT_SECONDS), "-E", str(LOCK_TIMEOUT_EXIT), RENDER_LOCK, *cmd]
+    if locked:  # light: one render at a time, across all agents using this checkout; heavy: box-wide
+        if lim.lock == RENDER_LOCK:
+            os.makedirs(os.path.dirname(RENDER_LOCK), exist_ok=True)
+            open(RENDER_LOCK, "a").close()
+        elif not os.path.exists(lim.lock):
+            return RenderResult(False, error=f"{lim.lock} is missing: ask before rendering at this size.")
+        cmd = ["flock", "-w", str(LOCK_WAIT_SECONDS), "-E", str(LOCK_TIMEOUT_EXIT), lim.lock, *cmd]
     env = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
            "MKL_NUM_THREADS": "1", "PYTHONHASHSEED": "0", "LANG": "C.UTF-8", **_user_env()}
     t0 = time.monotonic()
     try:
         proc = subprocess.run(cmd, capture_output=True, env=env, cwd=os.path.dirname(os.path.abspath(art_path)),
-                              timeout=(LOCK_WAIT_SECONDS if locked else 0) + WALL_SECONDS + 60,
-                              preexec_fn=_limits)
+                              timeout=(LOCK_WAIT_SECONDS if locked else 0) + lim.wall + 60,
+                              preexec_fn=lambda: _limits(lim))
     except subprocess.TimeoutExpired:
-        return RenderResult(False, error=f"Timed out after {WALL_SECONDS} s wall clock "
+        return RenderResult(False, error=f"Timed out after {lim.wall} s wall clock "
                             "(too slow: vectorise with numpy, lower supersampling).",
                             seconds=time.monotonic() - t0)
     err = proc.stderr.decode("utf-8", "replace").strip()
     secs = _sandbox_seconds(err, time.monotonic() - t0)
     _log_render(art_path, proc.returncode, secs, time.monotonic() - t0)
     if proc.returncode == LOCK_TIMEOUT_EXIT and locked:
-        return RenderResult(False, error=f"Could not start: other renders held {RENDER_LOCK} for {LOCK_WAIT_SECONDS} s.")
+        return RenderResult(False, error=f"Could not start: other jobs held {lim.lock} for {LOCK_WAIT_SECONDS} s.")
     if proc.returncode == 124:
-        return RenderResult(False, error=f"Timed out after {WALL_SECONDS} s wall clock "
+        return RenderResult(False, error=f"Timed out after {lim.wall} s wall clock "
                             "(too slow: vectorise with numpy, lower supersampling).", seconds=secs)
     if proc.returncode != 0:
         if proc.returncode in (-9, -24, 137, 152) and not err:
-            err = (f"Killed: over the CPU limit ({CPU_SECONDS} s) or the memory limit ({MEMORY_LABEL}), "
+            err = (f"Killed: over the CPU limit ({lim.cpu} s) or the memory limit ({lim.label}), "
                    "or the box ran short of memory and the kernel stopped this render first. "
                    "Reduce memory (process in chunks, use float32) and render again.")
         tail = "\n".join(line for line in err.splitlines()[-25:] if not line.startswith("arena-sandbox-seconds"))
         return RenderResult(False, error=f"render failed (exit {proc.returncode}):\n{tail}", seconds=secs)
     try:
-        stats = image_stats(proc.stdout)
+        stats = image_stats(proc.stdout, (width, height))
     except Exception as e:  # noqa: BLE001 - any decode failure is a render failure
         return RenderResult(False, error=f"output is not a valid PNG: {e}", seconds=secs)
     if stats["luma_std"] < 2.0:
@@ -274,14 +331,14 @@ def _sandbox_seconds(stderr: str, fallback: float) -> float:
     return fallback
 
 
-def image_stats(png: bytes) -> dict:
+def image_stats(png: bytes, size: tuple[int, int] = (WIDTH, HEIGHT)) -> dict:
     import numpy as np
     from PIL import Image
 
     img = Image.open(io.BytesIO(png))
     img.load()
-    if img.size != (WIDTH, HEIGHT):
-        raise ValueError(f"size {img.size} != {(WIDTH, HEIGHT)}")
+    if img.size != size:
+        raise ValueError(f"size {img.size} != {size}")
     small = np.asarray(img.convert("RGB").resize((256, 256), Image.BILINEAR), dtype=np.float64)
     luma = small @ np.array([0.2126, 0.7152, 0.0722])
     q = (small // 16).astype(np.int64)

@@ -8,6 +8,7 @@
   "evo_rounds": 6,
   "finals": 16,
   "top": 3,
+  "resolution": 4096,
   "domains": [
     "Artificial intelligence and agency: what AI systems decide, who answers for them, work handed over to them, laws taking effect",
     "The physical footprint of computing: data centres, electricity, water, chips, and the places that host them",

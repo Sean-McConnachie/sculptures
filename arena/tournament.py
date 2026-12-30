@@ -221,7 +221,7 @@ class Tournament:
         if self.cfg.extra_fields:
             extra = ("## Extra proposal fields in this tournament\n"
                      + "\n".join(f"- `{k}`: {v}" for k, v in self.cfg.extra_fields.items()) + "\n\n")
-        return (f"## Canvas\n{canvas.PROPOSAL_BRIEF}\n\n## Focus of this tournament\n{self.cfg.focus}\n\n"
+        return (f"## Canvas\n{canvas.proposal_brief(self.cfg.resolution)}\n\n## Focus of this tournament\n{self.cfg.focus}\n\n"
                 f"{extra}## Rubric the judge scores against\n{rubric_text(self.cfg)}\n")
 
     def ask(self, skill: str, task_id: str, task: str, schema: dict, role: str, model: str, effort: str,
@@ -464,7 +464,7 @@ class Tournament:
     # -------------------------------------------------------------- ranking
     def verdict(self, first: str, second: str, phase: str, mode: str, tag: str = "") -> dict | None:
         ea, eb = self.entries[first], self.entries[second]
-        task = (f"# Task\nMode: {mode}\n\n## Canvas\n{canvas.PROPOSAL_BRIEF}\n\n"
+        task = (f"# Task\nMode: {mode}\n\n## Canvas\n{canvas.proposal_brief(self.cfg.resolution)}\n\n"
                 f"## Rubric\n{rubric_text(self.cfg)}\n\n## Proposal A\n{proposal_md(ea['proposal'])}\n\n"
                 f"## Proposal B\n{proposal_md(eb['proposal'])}\n")
         effort = self.cfg.debate_effort if mode == "debate" else self.cfg.judge_effort
@@ -631,7 +631,7 @@ class Tournament:
             "rubric": [c.model_dump() for c in self.cfg.rubric],
             "settings": {k: getattr(self.cfg, k) for k in ("ideas", "rounds", "full_rounds", "pool", "evolve",
                                                           "evo_rounds", "generations", "finals", "top",
-                                                          "proposer_model", "judge_model", "seed")},
+                                                          "resolution", "proposer_model", "judge_model", "seed")},
             "run": self.state["run"], "created": self.state["created"], "finished": self.state["finished"],
             "phases": self.state["done"],
             "cost": {"total_usd": round(self.sessions.spent(), 2) if self.sessions else None,

@@ -43,6 +43,8 @@ class ArenaConfig(DesignConfig):
     finals: int = 6             # round robin among this many leaders, judged in both orders
     top: int = 3                # proposals brought to the owner
 
+    resolution: int = 1024      # pixels a side of the finished pieces (a canvas is 1024 units wide)
+
     # Larger tournaments (the defaults reproduce iterations 1-3)
     domains: List[str] = Field(default_factory=list)  # web-researched before the brainstorm, one session each
     topics_per_domain: int = 6
