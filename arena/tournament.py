@@ -174,11 +174,16 @@ class Tournament:
             eid = self.entries[eid]["parent"]
         return eid
 
-    def leaders(self, n: int, cap: int, among: list[str] | None = None) -> list[str]:
-        """The best ``n``, at most ``cap`` from one family (0 = no limit)."""
+    def field(self, eid: str) -> str:
+        """The research domain an entry's family came from (its own family when there is none)."""
+        root = self.family(eid)
+        return self.entries[root].get("domain") or root
+
+    def leaders(self, n: int, cap: int, among: list[str] | None = None, by=None) -> list[str]:
+        """The best ``n``, at most ``cap`` from one family, or whatever ``by`` groups on (0 = no limit)."""
         out, count = [], {}
         for eid in (self.ranked() if among is None else among):
-            f = self.family(eid)
+            f = (by or self.family)(eid)
             if cap and count.get(f, 0) >= cap:
                 continue
             count[f] = count.get(f, 0) + 1
@@ -188,11 +193,13 @@ class Tournament:
         return out
 
     def top(self) -> list[str]:
+        """The winners.  With a family cap they are finalists, each from a different research field,
+        so that the wall never shows the same question twice."""
         ranked = self.ranked()
         finalists = {x for m in self.state["matches"] if m["phase"] == "finals" for x in (m["a"], m["b"])}
         if self.cfg.family_cap and finalists:
             ranked = [e for e in ranked if e in finalists]
-        return self.leaders(self.cfg.top, 1 if self.cfg.family_cap else 0, ranked)
+        return self.leaders(self.cfg.top, 1 if self.cfg.family_cap else 0, ranked, by=self.field)
 
     def played(self) -> set[frozenset]:
         return {frozenset((m["a"], m["b"])) for m in self.state["matches"]}

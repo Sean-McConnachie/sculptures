@@ -1043,7 +1043,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 2).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>"));
     var ff = finalsFig(d, fam);
     if (ff) out.push(frame(++n, "Finals: debate, then decide",
-      "<p>The best " + fin + ", at most two from one line, each met everyone twice, order swapped, after a debate. Gold dot: the row won that verdict.</p>", ff));
+      "<p>The best " + fin + ", at most two from one line, each met everyone twice, order swapped, after a debate. The top three are the best from three different fields. Gold dot: the row won that verdict.</p>", ff));
     return out.concat(ending(d, ++n, verdicts)).join("");
   }
   function ending(d, n, verdicts) {   // the built winners, then the leaderboard and the verdicts in full

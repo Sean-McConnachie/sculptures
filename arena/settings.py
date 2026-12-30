@@ -55,7 +55,7 @@ class ArenaConfig(DesignConfig):
     pool: int = 0               # size of that active pool (new children always play)
     generations: int = 1        # how many times the leaders breed, each time followed by evo_rounds
     family_cap: int = 0         # at most this many of one family breed or reach the finals, and the
-                                # top holds one per family (0 = no limit)
+                                # top holds one per family and research field (0 = no limit)
     provisional_games: int = 0  # an entry's first games move its own rating by provisional_k
     provisional_k: float = 32.0
     meta_verdicts: int = 0      # the meta-review reads this many of the latest verdicts (0 = all)
