@@ -459,7 +459,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   }
   function renderLabel() {
     var p = G[cur]; if (!p) { label.innerHTML = ""; return; }
-    var built = p.iterations ? p.iterations + " iterations" + (p.render_seconds ? " · renders in " + Math.round(p.render_seconds) + " s" : "") : "not built yet";
+    var built = p.iterations ? p.iterations + " renders" + (p.render_seconds ? ", the last in " + Math.round(p.render_seconds) + "\u00a0s" : "") : "not built yet";
     var sig = { curator: "Curator’s note, drawn from the artist’s statement", artist: "— the artist", proposal: "— from the winning proposal" }[p.about_by] || "";
     // The wall shows the question alone; what makes it current goes with the notes.
     var cut = (p.topic || "").indexOf("?") + 1, question = cut && p.topic.length > cut + 60 ? p.topic.slice(0, cut) : p.topic;
@@ -971,8 +971,8 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     if (e.parent) stagesN[0] = "Bred (" + e.strategy + ")";
     var W = 760, s = '<line x1="20" x2="' + (W - 20) + '" y1="22" y2="22" stroke="rgba(236,229,214,.18)"/>';
     var r = e.review, inF = d.matches.some(function (m) { return m.phase === "finals" && (m.a === id || m.b === id); });
-    var subs = [e.parent ? "from " + PT(d, e.parent) : "brainstorm", r ? "novelty " + r.novelty + " · feasibility " + r.feasibility : "–",
-      rec(e) + " overall", inF ? "debated, both orders" : "–", b.iterations ? b.iterations + " iterations" : "not yet"];
+    var subs = [e.parent ? "generation " + e.generation : "brainstorm", r ? "novelty " + r.novelty + " · feasibility " + r.feasibility : "–",
+      rec(e) + " overall", inF ? "debated, both orders" : "–", b.iterations ? b.iterations + " renders" : "not yet"];
     stagesN.forEach(function (st, k) {
       var x = 20 + k * (W - 40) / (stagesN.length - 1), done = k < 4 || b.image;
       s += '<circle cx="' + x + '" cy="22" r="8" fill="' + (done ? color : "#1d1a14") + '" stroke="' + color + '" stroke-width="2"/>';

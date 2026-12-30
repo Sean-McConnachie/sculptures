@@ -165,7 +165,7 @@ def arena_runs() -> list:
             "verdicts": sum(len(m["verdicts"]) for m in d["matches"]),
             "ideas": sum(1 for v in E.values() if v["generation"] == 0),
         })
-    return sorted(runs, key=lambda r: r["iteration"])
+    return sorted(runs, key=lambda r: -r["iteration"])      # the card replays the newest first
 
 
 def arena_thumbs(files: dict) -> list:
@@ -173,10 +173,12 @@ def arena_thumbs(files: dict) -> list:
     from PIL import Image
 
     out = []
-    for path in sorted(glob.glob(os.path.join(ARENA_RESULTS, "*", "run.json"))):
-        name = os.path.basename(os.path.dirname(path))
+    tops = []
+    for path in glob.glob(os.path.join(ARENA_RESULTS, "*", "run.json")):
         with open(path, encoding="utf-8") as f:
-            top = json.load(f)["top"]
+            d = json.load(f)
+        tops.append((-d["iteration"], os.path.basename(os.path.dirname(path)), d["top"]))
+    for _, name, top in sorted(tops):       # newest tournament first
         for eid in top:
             art = os.path.join(ARENA_RESULTS, name, eid, "art.webp")
             if os.path.exists(art):
