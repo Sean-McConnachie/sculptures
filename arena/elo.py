@@ -20,10 +20,13 @@ def expected(ra: float, rb: float) -> float:
     return 1.0 / (1.0 + 10.0 ** ((rb - ra) / 400.0))
 
 
-def updated(ra: float, rb: float, score_a: float, k: float = K) -> tuple[float, float]:
-    """New ratings after a match; ``score_a`` is 1 (A won), 0 (B won) or 0.5 (draw)."""
+def updated(ra: float, rb: float, score_a: float, k: float = K, k_b: float | None = None) -> tuple[float, float]:
+    """New ratings after a match; ``score_a`` is 1 (A won), 0 (B won) or 0.5 (draw).
+
+    ``k_b`` gives B its own K factor (new entries can move faster than settled ones).
+    """
     ea = expected(ra, rb)
-    return ra + k * (score_a - ea), rb + k * ((1.0 - score_a) - (1.0 - ea))
+    return ra + k * (score_a - ea), rb + (k if k_b is None else k_b) * ((1.0 - score_a) - (1.0 - ea))
 
 
 def pair_round(elo: dict[str, float], played: set[frozenset], rng: random.Random,

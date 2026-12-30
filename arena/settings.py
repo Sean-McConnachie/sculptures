@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -19,7 +19,7 @@ if _REPO_ROOT not in sys.path:
 from sculpture.config import DesignConfig, resolve_config  # noqa: E402
 
 CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 
 
 class Criterion(BaseModel):
@@ -43,6 +43,21 @@ class ArenaConfig(DesignConfig):
     finals: int = 6             # round robin among this many leaders, judged in both orders
     top: int = 3                # proposals brought to the owner
 
+    # Larger tournaments (the defaults reproduce iterations 1-3)
+    domains: List[str] = Field(default_factory=list)  # web-researched before the brainstorm, one session each
+    topics_per_domain: int = 6
+    batch: int = 0              # ideas per brainstorm session, run in parallel (0 = all in one session)
+    lenses: List[str] = Field(default_factory=list)   # ways in, dealt out over the brainstorm sessions
+    avoid_shown: bool = False   # tell the artists which pieces earlier iterations already showed
+    full_rounds: int = 0        # after this many rounds only the top `pool` play on (0 = everyone, always)
+    pool: int = 0               # size of that active pool (new children always play)
+    generations: int = 1        # how many times the leaders breed, each time followed by evo_rounds
+    family_cap: int = 0         # at most this many of one family breed or reach the finals, and the
+                                # top holds one per family (0 = no limit)
+    provisional_games: int = 0  # an entry's first games move its own rating by provisional_k
+    provisional_k: float = 32.0
+    meta_verdicts: int = 0      # the meta-review reads this many of the latest verdicts (0 = all)
+
     # Models and effort per role
     proposer_model: str = DEFAULT_MODEL
     judge_model: str = DEFAULT_MODEL
@@ -54,6 +69,9 @@ class ArenaConfig(DesignConfig):
     # Running
     concurrency: int = 4
     max_cost: float = 60.0      # USD at API rates (OpenTelemetry), stops the run
+    max_usage: Optional[float] = None    # stop when the plan's weekly usage reaches this (0-1, whole account)
+    max_points: Optional[float] = None   # stop when this run has used this much of the week (0-1)
+    breed_until: Optional[float] = None  # start no new generation once weekly usage reaches this
     seed: int = 1
 
     # What the artists are asked for, and how the judge scores

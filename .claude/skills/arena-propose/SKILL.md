@@ -28,6 +28,9 @@ Read the task file at `$ARGUMENTS` with the Read tool. Do not open any other fil
 - the **canvas** rules every piece must fit;
 - the **focus** of this tournament (may be open);
 - the **rubric** the judge scores against;
+- sometimes **your way in** (where to start from), **topics researched for you** (facts with
+  sources: use them, do not invent others, and choose the topics that give you the best
+  pictures) and pieces **already on the wall** (do not repeat them);
 - for `revise`: the proposal and its review.
 
 ## A proposal

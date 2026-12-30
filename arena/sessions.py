@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import threading
 import time
 
 from .otel import Receiver
+from .usage import Usage
 
 CLAUDE_BIN = os.environ.get("ARENA_CLAUDE_BIN", "claude")
 TIMEOUT = 30 * 60
@@ -43,14 +45,33 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class Unavailable(RuntimeError):
+    """The account cannot take work right now (signed out, limited, overloaded): wait, don't fail."""
+
+    def __init__(self, reason: str, wait: float):
+        super().__init__(reason)
+        self.reason, self.wait = reason, wait
+
+
+SIGNED_OUT = re.compile(r"/login|not logged in|log ?in (again|to)|authenticat|\b401\b|oauth|sign-?in", re.I)
+LIMITED = re.compile(r"\b429\b|rate.?limit|usage limit|hit your .{0,20}limit", re.I)
+OVERLOADED = re.compile(r"\b5(00|02|03|04|29)\b|overloaded|connection error|ECONNRESET|ENOTFOUND|ETIMEDOUT|"
+                        r"fetch failed|socket", re.I)
+
+
 def _clean_env() -> dict:
     # A claude started from inside a Claude Code session must not think it is nested.
     return {k: v for k, v in os.environ.items() if k != "CLAUDECODE" and not k.startswith("CLAUDE_CODE_")}
 
 
 class Sessions:
-    def __init__(self, run_dir: str, receiver: Receiver, tags: dict, max_cost: float | None):
+    def __init__(self, run_dir: str, receiver: Receiver, tags: dict, max_cost: float | None,
+                 usage: Usage | None = None, log=print):
         self.dir = run_dir
+        self.usage = usage or Usage(os.path.join(run_dir, "usage.jsonl"))
+        self.log = log
+        self._resume_at = 0.0       # no session starts before this (the account is unavailable)
+        self._told: dict = {}       # reason -> when it was last logged
         self.receiver = receiver
         self.tags = tags
         self.max_cost = max_cost
@@ -72,19 +93,22 @@ class Sessions:
             return sum(1 for _ in f)
 
     def run(self, *, skill: str, task_id: str, task: str, schema: dict, model: str, effort: str,
-            role: str, retries: int = 2) -> dict:
-        """Run ``/skill`` on ``task`` (markdown written to tasks/<task_id>.md); return its JSON."""
+            role: str, retries: int = 2, web: bool = False) -> dict:
+        """Run ``/skill`` on ``task`` (markdown written to tasks/<task_id>.md); return its JSON.
+
+        ``web`` also gives the session WebSearch (the research role only).
+        """
         return self.start(skill=skill, task_id=task_id, task=task, schema=schema, model=model,
-                          effort=effort, role=role, retries=retries)[0]
+                          effort=effort, role=role, retries=retries, web=web)[0]
 
     def start(self, *, skill: str, task_id: str, task: str, schema: dict, model: str, effort: str,
-              role: str, retries: int = 2, persist: bool = False) -> tuple[dict, str | None]:
+              role: str, retries: int = 2, persist: bool = False, web: bool = False) -> tuple[dict, str | None]:
         """Like :meth:`run`, also returning the session id; ``persist`` keeps it resumable."""
         rel = os.path.join("tasks", f"{task_id}.md")
         with open(os.path.join(self.dir, rel), "w", encoding="utf-8") as f:
             f.write(task)
         return self._retry(retries, lambda: self._once(skill, f"/{skill} {rel}", task_id, schema, model,
-                                                       effort, role, persist=persist), task_id)
+                                                       effort, role, persist=persist, web=web), task_id)
 
     def resume(self, *, session_id: str, message: str, task_id: str, schema: dict, model: str, effort: str,
                role: str, skill: str, retries: int = 1) -> tuple[dict, str | None]:
@@ -93,22 +117,37 @@ class Sessions:
                                                        persist=True, resume=session_id), task_id)
 
     def _retry(self, retries: int, fn, task_id: str):
-        last = ""
-        for attempt in range(retries + 1):
+        last, attempt = "", 0
+        while attempt <= retries:
+            while (left := self._resume_at - time.time()) > 0:
+                time.sleep(min(left, 30))
             if self.max_cost is not None and self.spent() >= self.max_cost:
                 raise BudgetExceeded(f"spent ${self.spent():.2f} of the ${self.max_cost:.2f} budget")
+            if why := self.usage.exhausted():
+                raise BudgetExceeded(why)
             try:
                 return fn()
+            except Unavailable as e:        # everyone waits; this does not use up an attempt
+                self._hold(e)
             except SessionError as e:
                 last = str(e)
-                if attempt < retries:
-                    time.sleep(10 * (attempt + 1))
+                attempt += 1
+                if attempt <= retries:
+                    time.sleep(10 * attempt)
         raise SessionError(f"{task_id}: gave up after {retries + 1} attempts: {last}")
 
+    def _hold(self, e: Unavailable) -> None:
+        with self._lock:
+            self._resume_at = max(self._resume_at, time.time() + e.wait)
+            if time.time() - self._told.get(e.reason, 0) > 1800:
+                self._told[e.reason] = time.time()
+                self.log(f"!! waiting: {e.reason}")
+
     def _once(self, skill: str, prompt: str, task_id: str, schema: dict, model: str, effort: str, role: str,
-              persist: bool = False, resume: str | None = None) -> tuple[dict, str | None]:
+              persist: bool = False, resume: str | None = None, web: bool = False) -> tuple[dict, str | None]:
+        tools = ["--tools", "Read,WebSearch", "--allowedTools", "WebSearch"] if web else ["--tools", "Read"]
         cmd = [CLAUDE_BIN, "-p", prompt, "--model", model, "--effort", effort,
-               "--tools", "Read", "--permission-mode", "dontAsk", "--strict-mcp-config",
+               *tools, "--permission-mode", "dontAsk", "--strict-mcp-config",
                "--settings", json.dumps(ISOLATION),
                "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(schema)]
         if not persist:
@@ -119,11 +158,12 @@ class Sessions:
         env.update(self.receiver.env(**self.tags, role=role, task=task_id))
         t0 = time.monotonic()
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, env=env, cwd=self.dir)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, env=env, cwd=self.dir,
+                                  stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired as e:
             self._log(task_id, role, skill, model, effort, time.monotonic() - t0, 0.0, None, False, "timeout")
             raise SessionError(f"timed out after {TIMEOUT} s") from e
-        init = result = None
+        init = result = limit = None
         for line in proc.stdout.splitlines():
             try:
                 ev = json.loads(line)
@@ -133,11 +173,16 @@ class Sessions:
                 init = ev
             elif ev.get("type") == "result":
                 result = ev
+            elif ev.get("type") == "rate_limit_event":
+                limit = ev.get("rate_limit_info") or {}
+                self.usage.record(limit)
         cost = float((result or {}).get("total_cost_usd") or 0.0)
         ok = bool(result and not result.get("is_error") and result.get("structured_output") is not None)
         if init and not resume and f"{skill}" not in (init.get("skills") or []):
             ok = False
             result = {**(result or {}), "subtype": f"skill {skill} not loaded"}
+        if not ok:
+            self._raise_if_unavailable(result, limit, proc)
         self._log(task_id, role, skill, model, effort, time.monotonic() - t0, cost,
                   (init or {}).get("session_id"), ok, (result or {}).get("subtype"))
         if result is None:
@@ -145,6 +190,23 @@ class Sessions:
         if not ok:
             raise SessionError(f"{result.get('subtype')}: {str(result.get('result'))[:300]}")
         return result["structured_output"], (init or {}).get("session_id") or result.get("session_id")
+
+    def _raise_if_unavailable(self, result: dict | None, limit: dict | None, proc) -> None:
+        """Tell a sign-out, a limit or an outage apart from a session that did its job badly."""
+        if limit and limit.get("status") == "rejected":
+            wait = float(limit.get("resetsAt") or 0) - time.time()
+            if limit.get("rateLimitType") != "five_hour" and wait > 6 * 3600:
+                raise BudgetExceeded(f"the plan's {limit.get('rateLimitType')} limit is reached")
+            raise Unavailable("plan limit reached, waiting for it to reset", min(max(wait, 60) + 30, 1800))
+        if result is not None and not result.get("is_error"):
+            return
+        text = str((result or {}).get("result") or "") or (proc.stderr or proc.stdout or "")[-600:]
+        if SIGNED_OUT.search(text):
+            raise Unavailable("Claude Code is signed out on this box; run `claude auth login`", 60)
+        if LIMITED.search(text):
+            raise Unavailable("rate limited", 120)
+        if OVERLOADED.search(text):
+            raise Unavailable("the API is unavailable or overloaded", 45)
 
     def _log(self, task_id, role, skill, model, effort, secs, cost, session_id, ok, subtype) -> None:
         with self._lock:

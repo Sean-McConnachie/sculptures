@@ -18,7 +18,8 @@ RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 # Config fields that may be overridden on the command line (e.g. for a small smoke run).
 OVERRIDABLE = {"ideas": int, "rounds": int, "evolve": int, "evo_rounds": int, "finals": int, "top": int,
                "concurrency": int, "max_cost": float, "proposer_effort": str, "reviewer_effort": str,
-               "judge_effort": str, "debate_effort": str, "seed": int}
+               "judge_effort": str, "debate_effort": str, "seed": int, "batch": int, "full_rounds": int,
+               "pool": int, "generations": int, "max_usage": float, "max_points": float, "breed_until": float}
 
 
 def _overrides(p: argparse.ArgumentParser) -> None:
@@ -37,10 +38,12 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="start a tournament for one config")
     run.add_argument("--config", required=True, help=f"one of {settings.available()} or a path to a JSON")
     run.add_argument("--out", help=f"run directory (default {os.path.relpath(RUNS)}/<config>/<timestamp>)")
+    run.add_argument("--until", help="stop after this phase (e.g. research); resume to go on")
     _overrides(run)
 
     res = sub.add_parser("resume", help="continue an interrupted tournament")
     res.add_argument("run_dir")
+    res.add_argument("--until", help="stop after this phase (e.g. research); resume to go on")
     _overrides(res)
 
     lb = sub.add_parser("leaderboard", help="print the standings of a run")
@@ -73,12 +76,12 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"{out} already holds a run; use `resume`")
         t = Tournament(out, cfg=cfg, name=name, overrides=_picked(a))
         t.log(f"run {t.dir}  config {name}")
-        t.run()
+        t.run(until=a.until)
         return 0
     if a.cmd == "resume":
         t = Tournament(a.run_dir, overrides=_picked(a))
         t.log(f"resume {t.dir}  (done: {', '.join(t.state['done']) or 'nothing'})")
-        t.run()
+        t.run(until=a.until)
         return 0
     if a.cmd == "leaderboard":
         t = Tournament(a.run_dir)
