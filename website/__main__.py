@@ -37,6 +37,9 @@ from sculpture.showroom import GOATCOUNTER_URL, _analytics_head, build_site  # n
 ARENA_CONFIGS = os.path.join(REPO, "arena", "configs")
 ARENA_RESULTS = os.path.join(REPO, "arena", "results")
 
+VIEW_SIZE = 1600             # pixels a side of the copy shown in the gallery
+ON_REQUEST: set = set()      # full-size originals: served, but not precached by the service worker
+
 ICON_HOME = ('<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'
              '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/>'
              '<rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>')
@@ -233,10 +236,20 @@ def _built(name: str, eid: str, files: dict) -> dict | None:
     art = os.path.join(src, "art.webp")
     if not os.path.exists(art):
         return None
+    from PIL import Image
+
     base = f"media/{name}/{eid}"
     with open(art, "rb") as f:
-        write(f"arena/{base}/art.webp", f.read(), files)
-    info: dict = {"image": f"{base}/art.webp"}
+        raw = f.read()
+    write(f"arena/{base}/art.webp", raw, files)
+    img = Image.open(io.BytesIO(raw))
+    info: dict = {"image": f"{base}/art.webp", "full": f"{base}/art.webp", "size": img.width}
+    if img.width > VIEW_SIZE:       # the wall shows a smaller copy; the original loads on request
+        buf = io.BytesIO()
+        img.convert("RGB").resize((VIEW_SIZE, VIEW_SIZE), Image.LANCZOS).save(buf, "WEBP", quality=86, method=6)
+        write(f"arena/{base}/view.webp", buf.getvalue(), files)
+        info["image"] = f"{base}/view.webp"
+        ON_REQUEST.add(f"arena/{base}/art.webp")
     code = os.path.join(src, "art.py")
     if os.path.exists(code):
         with open(code, "rb") as f:
@@ -318,7 +331,7 @@ def build_arena(files: dict) -> None:
                 "about": about, "about_by": by, "topic": p.get("topic", ""),
                 "statement": b.get("statement", ""), "summary": b.get("summary", ""),
                 "concept": p["concept"], "technique": p["technique"], "evidence": p.get("evidence", ""),
-                "image": b.get("image"), "code": b.get("code"),
+                "image": b.get("image"), "full": b.get("full"), "size": b.get("size"), "code": b.get("code"),
                 "elo": e["elo"], "record": f"{e['wins']}\u2013{e['losses']}" + (f"\u2013{e['draws']}" if e["draws"] else ""),
                 "lineage": _lineage(d, e),
                 "iterations": b.get("iterations"), "render_seconds": b.get("render_seconds"),
@@ -352,7 +365,7 @@ def build_pwa(files: dict) -> None:
     }
     write("manifest.webmanifest", json.dumps(manifest, indent=1), files)
     pages = {"index.html": "./", "showroom/index.html": "showroom/", "arena/index.html": "arena/"}
-    precache = sorted(pages.get(k, k) for k in files)
+    precache = sorted(pages.get(k, k) for k in files if k not in ON_REQUEST)
     version = hashlib.sha256(b"".join(hashlib.sha256(files[k]).digest() for k in sorted(files))).hexdigest()[:10]
     sw = f"""// ai-art.jmcc.nz service worker (built by `python -m website`; do not edit)
 const CACHE = 'site-{version}';
@@ -388,7 +401,7 @@ self.addEventListener('fetch', (e) => {{
 """
     with open(os.path.join(DOCS, "sw.js"), "w", encoding="utf-8") as f:
         f.write(sw)
-    total = sum(len(v) for v in files.values())
+    total = sum(len(v) for k, v in files.items() if k not in ON_REQUEST)
     print(f"site: {len(files) + 1} files, {total / 1e6:.1f} MB precached, cache site-{version}")
 
 

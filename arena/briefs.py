@@ -56,6 +56,21 @@ def write_briefs(config: str) -> list[str]:
                 lineage += f"\n\nThe rival it was combined with:\n{proposal_md(E[e['rival']]['proposal'])}"
         rubric = "\n".join(f"- {c['name']} (weight {c['weight']}): {c['description']}" for c in d["rubric"])
         meta = d.get("meta_review") or {}
+        res = d["settings"].get("resolution", canvas.UNITS)
+        big = res > canvas.LIGHT_SIZE
+        draft = f"{canvas.UNITS} x {canvas.UNITS}"
+        lim = canvas.limits_for(res, res)
+        size_flag = f" --size {res}" if big else ""
+        large = "" if not big else f"""
+**Two sizes.** The finished piece is {res} x {res}. Draft at {draft} (no `--size`): it is quick, and
+uses at most 90 s CPU and 1.5 GB. Render at `--size {res}` only when a draft is worth it (about 3 to 6
+times in all): those renders take the box's shared heavy-job lock, so they can wait for other
+people's jobs, and hold others up while they run. They may use {lim.cpu} s CPU, {lim.wall} s wall clock and
+{lim.label}; aim for under 5 minutes. Both sizes must show the same picture. At {res} the piece must gain
+real detail, not just pixels: crop 1024 x 1024 windows out of it and look at them at 100%. Would a
+visitor who walks right up to it find something worth seeing? If a crop looks soft, stretched or
+empty, compute that layer at full resolution.
+"""
         brief = f"""# Build brief: "{e['proposal']['title']}"
 
 You are the artist who builds this piece. It finished **No. {rank}** (Elo {e['elo']:.0f}, record
@@ -91,15 +106,15 @@ Rubric the judge scored against:
 {meta.get('advice', '(none)')}
 
 ## The canvas contract (non-negotiable)
-{canvas.BRIEF}
+{canvas.brief(res)}
 
 ## How to render (always this way)
-    cd /srv/dev/sculptures && uv run python -m arena render <your-module.py> -o <out.png> [--seed 1]
-
+    cd /srv/dev/sculptures && uv run python -m arena render <your-module.py> -o <out.png>{size_flag} [--seed 1]
+{large}
 This runs your module in the sandbox the tournament promised: import allowlist, no network, CPU and
 memory limits, an audit hook that blocks file writes. Renders run one at a time across the art
-agents (other artists are working at the same time, so a render may wait a little), in a 1.5 GB
-memory cap with no swap, at low priority; this box also serves live sites and other agents' jobs.
+agents (other artists are working at the same time, so a render may wait a little), in a
+memory cap, at low priority; this box also serves live sites and other agents' jobs.
 Never bypass it: do not run your art module with plain python and do not touch the lock files.
 Small scratch calculations (checking maths, a few seconds, well under 1 GB) with `uv run python`
 are fine. The final piece renders with seed 1.
@@ -112,12 +127,13 @@ are fine. The final piece renders with seed 1.
    a 256 px thumbnail (Pillow, in a scratch script). Compare it with the proposal's `visual`
    description point by point. Be your own harshest judge: composition, colour, contrast, dead
    areas, banding, aliasing, muddiness, anything promised and not delivered.
-4. Revise and render again, as many times as it takes. Keep the render under 60 s if you can (the
-   sandbox hard limits are 90 s CPU, 150 s wall clock, 1.5 GB resident memory; process big arrays
-   in chunks and use float32).
+4. Revise and render again, as many times as it takes. Keep renders short (the
+   sandbox hard limits for the final size are {lim.cpu} s CPU, {lim.wall} s wall clock, {lim.label} resident memory;
+   process big arrays in chunks and use float32).
 5. Save 2-5 milestone renders along the way (early, middle, final) for the "artist at work" strip.
 6. Before you deliver, check the final image for visual artifacts and bugs: look at the full-size
-   render quadrant by quadrant (crop and Read each at 100%) and at the thumbnail. Hunt for stray
+   render piece by piece (crop windows of at most 1024 px and Read each at 100%; cover the whole
+   image) and at the thumbnail. Hunt for stray
    dots or specks, seams, tiling repeats, banding, aliasing, clipped or cut-off elements, NaN/black
    pixels, hard edges that should be soft, and anything a visitor could mistake for a bug. Fix every
    unintended one. If something intended could look like a mistake (a single coloured dot, say),
@@ -125,7 +141,7 @@ are fine. The final piece renders with seed 1.
 
 ## Deliverables: put exactly these in {dest}/
 - `art.py`: the final module (`render(width, height, seed)`), which renders with the command above.
-- `art.webp`: the final 1024 x 1024 render (seed 1), saved from your PNG with Pillow at quality 92.
+- `art.webp`: the final {res} x {res} render (seed 1), saved from your PNG with Pillow at quality 92, method 6.
 - `steps/step-1.webp` ... `steps/step-N.webp`: 2-5 milestones, 512 x 512, quality 80, oldest first.
 - `artist.json`:
   {{
