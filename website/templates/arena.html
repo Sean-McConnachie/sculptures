@@ -767,7 +767,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       s += '<text x="0" y="' + (y + 16) + '" font-size="11.5" fill-opacity=".8">' + esc(clip(wrap(k, 36), 1)[0]) + "</text>";
       rows[k].forEach(function (id, i) {
         var f = fam[id] || (line[id] ? { color: MEDALS[0] } : null), x = lw + i * cw;
-        s += '<rect x="' + (x + 1) + '" y="' + y + '" width="' + (cw - gap) + '" height="' + h + '" rx="5" fill="' + (f ? f.color : fin[id] ? "rgba(217,164,65,.38)" : "rgba(236,229,214," + (d.ranking.indexOf(id) < (d.settings.pool || 80) ? ".17" : ".06") + ")") + '"><title>' + esc(PT(d, id) + " · final #" + (d.ranking.indexOf(id) + 1)) + "</title></rect>";
+        s += '<rect x="' + (x + 1) + '" y="' + y + '" width="' + (cw - gap) + '" height="' + h + '" rx="5" fill="' + (f ? f.color : fin[id] ? "rgba(217,164,65,.38)" : "rgba(236,229,214," + (d.ranking.indexOf(id) >= 0 && d.ranking.indexOf(id) < (d.settings.pool || 80) ? ".17" : ".06") + ")") + '"><title>' + esc(PT(d, id) + (d.ranking.indexOf(id) < 0 ? " · withdrawn" : " · final #" + (d.ranking.indexOf(id) + 1))) + "</title></rect>";
       });
     });
     return '<div class="scroll">' + svg(W, names.length * (h + gap), s, "Every first proposal, by research domain") + "</div>";

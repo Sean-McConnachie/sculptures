@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import canvas, elo
 from .otel import Receiver, cost_by
-from .sessions import BudgetExceeded, SessionError, Sessions
+from .sessions import BudgetExceeded, Flagged, SessionError, Sessions
 from .settings import ArenaConfig, rubric_text
 from .usage import Usage
 
@@ -397,7 +397,7 @@ class Tournament:
 
     # ----------------------------------------------------------- reflection
     def review_all(self, generation: int) -> None:
-        ids = [e for e, v in self.entries.items() if self.bred_in(v) == generation and v["status"] != "ok"]
+        ids = [e for e, v in self.entries.items() if self.bred_in(v) == generation and v["status"] == "pending"]
         self.parallel(self.review, ids)
         revised = sum(1 for e in ids if self.entries[e]["history"])
         failed = [e for e in ids if self.entries[e]["status"] != "ok"]
@@ -410,43 +410,56 @@ class Tournament:
                 + f"## The proposal\n{proposal_md(e['proposal'])}\n")
 
     def review(self, eid: str) -> None:
+        """Review, revise once if asked to, review the revision. Safe to repeat after a crash."""
         e = self.entries[eid]
-        try:
-            if e["review"] is None:
-                rv = self.ask("arena-review", f"review-{eid}", self.review_task(e), REVIEW_SCHEMA, "review",
-                              self.cfg.judge_model, self.cfg.reviewer_effort)
-                with self.lock:
-                    e["review"] = rv
-                    self.save()
-                if rv["verdict"] == "revise" and not e["history"]:  # revise once, even across a resume
-                    task = (f"# Task\nMode: revise\nCount: 1\n\n{self.context()}\n"
-                            f"## The proposal\n{proposal_md(e['proposal'])}\n\n## The review\n"
-                            f"Scores (1-5): novelty {rv['novelty']}, aesthetic potential {rv['aesthetic_potential']}, "
-                            f"feasibility {rv['feasibility']}, specificity {rv['specificity']}, fit {rv['fit']}\n\n"
-                            f"{rv['critique']}\n\nSuggestions:\n" + "\n".join(f"- {s}" for s in rv["suggestions"]))
-                    out = self.ask("arena-propose", f"revise-{eid}", task, proposals_schema(1, self.fields), "revise",
-                                   self.cfg.proposer_model, self.cfg.proposer_effort)
-                    with self.lock:
-                        e["history"].append({"proposal": e["proposal"], "review": rv})
-                        e["proposal"] = {k: out["proposals"][0][k] for k in self.fields}
-                        e["review"] = None  # the revision gets its own review
-                        self.save()
-                    self.log(f"   {eid}  revised: {e['proposal']['title']}")
-                    rv2 = self.ask("arena-review", f"review-{eid}-r", self.review_task(e), REVIEW_SCHEMA, "review",
-                                   self.cfg.judge_model, self.cfg.reviewer_effort)
-                    with self.lock:
-                        e["review"] = rv2
+
+        def reviewed(task_id: str) -> dict:
+            rv = self.ask("arena-review", task_id, self.review_task(e), REVIEW_SCHEMA, "review",
+                          self.cfg.judge_model, self.cfg.reviewer_effort)
             with self.lock:
-                e["status"], e["error"] = "ok", ""
+                e["review"] = rv
                 self.save()
+            return rv
+
+        try:
+            if not e["history"]:
+                rv = e["review"] or reviewed(f"review-{eid}")
+                if rv["verdict"] == "revise":
+                    self.revise(eid, rv)
+            if e["review"] is None:  # the revision gets its own review
+                reviewed(f"review-{eid}-r")
+            status, error = "ok", ""
         except BudgetExceeded:
             raise
+        except Flagged as err:
+            # Whoever reads it next would be stopped too, so it does not compete (unless only the
+            # revision was declined: then the reviewed original stands).
+            status, error = ("ok" if e["review"] else "withdrawn"), str(err)
+            self.log(f"   {eid}  {'revision ' if e['review'] else ''}{err}"
+                     + ("" if e["review"] else f"; withdrawn: {e['proposal']['title']}"))
         except SessionError as err:
-            with self.lock:
-                # A proposal that was never reviewed still competes; a review is advice, not a gate.
-                e["status"], e["error"] = "ok", f"review failed: {str(err)[:300]}"
-                self.save()
+            # A proposal that was never reviewed still competes; a review is advice, not a gate.
+            status, error = "ok", f"review failed: {str(err)[:300]}"
             self.log(f"   {eid}  review failed, entering unreviewed: {str(err)[:120]}")
+        with self.lock:
+            e["status"], e["error"] = status, error
+            self.save()
+
+    def revise(self, eid: str, rv: dict) -> None:
+        e = self.entries[eid]
+        task = (f"# Task\nMode: revise\nCount: 1\n\n{self.context()}\n"
+                f"## The proposal\n{proposal_md(e['proposal'])}\n\n## The review\n"
+                f"Scores (1-5): novelty {rv['novelty']}, aesthetic potential {rv['aesthetic_potential']}, "
+                f"feasibility {rv['feasibility']}, specificity {rv['specificity']}, fit {rv['fit']}\n\n"
+                f"{rv['critique']}\n\nSuggestions:\n" + "\n".join(f"- {s}" for s in rv["suggestions"]))
+        out = self.ask("arena-propose", f"revise-{eid}", task, proposals_schema(1, self.fields), "revise",
+                       self.cfg.proposer_model, self.cfg.proposer_effort)
+        with self.lock:
+            e["history"].append({"proposal": e["proposal"], "review": rv})
+            e["proposal"] = {k: out["proposals"][0][k] for k in self.fields}
+            e["review"] = None
+            self.save()
+        self.log(f"   {eid}  revised: {e['proposal']['title']}")
 
     # -------------------------------------------------------------- ranking
     def verdict(self, first: str, second: str, phase: str, mode: str, tag: str = "") -> dict | None:

@@ -41,6 +41,10 @@ class SessionError(RuntimeError):
     pass
 
 
+class Flagged(SessionError):
+    """The model's safeguards declined the message. Never retried or reworded: the work is dropped."""
+
+
 class BudgetExceeded(RuntimeError):
     pass
 
@@ -53,6 +57,7 @@ class Unavailable(RuntimeError):
         self.reason, self.wait = reason, wait
 
 
+FLAGGED = re.compile(r"safeguards flagged|usage policy|legal/aup", re.I)
 SIGNED_OUT = re.compile(r"/login|not logged in|log ?in (again|to)|authenticat|\b401\b|oauth|sign-?in", re.I)
 LIMITED = re.compile(r"\b429\b|rate.?limit|usage limit|hit your .{0,20}limit", re.I)
 OVERLOADED = re.compile(r"\b5(00|02|03|04|29)\b|overloaded|connection error|ECONNRESET|ENOTFOUND|ETIMEDOUT|"
@@ -129,6 +134,8 @@ class Sessions:
                 return fn()
             except Unavailable as e:        # everyone waits; this does not use up an attempt
                 self._hold(e)
+            except Flagged:
+                raise
             except SessionError as e:
                 last = str(e)
                 attempt += 1
@@ -188,6 +195,8 @@ class Sessions:
         if result is None:
             raise SessionError(f"no result (exit {proc.returncode}): {(proc.stderr or proc.stdout)[-400:]}")
         if not ok:
+            if result.get("is_error") and FLAGGED.search(str(result.get("result"))):
+                raise Flagged("declined by the model's safeguards")
             raise SessionError(f"{result.get('subtype')}: {str(result.get('result'))[:300]}")
         return result["structured_output"], (init or {}).get("session_id") or result.get("session_id")
 
@@ -201,6 +210,8 @@ class Sessions:
         if result is not None and not result.get("is_error"):
             return
         text = str((result or {}).get("result") or "") or (proc.stderr or proc.stdout or "")[-600:]
+        if FLAGGED.search(text):
+            return          # logged as a failed session, then raised as Flagged
         if SIGNED_OUT.search(text):
             raise Unavailable("Claude Code is signed out on this box; run `claude auth login`", 60)
         if LIMITED.search(text):
