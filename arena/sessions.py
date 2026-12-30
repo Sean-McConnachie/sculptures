@@ -17,6 +17,7 @@ logged in ``calls.jsonl`` as a cross-check, and the budget uses the larger of th
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -75,6 +76,8 @@ class Sessions:
         self.dir = run_dir
         self.usage = usage or Usage(os.path.join(run_dir, "usage.jsonl"))
         self.log = log
+        self._slots = threading.Condition()
+        self._running = 0
         self._resume_at = 0.0       # no session starts before this (the account is unavailable)
         self._told: dict = {}       # reason -> when it was last logged
         self.receiver = receiver
@@ -121,6 +124,30 @@ class Sessions:
         return self._retry(retries, lambda: self._once(skill, message, task_id, schema, model, effort, role,
                                                        persist=True, resume=session_id), task_id)
 
+    def _limit(self) -> int:
+        """How many sessions may run at once right now: the number in ``<run>/concurrency``, if it is there.
+
+        It can be changed while the run goes on, up to the config's ``concurrency`` (the worker threads).
+        """
+        try:
+            with open(os.path.join(self.dir, "concurrency"), encoding="utf-8") as f:
+                return max(1, int(f.read()))
+        except (OSError, ValueError):
+            return 10 ** 6
+
+    @contextlib.contextmanager
+    def _slot(self):
+        with self._slots:
+            while self._running >= self._limit():
+                self._slots.wait(5)
+            self._running += 1
+        try:
+            yield
+        finally:
+            with self._slots:
+                self._running -= 1
+                self._slots.notify_all()
+
     def _retry(self, retries: int, fn, task_id: str):
         last, attempt = "", 0
         while attempt <= retries:
@@ -131,7 +158,8 @@ class Sessions:
             if why := self.usage.exhausted():
                 raise BudgetExceeded(why)
             try:
-                return fn()
+                with self._slot():
+                    return fn()
             except Unavailable as e:        # everyone waits; this does not use up an attempt
                 self._hold(e)
             except Flagged:
