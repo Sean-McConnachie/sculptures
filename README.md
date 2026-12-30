@@ -234,11 +234,26 @@ config field that is off by default:
 - **An active pool.** After the first rounds only the leaders play on.
 - **Generations.** Meta-review, breeding and more rounds repeat until the run
   reaches its share of the plan. At most 2 of one family reach the finals, and the
-  top 3 come from different families.
+  top 3 come from three different fields.
 
 It stops on the plan's weekly usage (`max_usage`, `breed_until`), which every
 session reports. Each answer is saved, so `arena resume` never pays twice. If the
 box is signed out or limited, the run waits.
+
+**Size of the pieces.** A config's `resolution` sets the finished size: 1024 for the
+first three iterations, 4096 for `topics-2027`. Proposals always use 1024 canvas units,
+so the same code draws a quick draft or the original:
+
+```bash
+uv run python -m arena render art.py -o draft.png --size 1024
+uv run python -m arena render art.py -o full.png --size 4096   # waits for the box's heavy-job lock
+```
+
+**From winner to wall.** `arena brief <config>` writes a brief for each winner. An artist
+builds the piece from it. A critic who knows nothing about the piece then looks at it as a
+thumbnail, whole and close up, and the artist revises. The facts are checked at their
+sources; corrections go into `arena/results/<config>/<id>/facts.json` (`topic`,
+`evidence`), which the wall shows in place of the proposal's.
 
 **How the sessions run.** Each task is a headless `claude -p "/arena-<role>
 tasks/<id>.md"`, started in the run folder and using the logged-in CLI (no API

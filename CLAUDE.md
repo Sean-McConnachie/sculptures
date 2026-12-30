@@ -114,6 +114,12 @@ after the title (iteration 3: `topic`, `about`); the judge sees them too. `pytho
 `unshare -rn`, nice, rlimits, timeout + the audit hook in `arena/_sandbox.py`; keep every
 layer), the artist reads its PNG and revises; the result lands in
 `arena/results/<config>/<id>/` (`art.py`, `art.webp`, `build.json`). Runs live under `output/`.
+`resolution` (default 1024; `topics-2027` is 4096) is the finished size; proposals stay in 1024
+canvas units. `python -m arena render <art.py> -o x.png --size N`: up to 2048 uses the art-render
+exception, above that `/srv/dev/.heavy.lock` with 4 GB (AGENTS.md rule 9). For the best quality
+skip `implement`: `python -m arena brief <config>` writes a BRIEF.md per winner for one build agent
+each, then a blind critic agent and a revision. Check the proposal's facts at source before
+publishing: `facts.json` beside `art.py` (`topic`, `evidence`) overrides the proposal's on the wall.
 
 **Website (`website/` -> `docs/`).** `uv run python -m website` rebuilds all of `docs/`:
 `/` project picker (`website/templates/picker.html`, canvas previews from the golden-spiral

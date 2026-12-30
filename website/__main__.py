@@ -270,6 +270,10 @@ def _built(name: str, eid: str, files: dict) -> dict | None:
                     write(f"arena/{base}/{st['file']}", f.read(), files)
                 steps.append({"image": f"{base}/{st['file']}", "caption": st.get("caption", "")})
         info["steps"] = steps
+    facts = os.path.join(src, "facts.json")     # topic and evidence, corrected at source after the tournament
+    if os.path.exists(facts):
+        with open(facts, encoding="utf-8") as f:
+            info.update({k: v for k, v in json.load(f).items() if k in ("topic", "evidence")})
     return info
 
 
@@ -339,9 +343,9 @@ def build_arena(files: dict) -> None:
             gallery.append({
                 "config": name, "label": cfg.label, "iteration": cfg.iteration, "rank": rank, "id": eid,
                 "title": b.get("title") or p["title"], "proposal_title": p["title"],
-                "about": about, "about_by": by, "topic": p.get("topic", ""),
+                "about": about, "about_by": by, "topic": b.get("topic") or p.get("topic", ""),
                 "statement": b.get("statement", ""), "summary": b.get("summary", ""),
-                "concept": p["concept"], "technique": p["technique"], "evidence": p.get("evidence", ""),
+                "concept": p["concept"], "technique": p["technique"], "evidence": b.get("evidence") or p.get("evidence", ""),
                 "image": b.get("image"), "full": b.get("full"), "size": b.get("size"), "code": b.get("code"),
                 "elo": e["elo"], "record": f"{e['wins']}\u2013{e['losses']}" + (f"\u2013{e['draws']}" if e["draws"] else ""),
                 "lineage": _lineage(d, e),
