@@ -1,0 +1,30 @@
+{
+  "title": "Count the Wakes",
+  "about": "Two boats crowded with migrants were crossing the sea together. Moments ago one was lost. Count the boats: one. Count the wakes, the waves a boat leaves behind it: two. The lower wake ends in a broad round edge because no boat leads it now; soon the water will show nothing. The people aboard the lost boat are not shown. Those in the red boat look back. A loss like this may never be counted, and a family never told, unless someone asks those who saw it. Who should ask, on a sea no country owns? The scene is imagined. The woven patch at left is where the two wakes cross.",
+  "statement": "I did not draw the missing boat's wake, and I did not rub out its tip. Two equal boats press on deep water, and one of them stops pressing about twenty seconds before the picture. Waves carry their energy at half the speed of their crests, so by now the wake it left has run on half the distance the boat would have covered, and it ends there, in a round front. Beside it the other wake still comes to a point, with a boat at the point.\n\nThere are 135 people in that boat. All but the one steering have turned towards the place where the other boat went, not towards where it would be now. Seven at the rail hold out an arm to it. From straight above no face can be made out, and I was glad of that: they are witnesses, not a spectacle. A real loss would leave people in the water. They are not shown, for the same reason, and the wall text says so. A low swell passes under everything. I placed it so that the water ahead of the round front lies calm and dark.\n\nThe United Nations migration agency counted 2,333 people dead or missing in the Mediterranean in 2026, up to late December. It is best read as a minimum, because only documented cases are in it. In January the count starts again from zero. That a family is owed an answer is easy to say. Which state should ask the witnesses, pay for the work and stand behind the result is a question the picture leaves open. The sea keeps the evidence for a short time and obliges no one to read it.",
+  "summary": "The sea is calculated, not drawn: a program works out the waves that two equal boats make on deep water, stops one boat about twenty seconds before the picture, and lets its waves travel on by themselves. Ripples, a low swell, sunlight and sky are then worked out for every point of the water, so there is still new detail at the closest view. The boat and the 135 people in it are modelled as a small landscape in relief and lit by the same sun; the artist chose where the swell lies and who reaches out.",
+  "iterations": 92,
+  "render_seconds": 30.8,
+  "steps": [
+    {
+      "file": "steps/step-1.webp",
+      "caption": "First water, wakes only: the blunt end comes straight out of the wave equation, but two upright wakes look like fir trees"
+    },
+    {
+      "file": "steps/step-2.webp",
+      "caption": "The course turned to run left to right and tilted: now it reads as a sea seen from the air, and the second line breaks off"
+    },
+    {
+      "file": "steps/step-3.webp",
+      "caption": "First close-up of the people, built as a small landscape of shoulders, sleeves and heads lit by the same sun"
+    },
+    {
+      "file": "steps/step-4.webp",
+      "caption": "First finished version: warmer light and worn red paint, but the boat lay on the water like a cut-out and the open sea was even"
+    },
+    {
+      "file": "steps/step-5.webp",
+      "caption": "Final: the bow parts the water, seven people reach out over the side, the gold and the blue are one water, and a low swell leaves the sea ahead of the round edge calm"
+    }
+  ]
+}
