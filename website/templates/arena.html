@@ -225,6 +225,7 @@ dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; curs
 .frame-text p { color: #cfc6b4; font-size: 14.5px; }
 .frame-fig { min-width: 0; display: grid; gap: 14px; }
 .frame-fig .scroll { overflow-x: auto; }
+@media (max-width: 680px) { .frame-fig .scroll > .sb-svg { min-width: 600px; } }
 .sb-svg { display: block; width: 100%; height: auto; }
 .sb-svg text { font-family: var(--body); fill: var(--paper); }
 .sb-svg .mono { font-family: var(--mono); }
@@ -769,7 +770,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
         s += '<rect x="' + (x + 1) + '" y="' + y + '" width="' + (cw - gap) + '" height="' + h + '" rx="5" fill="' + (f ? f.color : fin[id] ? "rgba(217,164,65,.38)" : "rgba(236,229,214," + (d.ranking.indexOf(id) < (d.settings.pool || 80) ? ".17" : ".06") + ")") + '"><title>' + esc(PT(d, id) + " · final #" + (d.ranking.indexOf(id) + 1)) + "</title></rect>";
       });
     });
-    return svg(W, names.length * (h + gap), s, "Every first proposal, by research domain");
+    return '<div class="scroll">' + svg(W, names.length * (h + gap), s, "Every first proposal, by research domain") + "</div>";
   }
   function eloFig(d, snaps, fam) {   // the field as bands, the finalists as lines
     var W = 760, H = 400, L = 40, R = 200, T0 = 26, B = 26, fin = finalists(d), s = "", lo = 1e9, hi = -1e9;

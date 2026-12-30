@@ -220,6 +220,25 @@ role, the budget, the brief's **focus** and the judge's weighted **rubric**:
 - `philosophy-maths-nature`: every piece rests on a philosophical idea, real
   mathematical structure and a natural phenomenon. The rubric adds weighted
   criteria for each.
+- `contemporary`: the same, and every piece is about a live question of our time;
+- `topics-2027`: the questions of 2027, at a much larger scale (see below).
+
+**Larger tournaments.** `topics-2027` adds four things to the flow above, each a
+config field that is off by default:
+
+- **Research** (`arena-research`). One session per field of life searches the web
+  for the open questions of the year. Each topic comes back with sourced facts and
+  the main points of view, and the artists build on them.
+- **Parallel brainstorms.** Many sessions of 5 ideas each, every one with its own
+  topics and its own way in.
+- **An active pool.** After the first rounds only the leaders play on.
+- **Generations.** Meta-review, breeding and more rounds repeat until the run
+  reaches its share of the plan. At most 2 of one family reach the finals, and the
+  top 3 come from different families.
+
+It stops on the plan's weekly usage (`max_usage`, `breed_until`), which every
+session reports. Each answer is saved, so `arena resume` never pays twice. If the
+box is signed out or limited, the run waits.
 
 **How the sessions run.** Each task is a headless `claude -p "/arena-<role>
 tasks/<id>.md"`, started in the run folder and using the logged-in CLI (no API

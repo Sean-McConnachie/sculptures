@@ -94,9 +94,21 @@ via `OTEL_RESOURCE_ATTRIBUTES` and cost = sum of `claude_code.api_request` `cost
 (cross-checked against the CLI's `total_cost_usd`; the budget uses the larger). The judge is
 blind (no Elo, lineage or reviews). Configs (`arena/configs/*.json`, `ArenaConfig` on
 `sculpture/config.py`) set sizes, models/effort, `max_cost`, the proposer `focus` and the
-judge `rubric`; each config is one tab on the site. A config's `extra_fields` (name -> instruction) adds proposal fields
+judge `rubric`; each config is one tab on the site. Large runs (iteration 4, `topics-2027`) switch on more
+config fields, all off by default: `domains` (a `research` phase first: one `/arena-research`
+session per domain with WebSearch, the only role that has it; sourced topics go to the
+artists), `batch`/`lenses` (parallel brainstorm sessions), `full_rounds`/`pool` (later rounds
+only for the leaders), `generations` (repeat meta-review -> evolve -> rounds), `family_cap`,
+`provisional_*`, and the plan stops `max_usage`/`max_points`/`breed_until` (`arena/usage.py`:
+the account's weekly usage, from the `rate_limit_event` each session reports; private, never
+published). Every answer is saved in `answers/`, so a resumed run never pays twice; a
+sign-out, limit or outage makes the run wait, not fail (`Unavailable` in `sessions.py`). Run
+long tournaments as a memory-capped user unit (`systemd-run --user --unit=... -p MemoryMax=2G`,
+~50 MB per session) and tell the other agents first. Test changes for free with a fake CLI via
+`ARENA_CLAUDE_BIN`. A config's `extra_fields` (name -> instruction) adds proposal fields
 after the title (iteration 3: `topic`, `about`); the judge sees them too. `python -m arena publish <run>` copies
-`results.json` to `arena/results/<config>/run.json` (committed). `python -m arena implement
+`results.json` to `arena/results/<config>/run.json` (committed); above 60 entries it is slimmed
+(`arena/publish.py`) and the whole record goes to `full.json.xz`. `python -m arena implement
 <config> <id>` builds a picked proposal: the session (kept alive with `--resume`) writes
 `render(width, height, seed)`, `arena/canvas.py` renders it in the sandbox (static check,
 `unshare -rn`, nice, rlimits, timeout + the audit hook in `arena/_sandbox.py`; keep every
