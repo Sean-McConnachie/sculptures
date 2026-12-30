@@ -233,6 +233,14 @@ dialog.lightbox img { display: block; width: min(96vw, 96vh); height: auto; curs
 .quotes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .quotes li { padding: 12px 14px; border-radius: 10px; background: rgba(22, 20, 15, 0.6); border: 1px solid var(--line); font-size: 13.5px; color: #d3cab8; }
 .quotes li b { display: block; font: 500 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; align-items: start; }
+.topics details { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; }
+.topics summary { cursor: pointer; font-weight: 600; } .topics summary small { color: var(--muted); font: 11px var(--mono); margin-left: 7px; }
+.topics ul { margin: 8px 0 2px; padding-left: 17px; display: grid; gap: 6px; color: #d3cab8; font-size: 13px; }
+.lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+.lines ol { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--medal); display: grid; gap: 14px; }
+.lines li { position: relative; } .lines li::before { content: ""; position: absolute; left: -21px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--medal); }
+.lines b { display: block; font: 600 14px/1.35 var(--display); } .lines small { color: var(--muted); font-size: 12px; }
 .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
 .lists h3 { font-size: 15px; }
 .lists ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 7px; color: #d3cab8; font-size: 13.5px; }
@@ -333,7 +341,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       picks the better one against the tournament’s rubric, and Elo ratings decide. Leaders breed new ideas; the top
       three are built by AI artists.</p>
     <ol class="loop" aria-label="How a tournament runs">
-      <li>20 ideas</li><li>Review</li><li>Swiss rounds <small>Elo</small></li><li>Leaders breed</li>
+      <li>Ideas</li><li>Review</li><li>Swiss rounds <small>Elo</small></li><li>Leaders breed</li>
       <li>More rounds</li><li>Finals <small>debate</small></li><li>Top 3 built</li>
     </ol>
   </section>
@@ -436,11 +444,18 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     document.getElementById("g-prev").disabled = cur <= 0;
     document.getElementById("g-next").disabled = cur >= G.length - 1;
   }
+  function links(s) {   // plain text with its source URLs made clickable
+    return String(s).split(/(https?:\/\/[^\s<>"')\]]+)/).map(function (t, i) {
+      if (i % 2 === 0) return esc(t);
+      var u = t.replace(/[.,;:]+$/, ""), host = u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(host) + "</a>" + esc(t.slice(u.length));
+    }).join("");
+  }
   function renderLabel() {
     var p = G[cur]; if (!p) { label.innerHTML = ""; return; }
     var built = p.iterations ? p.iterations + " iterations" + (p.render_seconds ? " · renders in " + Math.round(p.render_seconds) + " s" : "") : "not built yet";
     var sig = { curator: "Curator’s note, drawn from the artist’s statement", artist: "— the artist", proposal: "— from the winning proposal" }[p.about_by] || "";
-    var tech = (p.statement ? "<h4>The artist’s statement</h4>" + paras(p.statement) : "") +
+    var tech = (p.evidence ? "<h4>What it rests on</h4><p>" + links(p.evidence) + "</p>" : "") + (p.statement ? "<h4>The artist’s statement</h4>" + paras(p.statement) : "") +
       (p.summary ? "<h4>How it was built</h4><p>" + esc(p.summary) + "</p>" : "") +
       "<h4>The winning proposal</h4><p>" + esc(p.concept) + "</p><p>" + esc(p.technique) + "</p>";
     label.innerHTML =
@@ -713,7 +728,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       if (m.phase !== last) {
         if (last) snap(last);
         last = m.phase;
-        if (!kids && /^evo/.test(m.phase)) {
+        if (!big(d) && !kids && /^evo/.test(m.phase)) {
           kids = true; Object.keys(E).forEach(function (id) { if (E[id].generation > 0 && E[id].status === "ok" && elo[id] == null) elo[id] = 1200; });
           snap("evolve");
         }
@@ -726,6 +741,78 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
   function ranks(s) { return Object.keys(s.elo).sort(function (a, b) { return s.elo[b] - s.elo[a] || (a < b ? -1 : 1); }); }
   function colName(ph) {
     return { start: "Start", evolve: "Bred", finals: "Finals" }[ph] || ph.replace("evo-round-", "E").replace("round-", "R");
+  }
+
+  // ---------- large tournaments: hundreds of ideas, many generations ----------
+  function big(d) { return !!d.slim; }
+  function chain(d, id) { var out = [id]; while (d.entries[id].parent) { id = d.entries[id].parent; out.unshift(id); } return out; }
+  function finalists(d) { var f = {}; d.matches.forEach(function (m) { if (m.phase === "finals") f[m.a] = f[m.b] = 1; }); return f; }
+  function topicsFig(d) {
+    return '<div class="topics">' + (d.domains || []).map(function (dom, i) {
+      var name = dom.split(":")[0], qs = (d.topics || []).filter(function (t) { return t.domain === i; });
+      return "<details><summary>" + esc(name) + "<small>" + qs.length + "</small></summary><ul>" + qs.map(function (t) { return "<li>" + esc(t.question) + "</li>"; }).join("") + "</ul></details>";
+    }).join("") + "</div>";
+  }
+  function wallFig(d, fam) {   // one tile per first proposal, a row per research domain
+    var rows = {}, names = [], fin = finalists(d), line = {}, lw = 214, W = 760, h = 24, gap = 4, s = "";
+    d.top.forEach(function (id) { line[chain(d, id)[0]] = 1; });
+    Object.keys(d.entries).forEach(function (id) {
+      var e = d.entries[id]; if (e.generation) return;
+      var k = e.domain || "Ideas"; if (!rows[k]) { rows[k] = []; names.push(k); } rows[k].push(id);
+    });
+    var most = Math.max.apply(null, names.map(function (k) { return rows[k].length; })), cw = (W - lw) / most;
+    names.forEach(function (k, r) {
+      var y = r * (h + gap);
+      s += '<text x="0" y="' + (y + 16) + '" font-size="11.5" fill-opacity=".8">' + esc(clip(wrap(k, 36), 1)[0]) + "</text>";
+      rows[k].forEach(function (id, i) {
+        var f = fam[id] || (line[id] ? { color: MEDALS[0] } : null), x = lw + i * cw;
+        s += '<rect x="' + (x + 1) + '" y="' + y + '" width="' + (cw - gap) + '" height="' + h + '" rx="5" fill="' + (f ? f.color : fin[id] ? "rgba(217,164,65,.38)" : "rgba(236,229,214," + (d.ranking.indexOf(id) < (d.settings.pool || 80) ? ".17" : ".06") + ")") + '"><title>' + esc(PT(d, id) + " · final #" + (d.ranking.indexOf(id) + 1)) + "</title></rect>";
+      });
+    });
+    return svg(W, names.length * (h + gap), s, "Every first proposal, by research domain");
+  }
+  function eloFig(d, snaps, fam) {   // the field as bands, the finalists as lines
+    var W = 760, H = 400, L = 40, R = 200, T0 = 26, B = 26, fin = finalists(d), s = "", lo = 1e9, hi = -1e9;
+    var q = snaps.map(function (sn) {
+      var v = Object.keys(sn.elo).map(function (k) { return sn.elo[k]; }).sort(function (a, b) { return a - b; });
+      function at(p) { return v[Math.round(p * (v.length - 1))]; }
+      lo = Math.min(lo, v[0]); hi = Math.max(hi, v[v.length - 1]);
+      return [at(0), at(.1), at(.25), at(.5), at(.75), at(.9), at(1)];
+    });
+    function X(i) { return L + i * (W - L - R) / Math.max(1, snaps.length - 1); }
+    function Y(v) { return T0 + (hi - v) / (hi - lo || 1) * (H - T0 - B); }
+    function band(a, b, o) {
+      return '<path d="M' + q.map(function (r, i) { return X(i).toFixed(1) + " " + Y(r[b]).toFixed(1); }).join("L") + "L" +
+        q.map(function (r, i) { return X(i).toFixed(1) + " " + Y(r[a]).toFixed(1); }).reverse().join("L") + 'Z" fill="rgba(236,229,214,' + o + ')"/>';
+    }
+    s += band(0, 6, .035) + band(1, 5, .05) + band(2, 4, .07);
+    for (var t = Math.ceil(lo / 100) * 100; t <= hi; t += 100) s += '<text x="0" y="' + (Y(t) + 4) + '" class="mono muted" font-size="10">' + t + '</text><line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="rgba(236,229,214,.05)"/>';
+    var g = null; snaps.forEach(function (sn, i) {   // one mark per generation
+      var m = /^evo-g(\d+)/.exec(sn.phase), k = m ? m[1] : sn.phase === "finals" ? "F" : null;
+      if (k && k !== g) { g = k; s += '<line x1="' + X(i - 1) + '" x2="' + X(i - 1) + '" y1="' + T0 + '" y2="' + (H - B) + '" stroke="rgba(217,164,65,.22)" stroke-dasharray="2 4"/><text x="' + (X(i - 1) + 3) + '" y="' + (H - 8) + '" class="mono muted" font-size="9.5">' + (k === "F" ? "Finals" : "G" + k) + "</text>"; }
+    });
+    s += '<text x="' + L + '" y="' + (H - 8) + '" class="mono muted" font-size="9.5">First rounds</text>';
+    var ids = Object.keys(fin).filter(function (id) { return !fam[id]; }).concat(Object.keys(fam).filter(function (id) { return !fam[id].self; }), d.top.slice().reverse()), ends = [];
+    ids.forEach(function (id) {
+      var pts = []; snaps.forEach(function (sn, i) { if (sn.elo[id] != null && (sn.joined || {})[id] !== 0) pts.push([X(i), Y(sn.elo[id])]); });
+      if (!pts.length) return;
+      var f = fam[id], col = f ? f.color : "rgba(236,229,214,.42)";
+      s += '<path d="M' + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L") + '" fill="none" stroke="' + col + '" stroke-width="' + (f ? (f.self ? 2.8 : 1.6) : 1) + '"' + (f && !f.self ? ' stroke-dasharray="5 4"' : "") + "><title>" + esc(T(d, id)) + "</title></path>";
+      if (fin[id]) ends.push({ id: id, y: pts[pts.length - 1][1], f: f });
+    });
+    ends.sort(function (a, b) { return a.y - b.y; });
+    var py = -99; ends.forEach(function (e) { py = Math.max(e.y + 3, py + 13); e.ty = py; });
+    var over = py - (H - 4); if (over > 0) ends.forEach(function (e) { e.ty -= over; });
+    ends.forEach(function (e) { s += '<text x="' + (W - R + 10) + '" y="' + e.ty.toFixed(1) + '" font-size="11" ' + (e.f ? 'font-weight="600" fill="' + e.f.color + '"' : 'fill-opacity=".6"') + ">" + esc(clip(wrap(T(d, e.id), 32), 1)[0]) + "</text>"; });
+    return '<div class="scroll">' + svg(W, H, s, "Elo ratings over the whole tournament") + "</div>";
+  }
+  function linesFig(d) {   // each winner's line of descent
+    return '<div class="lines">' + d.top.map(function (id, i) {
+      return '<ol style="--medal:' + MEDALS[i] + '">' + chain(d, id).map(function (x) {
+        var e = d.entries[x];
+        return "<li><b>" + esc(T(d, x)) + "</b><small>" + esc(e.parent ? e.strategy + (e.rival ? " with “" + PT(d, e.rival) + "”" : "") : "first brainstorm" + (e.domain ? " · " + e.domain : "")) + "</small></li>";
+      }).join("") + "</ol>";
+    }).join("") + "</div>";
   }
 
   // ---------- frames ----------
@@ -815,7 +902,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
     var score = {}; ids.forEach(function (x) { score[x] = 0; });
     F.forEach(function (m) { score[m.a] += m.score_a; score[m.b] += 1 - m.score_a; });
     ids.sort(function (a, b) { return d.ranking.indexOf(a) - d.ranking.indexOf(b); });
-    var n = ids.length, lw = 270, c = 62, W = lw + n * c + 80, top = 30, H = top + n * c + 6, s = "";
+    var n = ids.length, lw = 270, c = n > 8 ? 44 : 62, W = lw + n * c + 80, top = 30, H = top + n * c + 6, s = "";
     ids.forEach(function (id, i) {
       s += '<text x="' + (lw + i * c + c / 2) + '" y="16" text-anchor="middle" class="mono muted" font-size="11">' + (i + 1) + "</text>";
       var y = top + i * c, f = fam[id];
@@ -886,6 +973,7 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
       '</div><details><summary>The brief and the judge’s rubric</summary><blockquote style="margin-top:10px">' + esc(d.focus) + "</blockquote><p style=\"margin-top:8px\">" +
       d.rubric.map(function (c) { return "<b>" + esc(c.name) + "</b> " + Math.round(100 * c.weight / total) + "%"; }).join(" · ") + "</p></details></div>");
 
+    if (big(d)) return storyBig(d, fam, snaps, out, gen0, kids, verdicts);
     out.push(frame(++n, gen0 + " ideas on paper",
       "<p>Written proposals, not images. Gold, silver, bronze: the eventual winners and their ancestors (dashed).</p>",
       ideasFig(d, fam)));
@@ -913,23 +1001,49 @@ details.appx > summary small { color: var(--muted); font: 12px var(--mono); marg
         "<p>The top six each met everyone twice, order swapped, after a debate. Gold dot: the row won that verdict.</p>",
         ff));
     }
-    out.push(frame(++n, "From proposal to picture",
+    return out.concat(ending(d, ++n, verdicts)).join("");
+  }
+  function storyBig(d, fam, snaps, out, gen0, kids, verdicts) {
+    var n = 0, gens = {}, fin = Object.keys(finalists(d)).length, mr = d.meta_review;
+    Object.keys(d.entries).forEach(function (id) { if (d.entries[id].bred) gens[d.entries[id].bred] = 1; });
+    if ((d.domains || []).length) out.push(frame(++n, "Reading up on the year ahead",
+      "<p>Before anyone proposed anything, AI researchers searched the web for the open questions of 2027: " + (d.topics || []).length + " topics in " + d.domains.length + " fields, with sources and the main points of view.</p>", topicsFig(d)));
+    out.push(frame(++n, gen0 + " ideas on paper",
+      "<p>Written proposals, not images. Bright tiles finished in the top " + (d.settings.pool || 80) + "; gold tiles reached the finals or founded a winner’s line.</p>", wallFig(d, fam)));
+    out.push(frame(++n, verdicts.toLocaleString("en") + " blind verdicts",
+      "<p>Ratings after every round. Bands: the whole field. Lines: the finalists, with the winners in gold, silver and bronze and their ancestors dashed.</p>", eloFig(d, snaps, fam)));
+    out.push(frame(++n, Object.keys(gens).length + " generations",
+      "<p>The leaders bred " + kids + " new proposals: refined, combined with a rival, simplified, or taken somewhere unexpected. These are the winners’ lines.</p>", linesFig(d)));
+    if (mr) out.push(frame(++n, "What the judge was rewarding",
+      "<p>After each generation a meta-reviewer read the latest verdicts and passed on the judge’s taste.</p>",
+      '<div class="lists"><div><h3>Rewarded</h3><ul>' + mr.rewards.slice(0, 2).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") +
+      "</ul></div><div><h3>Punished</h3><ul>" + mr.punishes.slice(0, 2).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>"));
+    var ff = finalsFig(d, fam);
+    if (ff) out.push(frame(++n, "Finals: debate, then decide",
+      "<p>The best " + fin + ", at most two from one line, each met everyone twice, order swapped, after a debate. Gold dot: the row won that verdict.</p>", ff));
+    return out.concat(ending(d, ++n, verdicts)).join("");
+  }
+  function ending(d, n, verdicts) {   // the built winners, then the leaderboard and the verdicts in full
+    var out = [];
+    out.push(frame(n, "From proposal to picture",
       "<p>Each of the top three went to its own AI artist: write the code, render, look, revise.</p>",
       d.top.map(function (id, i) { return pathFig(d, id, i); }).join("")));
 
     out.push('<details class="appx"><summary>Full leaderboard<small>' + d.ranking.length + ' entries</small></summary><div class="board-wrap"><table class="board"><thead><tr><th>#</th><th>Proposal</th><th class="num">Elo</th><th class="num">W–L–D</th></tr></thead><tbody>' +
       d.ranking.map(function (id, i) { var e = d.entries[id]; return '<tr><td class="num">' + (i + 1) + '</td><td class="t"><b>' + esc(e.proposal.title) + "</b><small>" + esc(id + " · " + lineage(d, e)) + '</small></td><td class="num">' + Math.round(e.elo) + '</td><td class="num">' + rec(e) + "</td></tr>"; }).join("") +
       "</tbody></table></div></details>");
-    var phases = []; d.matches.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
-    out.push('<details class="appx"><summary>Every verdict<small>' + verdicts + " judgements</small></summary>" + phases.map(function (ph) {
-      return "<h3 style=\"margin-top:16px\">" + esc(ph) + "</h3>" + d.matches.filter(function (m) { return m.phase === ph; }).map(function (m) {
+    var shown = big(d) ? d.matches.filter(function (m) { return m.verdicts[0].critique; }) : d.matches;
+    var count = shown.reduce(function (s, m) { return s + m.verdicts.length; }, 0);
+    var phases = []; shown.forEach(function (m) { if (phases.indexOf(m.phase) < 0) phases.push(m.phase); });
+    out.push('<details class="appx"><summary>' + (big(d) ? "Verdicts on the winners and in the finals" : "Every verdict") + "<small>" + count + " judgements</small></summary>" + phases.map(function (ph) {
+      return "<h3 style=\"margin-top:16px\">" + esc(ph) + "</h3>" + shown.filter(function (m) { return m.phase === ph; }).map(function (m) {
         var head = m.winner ? "“" + esc(PT(d, m.winner)) + "” beat “" + esc(PT(d, m.winner === m.a ? m.b : m.a)) + "”" : "“" + esc(PT(d, m.a)) + "” and “" + esc(PT(d, m.b)) + "” split the verdicts";
         return '<div class="match"><div class="v">' + head + '<span class="m">' + m.verdicts.map(function (v) { return esc(v.margin); }).join(" / ") + "</span></div>" +
           m.verdicts.map(function (v) { return "<div>" + esc(v.reason) + "</div>" + (v.debate ? '<div class="d">' + esc(v.debate) + "</div>" : "") +
             '<div class="c"><b>' + esc(PT(d, v.first)) + ":</b> " + esc(v.critique[v.first]) + '</div><div class="c"><b>' + esc(PT(d, v.second)) + ":</b> " + esc(v.critique[v.second]) + "</div>"; }).join("") + "</div>";
       }).join("");
     }).join("") + "</details>");
-    return out.join("");
+    return out;
   }
   function wire() {}
 

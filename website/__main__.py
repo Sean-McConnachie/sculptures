@@ -148,12 +148,17 @@ def arena_runs() -> list:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
         E = d["entries"]
+        if d.get("slim"):       # hundreds of entries: the card replays the finalists' matches only
+            keep = {x for m in d["matches"] if m["phase"] == "finals" for x in (m["a"], m["b"])}
+            play = [m for m in d["matches"] if m["phase"] == "finals" or (m["a"] in keep and m["b"] in keep)]
+        else:
+            keep, play = set(E), d["matches"]
         runs.append({
             "config": d["config"], "label": d["label"], "iteration": d["iteration"],
-            "titles": {k: v["proposal"]["title"] for k, v in E.items()},
-            "gen0": [k for k, v in E.items() if v["generation"] == 0],
+            "titles": {k: v["proposal"]["title"] for k, v in E.items() if k in keep},
+            "gen0": [k for k, v in E.items() if k in keep and (v["generation"] == 0 or d.get("slim"))],
             "timeline": [[m["a"], m["b"], m["winner"], m["elo_after"][m["a"]], m["elo_after"][m["b"]],
-                          m["phase"]] for m in d["matches"]],
+                          m["phase"]] for m in play],
             "verdicts": sum(len(m["verdicts"]) for m in d["matches"]),
             "ideas": sum(1 for v in E.values() if v["generation"] == 0),
         })
@@ -188,7 +193,7 @@ def build_picker(files: dict, showroom_cfg: dict) -> None:
     n_configs = len([f for f in os.listdir(ARENA_CONFIGS) if f.endswith(".json")])
     chips_s = [f"{len(showroom_cfg['models'])} sculptures", f"{len(layers)} panels each", "walk · rearrange"]
     if runs:
-        chips_a = [f"{runs[-1]['ideas']} ideas per run", f"{sum(r['verdicts'] for r in runs)} verdicts",
+        chips_a = [f"{sum(r['ideas'] for r in runs)} ideas", f"{sum(r['verdicts'] for r in runs)} verdicts",
                    f"{n_configs} iterations"]
     else:
         chips_a = ["Elo tournament", "blind judging", f"{n_configs} iterations"]
@@ -255,6 +260,19 @@ def _built(name: str, eid: str, files: dict) -> dict | None:
     return info
 
 
+def _page_data(d: dict) -> dict:
+    """What the storyboard needs of a large run: text for the winners' story, numbers for the rest."""
+    if not d.get("slim"):
+        return d
+    from arena.publish import notable
+
+    close, _ = notable(d)
+    entries = {k: {**e, "history": [], "proposal": e["proposal"] if k in d["top"] else
+                   {f: e["proposal"][f] for f in ("title", "topic") if f in e["proposal"]},
+                   "changes": e.get("changes", "") if k in close else ""} for k, e in d["entries"].items()}
+    return {**d, "entries": entries}
+
+
 def _lineage(d: dict, e: dict) -> str:
     if not e.get("parent"):
         return "Proposed in the first brainstorm"
@@ -299,7 +317,7 @@ def build_arena(files: dict) -> None:
                 "title": b.get("title") or p["title"], "proposal_title": p["title"],
                 "about": about, "about_by": by, "topic": p.get("topic", ""),
                 "statement": b.get("statement", ""), "summary": b.get("summary", ""),
-                "concept": p["concept"], "technique": p["technique"],
+                "concept": p["concept"], "technique": p["technique"], "evidence": p.get("evidence", ""),
                 "image": b.get("image"), "code": b.get("code"),
                 "elo": e["elo"], "record": f"{e['wins']}\u2013{e['losses']}" + (f"\u2013{e['draws']}" if e["draws"] else ""),
                 "lineage": _lineage(d, e),
@@ -308,7 +326,7 @@ def build_arena(files: dict) -> None:
             thumb = f"media/arena-{name}-{eid}.webp"
             index[-1].setdefault("top", []).append({"id": eid, "rank": rank, "title": b.get("title") or p["title"],
                                                     "thumb": thumb if thumb in files else None})
-        write(f"arena/data/{name}.json", json.dumps(d, separators=(",", ":")), files)
+        write(f"arena/data/{name}.json", json.dumps(_page_data(d), separators=(",", ":")), files)
     index.sort(key=lambda c: -c["iteration"])          # most recent tournament first
     gallery.sort(key=lambda g: (-g["iteration"], g["rank"]))
     with open(os.path.join(TEMPLATES, "arena.html"), encoding="utf-8") as f:

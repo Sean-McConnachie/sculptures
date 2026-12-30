@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import shutil
 import sys
 import time
 
@@ -93,15 +91,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"     {len(t.state['matches'])} matches, done: {', '.join(t.state['done'])}")
         return 0
     if a.cmd == "publish":
-        src = os.path.join(a.run_dir, "results.json")
-        with open(src, encoding="utf-8") as f:
-            data = json.load(f)
-        dest_dir = os.path.join(RESULTS, data["config"])
-        os.makedirs(dest_dir, exist_ok=True)
-        dest = os.path.join(dest_dir, "run.json")
-        shutil.copyfile(src, dest)
-        print(f"{os.path.relpath(dest, _REPO_ROOT)}  ({data['run']}, {len(data['entries'])} entries, "
-              f"{len(data['matches'])} matches, top {', '.join(data['top'])})")
+        from .publish import publish
+
+        publish(a.run_dir, RESULTS)
         return 0
     if a.cmd == "brief":
         from .briefs import write_briefs

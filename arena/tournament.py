@@ -346,6 +346,14 @@ class Tournament:
                     lines.append(f"- \"{p['title']}\": {p.get('topic') or p['concept']}")
         return "\n".join(lines)
 
+    @staticmethod
+    def share(topics: list, k: int, per: int) -> list:
+        """The topics session ``k`` of ``per`` on one domain gets: a split, then other groupings."""
+        if per <= 2:
+            return topics[k::per]
+        half = -(-len(topics) // 2)
+        return [topics[:half], topics[half:], topics[0::2], topics[1::2]][k % 4]
+
     def brainstorm(self) -> None:
         c = self.cfg
         size = c.batch or c.ideas
@@ -357,7 +365,7 @@ class Tournament:
 
         def propose(i: int) -> list[dict]:
             count = min(size, c.ideas - i * size)
-            topics = [t for t in self.state.get("topics") or [] if t["domain"] == i % doms][i // doms::per]
+            topics = self.share([t for t in self.state.get("topics") or [] if t["domain"] == i % doms], i // doms, per)
             parts = [f"# Task\nMode: brainstorm\nCount: {count}\n\n{self.context()}"]
             if c.lenses:
                 parts.append(f"## Your way in\n{c.lenses[(i + i // doms) % len(c.lenses)]}\n")
