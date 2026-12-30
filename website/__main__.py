@@ -283,7 +283,18 @@ def _page_data(d: dict) -> dict:
     entries = {k: {**e, "history": [], "proposal": e["proposal"] if k in d["top"] else
                    {f: e["proposal"][f] for f in ("title", "topic") if f in e["proposal"]},
                    "changes": e.get("changes", "") if k in close else ""} for k, e in d["entries"].items()}
-    return {**d, "entries": entries}
+    # Verdict texts: the finals, and each winner's last matches before them. For the rest, who met whom.
+    last: dict = {}
+    for i, m in enumerate(d["matches"]):
+        if m["phase"] != "finals":
+            for x in (m["a"], m["b"]):
+                if x in d["top"]:
+                    last.setdefault(x, []).append(i)
+    told = {i for xs in last.values() for i in xs[-8:]}
+    matches = [m if m["phase"] == "finals" or i in told else
+               {**{k: m[k] for k in ("phase", "a", "b", "score_a", "winner", "elo_after")},
+                "verdicts": [{} for _ in m["verdicts"]]} for i, m in enumerate(d["matches"])]
+    return {**d, "entries": entries, "matches": matches}
 
 
 def _lineage(d: dict, e: dict) -> str:
