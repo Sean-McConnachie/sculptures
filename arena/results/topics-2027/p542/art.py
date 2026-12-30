@@ -560,16 +560,18 @@ def relief():
 
 
 def behind_forewing():
-    """Distance (canvas units, on the great moth) from each hindwing site to the edge of the forewing above it."""
+    """Distance (canvas units, on the great moth) from each site behind the forewing to the forewing's edge.
+
+    Sites just off the wing get one too: the outermost scales of the small moths look there."""
     x, y = WINGS[0].outline(700)
-    px, py = U[HIND_ON], V[HIND_ON]
+    px, py = U[~FORE_ON], V[~FORE_ON]
     best = np.full(len(px), 9.0)
     for x0, y0, x1, y1 in zip(x, y, np.roll(x, -1), np.roll(y, -1)):
         ex, ey = x1 - x0, y1 - y0
         k = np.clip(((px - x0) * ex + (py - y0) * ey) / max(ex * ex + ey * ey, 1e-12), 0, 1)
         best = np.minimum(best, np.hypot(px - x0 - k * ex, py - y0 - k * ey))
     d = np.zeros((NY, NX))
-    d[HIND_ON] = best * BIG
+    d[~FORE_ON] = best * BIG
     return d
 
 
